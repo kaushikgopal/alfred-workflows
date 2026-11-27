@@ -22,6 +22,29 @@ function joinLines(lines, eols) {
   return out
 }
 
+function trimHorizontal(line) {
+  return line.replace(/^[^\S\r\n]+|[^\S\r\n]+$/g, '')
+}
+
+function trimTrailingHorizontal(line) {
+  return line.replace(/[^\S\r\n]+$/, '')
+}
+
+function dedentLines(lines) {
+  let minIndent = Infinity
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].trim().length === 0) continue
+    const m = lines[i].match(/^[^\S\r\n]*/)
+    const len = m ? m[0].length : 0
+    if (len < minIndent) minIndent = len
+  }
+  if (minIndent === Infinity) minIndent = 0
+  return lines.map((line) => {
+    if (line.trim().length === 0) return ''
+    return trimTrailingHorizontal(line.slice(minIndent))
+  })
+}
+
 function stripMatchedPadding(lines, matches) {
   let commonPad = Infinity
   for (let i = 0; i < matches.length; i++) {
@@ -34,11 +57,9 @@ function stripMatchedPadding(lines, matches) {
 
   return lines.map((line, i) => {
     const m = matches[i]
-    if (!m) {
-      return i === 0 ? line.replace(/^[^\S\r\n]+/, '') : line
-    }
+    if (!m) return trimHorizontal(line)
     if (m.rest.length === 0) return ''
-    return m.ws.slice(commonPad) + m.rest
+    return trimTrailingHorizontal(m.ws.slice(commonPad) + m.rest)
   })
 }
 
@@ -83,7 +104,7 @@ function stripRepeatedSymbolPrefix(lines) {
 }
 
 function stripLineMarkers(lines) {
-  return lines.map((line) => line.replace(LINE_MARKER_RE, ''))
+  return dedentLines(lines.map((line) => line.replace(LINE_MARKER_RE, '')))
 }
 
 class Transformer {
