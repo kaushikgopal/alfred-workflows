@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>bundleid</key>
+	<string>kau.sh.alfred.appuninstaller</string>
+	<key>category</key>
+	<string>Tools</string>
+	<key>connections</key>
+	<dict>
+		<key>C1111111-1111-4111-8111-111111111111</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>C3333333-3333-4333-8333-333333333333</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>C2222222-2222-4222-8222-222222222222</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>C3333333-3333-4333-8333-333333333333</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+	</dict>
+	<key>createdby</key>
+	<string>kaush</string>
+	<key>description</key>
+	<string>Cleanly uninstall macOS applications and their leftover preferences, caches, containers, launch agents, and extensions without third-party uninstaller apps.</string>
+	<key>disabled</key>
+	<false/>
+	<key>name</key>
+	<string>App Uninstaller</string>
+	<key>objects</key>
+	<array>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>acceptsmulti</key>
+				<integer>0</integer>
+				<key>filetypes</key>
+				<array>
+					<string>com.apple.application-bundle</string>
+				</array>
+				<key>name</key>
+				<string>Uninstall Application</string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.trigger.action</string>
+			<key>uid</key>
+			<string>C1111111-1111-4111-8111-111111111111</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>alfredfiltersresults</key>
+				<true/>
+				<key>alfredfiltersresultsmatchmode</key>
+				<integer>2</integer>
+				<key>argumenttreatemptyqueryasnil</key>
+				<true/>
+				<key>argumenttrimmode</key>
+				<integer>0</integer>
+				<key>argumenttype</key>
+				<integer>1</integer>
+				<key>escaping</key>
+				<integer>102</integer>
+				<key>keyword</key>
+				<string>{var:keyword}</string>
+				<key>queuedelaycustom</key>
+				<integer>3</integer>
+				<key>queuedelayimmediatelyinitially</key>
+				<true/>
+				<key>queuedelaymode</key>
+				<integer>0</integer>
+				<key>queuemode</key>
+				<integer>1</integer>
+				<key>runningsubtext</key>
+				<string>Scanning installed applications…</string>
+				<key>script</key>
+				<string>export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+exec node ./bin/list_apps.ts</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>subtext</key>
+				<string>Select an app to review and move it + leftovers to Trash</string>
+				<key>title</key>
+				<string>Uninstall Application</string>
+				<key>type</key>
+				<integer>11</integer>
+				<key>withspace</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.scriptfilter</string>
+			<key>uid</key>
+			<string>C2222222-2222-4222-8222-222222222222</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>launchmode</key>
+				<integer>0</integer>
+				<key>path</key>
+				<string>uninstall.alfredui</string>
+				<key>stackview</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.userinterface.alfredui</string>
+			<key>uid</key>
+			<string>C3333333-3333-4333-8333-333333333333</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+	</array>
+	<key>readme</key>
+	<string>## App Uninstaller
+
+Cleanly uninstall macOS applications and their leftover files (preferences, caches, application support, containers, group containers, saved state, logs, launch agents, and extensions) directly from Alfred 6—no third-party uninstaller app required.
+
+### Usage
+
+- **Keyword:** Type `uninstall` (configurable) to search installed applications and press `↩` to review leftovers.
+- **Universal Action:** Select any `.app` in Alfred or Finder, open Universal Actions, and choose **Uninstall Application**.
+
+### Safety
+
+- Always shows a full preview of matched paths and total size before removing anything.
+- Moves items to the macOS **Trash** via Finder (reversible, with Touch ID/password prompt for `/Library` items).
+- Blocks SIP-protected system apps and Alfred itself.
+- Optionally quits running apps first and unlinks Homebrew Cask metadata.</string>
+	<key>uidata</key>
+	<dict>
+		<key>C1111111-1111-4111-8111-111111111111</key>
+		<dict>
+			<key>note</key>
+			<string>Universal Action on any .app bundle</string>
+			<key>xpos</key>
+			<real>60</real>
+			<key>ypos</key>
+			<real>60</real>
+		</dict>
+		<key>C2222222-2222-4222-8222-222222222222</key>
+		<dict>
+			<key>note</key>
+			<string>Search installed apps by keyword</string>
+			<key>xpos</key>
+			<real>60</real>
+			<key>ypos</key>
+			<real>210</real>
+		</dict>
+		<key>C3333333-3333-4333-8333-333333333333</key>
+		<dict>
+			<key>note</key>
+			<string>Preview leftovers and move to Trash</string>
+			<key>xpos</key>
+			<real>340</real>
+			<key>ypos</key>
+			<real>135</real>
+		</dict>
+	</dict>
+	<key>userconfigurationconfig</key>
+	<array>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string>uninstall</string>
+				<key>placeholder</key>
+				<string>uninstall</string>
+				<key>required</key>
+				<true/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string>Keyword to list and uninstall applications in Alfred.</string>
+			<key>label</key>
+			<string>Keyword</string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>keyword</string>
+		</dict>
+	</array>
+	<key>version</key>
+	<string>1.0.0</string>
+	<key>webaddress</key>
+	<string>https://kau.sh</string>
+</dict>
+</plist>

@@ -1,0 +1,392 @@
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { after, before, describe, it } from "node:test";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
+import { parseAppPath, parseBool } from "../workflow/bin/ui_bridge.ts";
+import { executeUninstall, type ExecutionPorts } from "../workflow/lib/executor.ts";
+import {
+  buildMatchKeys,
+  buildUninstallPlan,
+  deduplicateArtifacts,
+  matchEntryName,
+} from "../workflow/lib/matcher.ts";
+import {
+  classifyAppProtection,
+  formatBytes,
+  shortenHome,
+  type AppBundle,
+  type DiscoveredArtifact,
+  type ItemOutcome,
+} from "../workflow/lib/model.ts";
+import {
+  inspectAppBundle,
+  listInstalledApps,
+  parseEntitlementsAppGroups,
+} from "../workflow/lib/probe.ts";
+import { scanLeftovers } from "../workflow/lib/scanner.ts";
+
+function makePlistXml(entries: Record<string, string>): string {
+  const body = Object.entries(entries)
+    .map(([k, v]) => `  <key>${k}</key>\n  <string>${v}</string>`)
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+${body}
+</dict>
+</plist>
+`;
+}
+
+async function createFakeApp(
+  dir: string,
+  appFileName: string,
+  plist: Record<string, string>,
+  embedded?: { relDir: string; name: string; bundleId: string }[],
+): Promise<string> {
+  const appPath = path.join(dir, appFileName);
+  await fs.mkdir(path.join(appPath, "Contents", "MacOS"), { recursive: true });
+  await fs.writeFile(path.join(appPath, "Contents", "Info.plist"), makePlistXml(plist));
+  await fs.writeFile(path.join(appPath, "Contents", "MacOS", "binary"), "x".repeat(4096));
+
+  if (embedded) {
+    for (const ext of embedded) {
+      const extDir = path.join(appPath, ext.relDir, ext.name, "Contents");
+      await fs.mkdir(extDir, { recursive: true });
+      await fs.writeFile(
+        path.join(extDir, "Info.plist"),
+        makePlistXml({ CFBundleIdentifier: ext.bundleId }),
+      );
+    }
+  }
+  return appPath;
+}
+
+describe("model helpers and protection rules", () => {
+  it("blocks SIP system apps and Alfred itself", () => {
+    assert.equal(classifyAppProtection("/System/Applications/Notes.app", "com.apple.Notes").kind, "system");
+    assert.equal(classifyAppProtection("/Applications/Alfred 6.app", "com.runningwithcrayons.Alfred").kind, "self");
+    assert.equal(classifyAppProtection("/Applications/Slack.app", "com.tinyspeck.slackmacgap").kind, "none");
+  });
+
+  it("formats bytes and shortens home paths", () => {
+    assert.equal(formatBytes(0), "0 B");
+    assert.equal(formatBytes(512), "512 B");
+    assert.equal(formatBytes(1500), "1.5 KB");
+    assert.equal(formatBytes(12_500_000), "12.5 MB");
+    assert.equal(shortenHome("/Users/kg/Library/Caches/foo", "/Users/kg"), "~/Library/Caches/foo");
+    assert.equal(shortenHome("/Library/Caches/foo", "/Users/kg"), "/Library/Caches/foo");
+  });
+
+  it("parses entitlements app groups XML", () => {
+    const xml = `
+      <dict>
+        <key>com.apple.security.application-groups</key>
+        <array>
+          <string>group.com.example.widget</string>
+          <string>ABC1234567.com.example.shared</string>
+        </array>
+      </dict>
+    `;
+    assert.deepEqual(parseEntitlementsAppGroups(xml), [
+      "group.com.example.widget",
+      "ABC1234567.com.example.shared",
+    ]);
+  });
+
+  it("parses Alfred UI args cleanly", () => {
+    assert.equal(parseBool("1"), true);
+    assert.equal(parseBool("0"), false);
+    assert.equal(parseBool("", true), true);
+    assert.equal(parseAppPath(['["/Applications/Slack.app"]']), "/Applications/Slack.app");
+    assert.equal(parseAppPath(["/Applications/Foo.app\t/Applications/Bar.app"]), "/Applications/Foo.app");
+    assert.equal(parseAppPath([]), null);
+  });
+});
+
+describe("pure matcher rules", () => {
+  const sampleApp: AppBundle = {
+    path: "/Applications/Acme Studio.app",
+    name: "Acme Studio",
+    bundleName: "AcmeStudio",
+    executableName: "AcmeStudio",
+    bundleId: "com.acme.studio",
+    version: "2.4.1",
+    embeddedBundleIds: ["com.acme.studio.ShareExtension", "com.acme.helper"],
+    appGroups: ["TEAM123.com.acme.shared"],
+    sizeBytes: 50_000_000,
+    isRunning: false,
+    homebrewCask: null,
+    protection: { kind: "none" },
+  };
+  const keys = buildMatchKeys(sampleApp);
+
+  it("matches bundle ID, embedded extension IDs, app groups, and exact app names", () => {
+    assert.equal(matchEntryName("com.acme.studio.plist", "preferences", keys)?.reason, "Bundle ID");
+    assert.equal(matchEntryName("com.acme.studio.savedState", "saved_state", keys)?.reason, "Bundle ID");
+    assert.equal(matchEntryName("com.acme.studio.ShareExtension", "containers", keys)?.reason, "Embedded Extension");
+    assert.equal(matchEntryName("com.acme.helper.plist", "launch_agents", keys)?.reason, "Embedded Extension");
+    assert.equal(matchEntryName("TEAM123.com.acme.shared", "group_containers", keys)?.reason, "App Group");
+    assert.equal(matchEntryName("Acme Studio", "application_support", keys)?.reason, "App Name");
+    assert.equal(matchEntryName("AcmeStudio-2026-01-01.ips", "logs", keys)?.reason, "App Name");
+  });
+
+  it("rejects unrelated apps, generic names, and Alfred files", () => {
+    assert.equal(matchEntryName("com.acme.otherapp.plist", "preferences", keys), null);
+    assert.equal(matchEntryName("com.acme.studioplus.plist", "preferences", keys), null);
+    assert.equal(matchEntryName("Acme", "application_support", keys), null);
+    assert.equal(matchEntryName("com.runningwithcrayons.Alfred.plist", "preferences", keys), null);
+
+    const genericApp: AppBundle = {
+      ...sampleApp,
+      path: "/Applications/Code.app",
+      name: "Code",
+      bundleName: "Code",
+      executableName: "Code",
+      bundleId: "com.microsoft.VSCode",
+      embeddedBundleIds: [],
+      appGroups: [],
+    };
+    const genericKeys = buildMatchKeys(genericApp);
+    // "Code" is in the generic blocklist so it must not match arbitrary folders named "Code"
+    assert.equal(matchEntryName("Code", "application_support", genericKeys), null);
+    assert.equal(matchEntryName("com.microsoft.VSCode.plist", "preferences", genericKeys)?.reason, "Bundle ID");
+  });
+
+  it("deduplicates nested child paths and orders by category", () => {
+    const items: DiscoveredArtifact[] = [
+      { path: "/Users/kg/Library/Caches/com.acme.studio/sub/file", category: "caches", sizeBytes: 100, matchReason: "Bundle ID", requiresAdmin: false },
+      { path: "/Users/kg/Library/Caches/com.acme.studio", category: "caches", sizeBytes: 5000, matchReason: "Bundle ID", requiresAdmin: false },
+      { path: "/Applications/Acme Studio.app", category: "app", sizeBytes: 50_000, matchReason: "Application Bundle", requiresAdmin: false },
+    ];
+    const deduped = deduplicateArtifacts(items);
+    assert.equal(deduped.length, 2);
+    assert.equal(deduped[0].category, "app");
+    assert.equal(deduped[1].path, "/Users/kg/Library/Caches/com.acme.studio");
+  });
+});
+
+describe("disposable-fixture inspection, scanning, and execution", () => {
+  let tmpRoot = "";
+  let appsDir = "";
+  let homeDir = "";
+  let sysLibDir = "";
+  let caskroomDir = "";
+  let fakeAppPath = "";
+
+  before(async () => {
+    tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), "app-uninstaller-test-"));
+    appsDir = path.join(tmpRoot, "Applications");
+    homeDir = path.join(tmpRoot, "home");
+    sysLibDir = path.join(tmpRoot, "SystemLibrary");
+    caskroomDir = path.join(tmpRoot, "Caskroom");
+
+    await fs.mkdir(appsDir, { recursive: true });
+    await fs.mkdir(path.join(homeDir, "Library", "Application Support", "Acme", "Widget"), { recursive: true });
+    await fs.mkdir(path.join(homeDir, "Library", "Application Support", "Acme", "UnrelatedApp"), { recursive: true });
+    await fs.mkdir(path.join(homeDir, "Library", "Caches", "com.acme.widget"), { recursive: true });
+    await fs.mkdir(path.join(homeDir, "Library", "Preferences"), { recursive: true });
+    await fs.mkdir(path.join(homeDir, "Library", "Containers", "com.acme.widget.Share"), { recursive: true });
+    await fs.mkdir(path.join(homeDir, "Library", "Saved Application State", "com.acme.widget.savedState"), { recursive: true });
+    await fs.mkdir(path.join(homeDir, "Library", "LaunchAgents"), { recursive: true });
+    await fs.mkdir(path.join(sysLibDir, "LaunchDaemons"), { recursive: true });
+    await fs.mkdir(path.join(caskroomDir, "acme-widget", ".metadata", "1.0", "20260101", "Casks"), { recursive: true });
+
+    fakeAppPath = await createFakeApp(
+      appsDir,
+      "Acme Widget.app",
+      {
+        CFBundleDisplayName: "Acme Widget",
+        CFBundleName: "AcmeWidget",
+        CFBundleIdentifier: "com.acme.widget",
+        CFBundleShortVersionString: "1.2.3",
+      },
+      [
+        { relDir: "Contents/PlugIns", name: "Share.appex", bundleId: "com.acme.widget.Share" },
+      ],
+    );
+
+    // Unrelated app in same dir to ensure listInstalledApps and scanner keep them separate
+    await createFakeApp(appsDir, "Other App.app", {
+      CFBundleDisplayName: "Other App",
+      CFBundleIdentifier: "com.other.app",
+    });
+
+    // Leftover files for Acme Widget + unrelated decoy files
+    await fs.writeFile(path.join(homeDir, "Library", "Preferences", "com.acme.widget.plist"), "plist-data");
+    await fs.writeFile(path.join(homeDir, "Library", "Preferences", "com.other.app.plist"), "other-data");
+    await fs.writeFile(path.join(homeDir, "Library", "LaunchAgents", "com.acme.widget.agent.plist"), "agent");
+    await fs.writeFile(path.join(sysLibDir, "LaunchDaemons", "com.acme.widget.daemon.plist"), "daemon");
+    await fs.writeFile(
+      path.join(homeDir, "Library", "Application Support", "Acme", "Widget", "db.sqlite"),
+      "sqlite-data",
+    );
+    await fs.writeFile(
+      path.join(caskroomDir, "acme-widget", ".metadata", "1.0", "20260101", "Casks", "acme-widget.json"),
+      JSON.stringify({ token: "acme-widget", artifacts: [{ app: ["Acme Widget.app"] }] }),
+    );
+  });
+
+  after(async () => {
+    if (tmpRoot) {
+      await fs.rm(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("inspects bundle metadata, embedded extensions, and Homebrew Cask", async () => {
+    const app = await inspectAppBundle(fakeAppPath, {
+      caskroomDirs: [caskroomDir],
+      checkRunning: false,
+      checkEntitlements: false,
+    });
+    assert.ok(app);
+    assert.equal(app.name, "Acme Widget");
+    assert.equal(app.bundleId, "com.acme.widget");
+    assert.equal(app.version, "1.2.3");
+    assert.deepEqual(app.embeddedBundleIds, ["com.acme.widget.Share"]);
+    assert.equal(app.homebrewCask, "acme-widget");
+    assert.ok(app.sizeBytes > 0);
+  });
+
+  it("lists installed apps sorted by name", async () => {
+    const apps = await listInstalledApps([appsDir]);
+    assert.deepEqual(
+      apps.map((a) => a.name),
+      ["Acme Widget", "Other App"],
+    );
+  });
+
+  it("scans leftovers accurately without touching sibling vendor apps or unrelated apps", async () => {
+    const app = await inspectAppBundle(fakeAppPath, {
+      caskroomDirs: [caskroomDir],
+      checkRunning: false,
+      checkEntitlements: false,
+    });
+    assert.ok(app);
+
+    const leftovers = await scanLeftovers(app, { homeDir, systemLibraryDir: sysLibDir });
+    const foundPaths = leftovers.map((l) => l.path);
+
+    assert.ok(foundPaths.includes(path.join(homeDir, "Library", "Preferences", "com.acme.widget.plist")));
+    assert.ok(foundPaths.includes(path.join(homeDir, "Library", "Caches", "com.acme.widget")));
+    assert.ok(foundPaths.includes(path.join(homeDir, "Library", "Containers", "com.acme.widget.Share")));
+    assert.ok(foundPaths.includes(path.join(homeDir, "Library", "Saved Application State", "com.acme.widget.savedState")));
+    assert.ok(foundPaths.includes(path.join(homeDir, "Library", "LaunchAgents", "com.acme.widget.agent.plist")));
+    assert.ok(foundPaths.includes(path.join(homeDir, "Library", "Application Support", "Acme", "Widget")));
+    assert.ok(foundPaths.includes(path.join(sysLibDir, "LaunchDaemons", "com.acme.widget.daemon.plist")));
+
+    // Must NOT include unrelated app or sibling vendor folder or vendor parent directory
+    assert.ok(!foundPaths.includes(path.join(homeDir, "Library", "Preferences", "com.other.app.plist")));
+    assert.ok(!foundPaths.includes(path.join(homeDir, "Library", "Application Support", "Acme")));
+    assert.ok(!foundPaths.includes(path.join(homeDir, "Library", "Application Support", "Acme", "UnrelatedApp")));
+  });
+
+  it("executes uninstall plan through ports, handling quit, trash, and Homebrew unlink", async () => {
+    const app = await inspectAppBundle(fakeAppPath, {
+      caskroomDirs: [caskroomDir],
+      checkRunning: false,
+      checkEntitlements: false,
+    });
+    assert.ok(app);
+
+    const runningApp: AppBundle = { ...app, isRunning: true };
+    const leftovers = await scanLeftovers(runningApp, { homeDir, systemLibraryDir: sysLibDir });
+    const config = { includeLeftovers: true, quitIfRunning: true, unlinkHomebrewCask: true };
+    const plan = buildUninstallPlan(runningApp, leftovers, config);
+
+    let quitCalled = false;
+    let trashedPaths: string[] = [];
+    let unlinkedToken: string | null = null;
+
+    const fakePorts: ExecutionPorts = {
+      quitApp: async () => {
+        quitCalled = true;
+        return true;
+      },
+      trashPaths: async (paths): Promise<ItemOutcome[]> => {
+        trashedPaths = [...paths];
+        return paths.map((p) => ({ path: p, status: "trashed", message: "Moved to Trash" }));
+      },
+      unlinkCask: async (token) => {
+        unlinkedToken = token;
+        return { ok: true, error: null };
+      },
+      pathExists: async () => true,
+    };
+
+    const result = await executeUninstall(plan, config, fakePorts);
+    assert.equal(quitCalled, true);
+    assert.equal(result.quitAttempted, true);
+    assert.equal(result.quitSucceeded, true);
+    assert.equal(result.brewUnlinked, true);
+    assert.equal(unlinkedToken, "acme-widget");
+    assert.equal(trashedPaths.length, plan.artifacts.length);
+    assert.ok(trashedPaths.includes(fakeAppPath));
+  });
+
+  it("refuses to uninstall protected apps", async () => {
+    const protectedApp: AppBundle = {
+      path: "/System/Applications/Notes.app",
+      name: "Notes",
+      bundleName: "Notes",
+      executableName: "Notes",
+      bundleId: "com.apple.Notes",
+      version: "4.11",
+      embeddedBundleIds: [],
+      appGroups: [],
+      sizeBytes: 1000,
+      isRunning: false,
+      homebrewCask: null,
+      protection: classifyAppProtection("/System/Applications/Notes.app", "com.apple.Notes"),
+    };
+    const config = { includeLeftovers: true, quitIfRunning: true, unlinkHomebrewCask: false };
+    const plan = buildUninstallPlan(protectedApp, [], config);
+    assert.ok(plan.blockingError);
+
+    let trashCalled = false;
+    const result = await executeUninstall(plan, config, {
+      quitApp: async () => true,
+      trashPaths: async () => {
+        trashCalled = true;
+        return [];
+      },
+      unlinkCask: async () => ({ ok: true, error: null }),
+      pathExists: async () => true,
+    });
+    assert.equal(trashCalled, false);
+    assert.equal(result.outcomes[0].status, "error");
+  });
+
+  it("executes CLI entrypoints when invoked through a path with spaces and symlinks", async () => {
+    const spacedParent = path.join(tmpRoot, "Application Support", "Alfred Workflow");
+    await fs.mkdir(spacedParent, { recursive: true });
+    const symlinkWorkflow = path.join(spacedParent, "linked-workflow");
+    const realWorkflow = path.resolve("app-uninstaller/workflow");
+    await fs.symlink(realWorkflow, symlinkWorkflow);
+
+    const { stdout: listOut } = await execFileAsync(
+      process.execPath,
+      ["./bin/list_apps.ts"],
+      { cwd: symlinkWorkflow, timeout: 10_000 },
+    );
+    const listJson = JSON.parse(listOut) as { items: unknown[] };
+    assert.ok(Array.isArray(listJson.items));
+    assert.ok(listJson.items.length > 0);
+
+    const { stdout: bridgeOut } = await execFileAsync(
+      "/bin/sh",
+      ["./scripts/bridge.sh", "init", "1", "1", "1", fakeAppPath],
+      { cwd: path.join(symlinkWorkflow, "uninstall.alfredui"), timeout: 10_000 },
+    );
+    const bridgeJson = JSON.parse(bridgeOut) as {
+      update?: { ids?: { header_label?: { text?: string } } };
+    };
+    assert.equal(bridgeJson.update?.ids?.header_label?.text, "Uninstall Acme Widget (v1.2.3)");
+  });
+});

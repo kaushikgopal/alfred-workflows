@@ -4,6 +4,7 @@
 
 Modern workflows live under `<slug>/workflow/` so scripts, Alfred 6 UI JSON (`.alfredui/`), and `info.plist` stay diffable in git:
 
+- `app-uninstaller/` — Standalone macOS App Uninstaller Universal Action & keyword (`uninstall`) with Alfred 6 review UI
 - `image-tools/` — Optimize Image and Convert Image Universal Actions (`tests/` holds disposable-fixture tests)
 - `text-transformer/` — Alfred Team's Text Transformer with custom `Unwrap` and `Strip Clean` additions
 - `emoji-search/` — Customized Emoji Search with curated symbols and generated Unicode entries (see `emoji-search/AGENTS.md`)

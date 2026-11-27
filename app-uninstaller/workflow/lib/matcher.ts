@@ -1,0 +1,352 @@
+/** Pure matching rules and uninstall planning for macOS application leftovers. */
+
+import path from "node:path";
+import {
+  CATEGORY_ORDER,
+  type AppBundle,
+  type ArtifactCategory,
+  type DiscoveredArtifact,
+  type UninstallConfig,
+  type UninstallPlan,
+} from "./model.ts";
+
+/**
+ * Generic names that must never trigger name-based matching in Library folders
+ * to prevent false positives against unrelated apps or system directories.
+ */
+const GENERIC_NAMES = new Set([
+  "app",
+  "application",
+  "applications",
+  "agent",
+  "apple",
+  "audio",
+  "bin",
+  "cache",
+  "caches",
+  "chat",
+  "client",
+  "cloud",
+  "code",
+  "config",
+  "core",
+  "daemon",
+  "data",
+  "demo",
+  "desktop",
+  "docs",
+  "drive",
+  "editor",
+  "files",
+  "free",
+  "helper",
+  "home",
+  "launcher",
+  "library",
+  "lite",
+  "log",
+  "logs",
+  "mac",
+  "macos",
+  "mail",
+  "media",
+  "music",
+  "notes",
+  "photos",
+  "player",
+  "plugin",
+  "plugins",
+  "preferences",
+  "pro",
+  "service",
+  "services",
+  "settings",
+  "shared",
+  "studio",
+  "sync",
+  "system",
+  "temp",
+  "test",
+  "text",
+  "tmp",
+  "tool",
+  "tools",
+  "updater",
+  "viewer",
+  "web",
+]);
+
+/** Categories where matching by app display/bundle name (exact) is safe and expected. */
+const NAME_MATCH_CATEGORIES = new Set<ArtifactCategory>([
+  "application_support",
+  "caches",
+  "preferences",
+  "logs",
+  "http_storage",
+  "webkit",
+]);
+
+/** Common file suffixes stripped when comparing an entry stem against an app name. */
+const STRIPPABLE_SUFFIXES = [
+  ".plist",
+  ".binarycookies",
+  ".savedstate",
+  ".log",
+  ".crash",
+  ".ips",
+  ".bom",
+];
+
+export interface MatchKeys {
+  readonly primaryBundleId: string | null;
+  readonly embeddedBundleIds: readonly string[];
+  readonly appGroups: readonly string[];
+  readonly exactNames: readonly string[];
+  /** Optional vendor/product pairs for 2-level folders like Application Support/Google/Chrome. */
+  readonly vendorSubpaths: readonly { readonly vendor: string; readonly child: string }[];
+}
+
+export interface MatchHit {
+  readonly reason: string;
+}
+
+function isValidBundleId(id: string | null | undefined): id is string {
+  if (!id) return false;
+  const trimmed = id.trim();
+  if (trimmed.length < 5) return false;
+  const parts = trimmed.split(".").filter(Boolean);
+  // Require at least 3 segments (e.g. com.vendor.app) or 2 non-trivial segments
+  if (parts.length < 2) return false;
+  if (parts.length === 2 && parts[0].length <= 3 && parts[1].length <= 3) return false;
+  return true;
+}
+
+function isSafeAppName(name: string): boolean {
+  const lower = name.trim().toLowerCase();
+  if (lower.length < 3) return false;
+  if (GENERIC_NAMES.has(lower)) return false;
+  return true;
+}
+
+function stripKnownSuffix(lowerEntry: string): string {
+  for (const suffix of STRIPPABLE_SUFFIXES) {
+    if (lowerEntry.endsWith(suffix)) {
+      return lowerEntry.slice(0, -suffix.length);
+    }
+  }
+  return lowerEntry;
+}
+
+export function buildMatchKeys(app: AppBundle): MatchKeys {
+  const primaryBundleId = isValidBundleId(app.bundleId) ? app.bundleId.trim() : null;
+
+  const embeddedSet = new Set<string>();
+  for (const id of app.embeddedBundleIds) {
+    if (isValidBundleId(id) && id.trim().toLowerCase() !== primaryBundleId?.toLowerCase()) {
+      embeddedSet.add(id.trim());
+    }
+  }
+
+  const groupSet = new Set<string>();
+  for (const group of app.appGroups) {
+    const trimmed = group.trim();
+    if (trimmed.length >= 5) {
+      groupSet.add(trimmed);
+    }
+  }
+
+  const nameSet = new Set<string>();
+  const baseNoExt = path.basename(app.path, ".app");
+  for (const raw of [app.name, app.bundleName, baseNoExt, app.executableName]) {
+    if (!raw) continue;
+    const trimmed = raw.trim();
+    if (isSafeAppName(trimmed)) {
+      nameSet.add(trimmed);
+    }
+  }
+
+  // Extract safe 2-level vendor/child pairs (e.g. "Google Chrome" -> Google / Chrome)
+  const vendorSubpaths: { vendor: string; child: string }[] = [];
+  const seenPairs = new Set<string>();
+  const addPair = (vendor: string, child: string) => {
+    const v = vendor.trim();
+    const c = child.trim();
+    if (v.length < 3 || c.length < 3) return;
+    if (GENERIC_NAMES.has(c.toLowerCase())) return;
+    const key = `${v.toLowerCase()}/${c.toLowerCase()}`;
+    if (!seenPairs.has(key)) {
+      seenPairs.add(key);
+      vendorSubpaths.push({ vendor: v, child: c });
+    }
+  };
+
+  for (const name of [app.name, baseNoExt]) {
+    const words = name.trim().split(/\s+/);
+    if (words.length >= 2) {
+      addPair(words[0], words.slice(1).join(" "));
+    }
+  }
+
+  if (primaryBundleId) {
+    const parts = primaryBundleId.split(".");
+    if (parts.length >= 3) {
+      addPair(parts[1], parts.slice(2).join(" "));
+    }
+  }
+
+  return {
+    primaryBundleId,
+    embeddedBundleIds: [...embeddedSet],
+    appGroups: [...groupSet],
+    exactNames: [...nameSet],
+    vendorSubpaths,
+  };
+}
+
+function matchesBundleIdToken(lowerEntry: string, lowerBundleId: string): boolean {
+  if (lowerEntry === lowerBundleId) return true;
+  if (lowerEntry.startsWith(`${lowerBundleId}.`)) return true;
+  if (lowerEntry.startsWith(`${lowerBundleId}-`)) return true;
+  // Team-ID prefixed containers or ByHost plists: e.g. TEAMID.com.vendor.app
+  if (lowerEntry.endsWith(`.${lowerBundleId}`)) return true;
+  if (lowerEntry.includes(`.${lowerBundleId}.`)) return true;
+  return false;
+}
+
+/**
+ * Decides whether a single directory entry inside a Library scan root belongs
+ * to the target app. Returns null when there is no safe match.
+ */
+export function matchEntryName(
+  entryName: string,
+  category: ArtifactCategory,
+  keys: MatchKeys,
+): MatchHit | null {
+  const lowerEntry = entryName.toLowerCase();
+
+  // Never touch Alfred's own files when uninstalling other apps
+  if (lowerEntry.includes("com.runningwithcrayons.alfred")) {
+    return null;
+  }
+
+  // 1. Exact App Group match (highest confidence for Group Containers)
+  for (const group of keys.appGroups) {
+    const lowerGroup = group.toLowerCase();
+    if (lowerEntry === lowerGroup || lowerEntry.startsWith(`${lowerGroup}.`)) {
+      return { reason: "App Group" };
+    }
+  }
+
+  // 2. Embedded extension / helper / login-item Bundle ID match (more specific than primary prefix)
+  for (const embeddedId of keys.embeddedBundleIds) {
+    const lowerId = embeddedId.toLowerCase();
+    if (matchesBundleIdToken(lowerEntry, lowerId)) {
+      return { reason: "Embedded Extension" };
+    }
+  }
+
+  // 3. Primary Bundle ID match
+  if (keys.primaryBundleId) {
+    const lowerId = keys.primaryBundleId.toLowerCase();
+    if (matchesBundleIdToken(lowerEntry, lowerId)) {
+      return { reason: "Bundle ID" };
+    }
+  }
+
+  // 4. Exact app name match (only in categories where name-based folders/files are standard)
+  if (NAME_MATCH_CATEGORIES.has(category)) {
+    const stem = stripKnownSuffix(lowerEntry);
+    for (const candidate of keys.exactNames) {
+      const lowerCandidate = candidate.toLowerCase();
+      if (lowerEntry === lowerCandidate || stem === lowerCandidate) {
+        return { reason: "App Name" };
+      }
+      // Diagnostic reports start with "<AppName>-" or "<AppName>_"
+      if (
+        category === "logs" &&
+        (lowerEntry.startsWith(`${lowerCandidate}-`) || lowerEntry.startsWith(`${lowerCandidate}_`))
+      ) {
+        return { reason: "App Name" };
+      }
+    }
+  }
+
+  return null;
+}
+
+/** Remove duplicate or nested child paths (if parent dir is already selected, drop children). */
+export function deduplicateArtifacts(
+  artifacts: readonly DiscoveredArtifact[],
+): DiscoveredArtifact[] {
+  const sortedByDepth = [...artifacts].sort((a, b) => a.path.length - b.path.length);
+  const kept: DiscoveredArtifact[] = [];
+
+  for (const item of sortedByDepth) {
+    const normalized = item.path.replace(/\/+$/, "");
+    const covered = kept.some((existing) => {
+      const existingNorm = existing.path.replace(/\/+$/, "");
+      return normalized === existingNorm || normalized.startsWith(`${existingNorm}/`);
+    });
+    if (!covered) {
+      kept.push({ ...item, path: normalized });
+    }
+  }
+
+  return kept.sort((a, b) => {
+    const orderDiff = CATEGORY_ORDER[a.category] - CATEGORY_ORDER[b.category];
+    if (orderDiff !== 0) return orderDiff;
+    if (b.sizeBytes !== a.sizeBytes) return b.sizeBytes - a.sizeBytes;
+    return a.path.localeCompare(b.path);
+  });
+}
+
+export function buildUninstallPlan(
+  app: AppBundle,
+  discoveredLeftovers: readonly DiscoveredArtifact[],
+  config: UninstallConfig,
+): UninstallPlan {
+  const warnings: string[] = [];
+  let blockingError: string | null = null;
+
+  if (app.protection.kind !== "none") {
+    blockingError = app.protection.reason;
+  }
+
+  const appArtifact: DiscoveredArtifact = {
+    path: app.path,
+    category: "app",
+    sizeBytes: app.sizeBytes,
+    matchReason: "Application Bundle",
+    requiresAdmin: app.path.startsWith("/Applications/") ? false : false,
+  };
+
+  const selected = config.includeLeftovers
+    ? deduplicateArtifacts([appArtifact, ...discoveredLeftovers])
+    : [appArtifact];
+
+  const totalBytes = selected.reduce((sum, item) => sum + item.sizeBytes, 0);
+
+  if (app.isRunning && !config.quitIfRunning) {
+    warnings.push("App is currently running — enable 'Quit if running' or quit it manually first.");
+  }
+
+  const hasSystemItems = selected.some((item) => item.requiresAdmin);
+  if (hasSystemItems) {
+    warnings.push("Includes system-level items in /Library — Finder may prompt for Touch ID or password.");
+  }
+
+  const hasKernelOrSystemExt = selected.some(
+    (item) => item.path.startsWith("/Library/Extensions/") || item.path.startsWith("/Library/LaunchDaemons/"),
+  );
+  if (hasKernelOrSystemExt) {
+    warnings.push("System daemon or extension detected — check if the vendor provides an official uninstaller.");
+  }
+
+  return {
+    app,
+    artifacts: selected,
+    totalBytes,
+    blockingError,
+    warnings,
+  };
+}

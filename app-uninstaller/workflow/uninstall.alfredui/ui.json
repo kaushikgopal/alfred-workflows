@@ -1,0 +1,380 @@
+{
+  "bundleid": "kau.sh.alfred.appuninstaller.ui",
+  "log": {
+    "level": "info",
+    "internal": true
+  },
+  "variablesconfig": {
+    "selected_app": {
+      "src": "args",
+      "scriptenv": true
+    },
+    "include_leftovers": {
+      "default": "1",
+      "persist": true,
+      "scriptenv": true
+    },
+    "quit_if_running": {
+      "default": "1",
+      "persist": true,
+      "scriptenv": true
+    },
+    "unlink_brew": {
+      "default": "1",
+      "persist": true,
+      "scriptenv": true
+    }
+  },
+  "window": {
+    "title": "App Uninstaller",
+    "movablebybackground": true,
+    "size": {
+      "width": 760,
+      "height": 480
+    },
+    "padding": 14,
+    "root": {
+      "type": "view",
+      "layout": "border",
+      "spacing": 10,
+      "events": [
+        {
+          "triggers": "preload",
+          "action": {
+            "type": "script",
+            "src": "./scripts/bridge.sh",
+            "flattenarrayargs": true,
+            "args": [
+              "init",
+              "{var:include_leftovers}",
+              "{var:quit_if_running}",
+              "{var:unlink_brew}",
+              "{var:selected_app}"
+            ]
+          }
+        }
+      ],
+      "shortcuts": [
+        {
+          "shortcut": "⌘R",
+          "action": {
+            "type": "script",
+            "src": "./scripts/bridge.sh",
+            "async": true,
+            "flattenarrayargs": true,
+            "args": [
+              "refresh",
+              "{value:leftovers_check.checked}",
+              "{value:quit_check.checked}",
+              "{value:brew_check.checked}",
+              "{var:selected_app}"
+            ]
+          }
+        },
+        {
+          "shortcut": "⌘↩",
+          "action": {
+            "type": "script",
+            "src": "./scripts/bridge.sh",
+            "async": true,
+            "flattenarrayargs": true,
+            "args": [
+              "uninstall",
+              "{value:leftovers_check.checked}",
+              "{value:quit_check.checked}",
+              "{value:brew_check.checked}",
+              "{var:selected_app}"
+            ]
+          }
+        }
+      ],
+      "components": [
+        {
+          "constraints": {
+            "region": "top"
+          },
+          "type": "view",
+          "layout": "inline",
+          "direction": "vertical",
+          "spacing": 4,
+          "components": [
+            {
+              "id": "header_label",
+              "type": "label",
+              "text": "App Uninstaller",
+              "font": {
+                "size": "large",
+                "weight": "semibold"
+              }
+            },
+            {
+              "id": "summary_label",
+              "type": "label",
+              "text": "Scanning application bundle and leftover files…",
+              "colour": "secondaryLabelColor"
+            },
+            {
+              "id": "warning_label",
+              "type": "label",
+              "text": "",
+              "colour": "systemOrangeColor",
+              "hidden": true
+            }
+          ]
+        },
+        {
+          "constraints": {
+            "region": "centre"
+          },
+          "id": "artifact_list",
+          "type": "dataview",
+          "placeholder": "No files found",
+          "padding": 4,
+          "spacing": 4,
+          "cell": {
+            "height": 48,
+            "init": {
+              "row_box.background": null
+            },
+            "selected": {
+              "row_box.background": "alfredSelectedResultBackgroundColor"
+            },
+            "root": {
+              "id": "row_box",
+              "type": "view",
+              "layout": "inline",
+              "direction": "vertical",
+              "padding": 6,
+              "spacing": 2,
+              "components": [
+                {
+                  "id": "row_title",
+                  "type": "label",
+                  "font": {
+                    "weight": "medium"
+                  }
+                },
+                {
+                  "id": "row_detail",
+                  "type": "label",
+                  "colour": "secondaryLabelColor",
+                  "font": {
+                    "size": "small"
+                  }
+                }
+              ]
+            }
+          },
+          "data": {
+            "type": "basic",
+            "src": []
+          }
+        },
+        {
+          "constraints": {
+            "region": "bottom"
+          },
+          "type": "view",
+          "layout": "inline",
+          "direction": "vertical",
+          "spacing": 10,
+          "components": [
+            {
+              "type": "view",
+              "layout": "inline",
+              "direction": "horizontal",
+              "spacing": 14,
+              "components": [
+                {
+                  "id": "leftovers_check",
+                  "type": "checkbox",
+                  "text": "Include leftovers",
+                  "checked": true,
+                  "events": [
+                    {
+                      "triggers": "changed",
+                      "action": {
+                        "type": "script",
+                        "src": "./scripts/bridge.sh",
+                        "flattenarrayargs": true,
+                        "args": [
+                          "refresh",
+                          "{value:leftovers_check.checked}",
+                          "{value:quit_check.checked}",
+                          "{value:brew_check.checked}",
+                          "{var:selected_app}"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "quit_check",
+                  "type": "checkbox",
+                  "text": "Quit app first",
+                  "checked": true,
+                  "hidden": true,
+                  "events": [
+                    {
+                      "triggers": "changed",
+                      "action": {
+                        "type": "script",
+                        "src": "./scripts/bridge.sh",
+                        "flattenarrayargs": true,
+                        "args": [
+                          "refresh",
+                          "{value:leftovers_check.checked}",
+                          "{value:quit_check.checked}",
+                          "{value:brew_check.checked}",
+                          "{var:selected_app}"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "brew_check",
+                  "type": "checkbox",
+                  "text": "Unlink Homebrew Cask",
+                  "checked": true,
+                  "hidden": true,
+                  "events": [
+                    {
+                      "triggers": "changed",
+                      "action": {
+                        "type": "script",
+                        "src": "./scripts/bridge.sh",
+                        "flattenarrayargs": true,
+                        "args": [
+                          "refresh",
+                          "{value:leftovers_check.checked}",
+                          "{value:quit_check.checked}",
+                          "{value:brew_check.checked}",
+                          "{var:selected_app}"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "view",
+              "layout": "border",
+              "spacing": 8,
+              "components": [
+                {
+                  "constraints": {
+                    "region": "centre"
+                  },
+                  "type": "view",
+                  "layout": "inline",
+                  "direction": "horizontal",
+                  "spacing": 8,
+                  "components": [
+                    {
+                      "id": "run_progress",
+                      "type": "progress",
+                      "style": "round",
+                      "hidden": true
+                    },
+                    {
+                      "id": "status_label",
+                      "type": "label",
+                      "text": "Moves items safely to Trash (reversible) · Press ↩︎ to uninstall",
+                      "colour": "secondaryLabelColor"
+                    }
+                  ]
+                },
+                {
+                  "constraints": {
+                    "region": "right"
+                  },
+                  "type": "view",
+                  "layout": "inline",
+                  "direction": "horizontal",
+                  "spacing": 8,
+                  "components": [
+                    {
+                      "id": "rescan_btn",
+                      "type": "button",
+                      "text": "Rescan (⌘R)",
+                      "events": [
+                        {
+                          "triggers": "actioned",
+                          "action": [
+                            {
+                              "type": "json",
+                              "src": {
+                                "update": {
+                                  "ids": {
+                                    "run_progress": { "hidden": false, "progress": 0.3 },
+                                    "status_label": { "text": "Rescanning application leftovers…", "colour": "secondaryLabelColor" }
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "type": "script",
+                              "src": "./scripts/bridge.sh",
+                              "async": true,
+                              "flattenarrayargs": true,
+                              "args": [
+                                "refresh",
+                                "{value:leftovers_check.checked}",
+                                "{value:quit_check.checked}",
+                                "{value:brew_check.checked}",
+                                "{var:selected_app}"
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "uninstall_btn",
+                      "type": "button",
+                      "text": "Move to Trash",
+                      "shortcut": "↩︎",
+                      "events": [
+                        {
+                          "triggers": "actioned",
+                          "action": [
+                            {
+                              "type": "json",
+                              "src": {
+                                "update": {
+                                  "ids": {
+                                    "run_progress": { "hidden": false, "progress": 0.3 },
+                                    "status_label": { "text": "Moving items to Trash…", "colour": "secondaryLabelColor" }
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "type": "script",
+                              "src": "./scripts/bridge.sh",
+                              "async": true,
+                              "flattenarrayargs": true,
+                              "args": [
+                                "uninstall",
+                                "{value:leftovers_check.checked}",
+                                "{value:quit_check.checked}",
+                                "{value:brew_check.checked}",
+                                "{var:selected_app}"
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
