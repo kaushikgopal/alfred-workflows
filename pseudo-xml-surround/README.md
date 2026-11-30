@@ -6,6 +6,9 @@ Prompt for XML-like tag names and paste an opening/closing tag block into the fr
 
 Insert a matching `<tag>…</tag>` block (or separate opening and closing tags) via the `xml;;` keyword, or expand directly while typing via the `xml;;` and `xmlb;;` Snippet Triggers.
 
+![Pseudo XML Surround Snippet prompting for a tag in Alfred](images/pseudo-xml-demo.png)
+*[Watch demo video](images/pseudo-xml-demo.mp4)*
+
 - **`xml;;` (Single Tag):** Type a tag name without angle brackets and press `↩` to paste `<tag>\n|\n</tag>` with the cursor inside.
 - **`xmlb;;` (Opening + Closing Tag):** Prompt separately for an opening tag (e.g., with attributes) and a closing tag.
 - Your previous clipboard contents are saved before pasting and restored automatically afterward.

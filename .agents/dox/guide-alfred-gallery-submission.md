@@ -63,7 +63,7 @@ Post each workflow in **Share your Workflows** (and/or **Submitting Workflows fo
 >
 > Runs natively on macOS JXA with **zero external dependencies** (no Python, Node.js, or Homebrew required). Keyword, pinned locations, 12h/24h/seconds format, and live refresh are all configurable in Workflow Configuration.
 >
-> *(Attach 1–2 Alfred window screenshots)*
+> *(Attach `world-time/images/world-clock-now.png`, `world-clock-now-in-chennai.png`, `world-clock-now-in-berlin.png`)*
 
 ---
 
@@ -83,7 +83,7 @@ Post each workflow in **Share your Workflows** (and/or **Submitting Workflows fo
 > - Moves selected items safely to macOS **Trash** via Finder (reversible); blocks SIP-protected system apps and Alfred itself
 > - Zero third-party uninstaller apps or unsigned binaries
 >
-> *(Attach 1–2 Alfred window screenshots)*
+> *(Attach `app-uninstaller/images/uninstall.png`)*
 
 ---
 
@@ -102,7 +102,7 @@ Post each workflow in **Share your Workflows** (and/or **Submitting Workflows fo
 > - **Convert:** Raycast-style searchable format list inside Alfred (`↩︎` convert immediately, `⌘↩` lossless, `⌥↩` Alfred 6 UI with quality, metadata toggle, and `⌘P` size preview, `?` for shortcuts).
 > - Uses built-in macOS `sips` for JPEG/PNG/HEIC/AVIF/TIFF/GIF; optional Homebrew `webp`, `ffmpeg` (WebM/MP4/MOV/GIF/animated WebP), `imagemagick`, and `oxipng` (clearly reported if missing, never auto-installed).
 >
-> *(Attach 1–2 Alfred window screenshots)*
+> *(Attach `media-optimize-convert/images/media-convert.png`)*
 
 ---
 
@@ -120,7 +120,7 @@ Post each workflow in **Share your Workflows** (and/or **Submitting Workflows fo
 > - Saves and restores your previous clipboard automatically via native JXA (zero dependencies).
 > - Keyword is configurable in Workflow Configuration.
 >
-> *(Attach 1 Alfred window screenshot)*
+> *(Attach `pseudo-xml-surround/images/pseudo-xml-demo.png`)*
 
 ---
 
@@ -137,7 +137,7 @@ Post each workflow in **Share your Workflows** (and/or **Submitting Workflows fo
 >
 > - Zero external dependencies; keyword is configurable in Workflow Configuration.
 >
-> *(Attach 1 Alfred window screenshot)*
+> *(Attach `xdg-base-directories/images/xdg-demo.png`)*
 
 ---
 
@@ -155,4 +155,4 @@ Post each workflow in **Share your Workflows** (and/or **Submitting Workflows fo
 > - Keyword and Grid/List view style are configurable in Workflow Configuration.
 > - *Note:* Builds on the original Emoji Search workflow by iAli (`Kaushik Gopal | iAli`) with curated symbols and Unicode block search.
 >
-> *(Attach 1–2 Alfred window screenshots)*
+> *(Attach `emoji-search/images/emoji-search.png`)*

@@ -2,9 +2,14 @@
 
 Non-destructive image and video optimization and format conversion from Finder via Alfred 6 Universal Actions.
 
+Automatically detects your installed local tools (`sips`, `cwebp`, `ffmpeg`, `oxipng`, ImageMagick), suggests what's missing, and opens a native Alfred 6 UI when you want fine-grained control over format, quality, or metadata.
+
 ## Usage
 
 Optimize or convert selected image or video files via the Universal Actions:
+
+![Convert and Optimize Media UI in Alfred 6](images/media-convert.png)
+*[Watch demo video](images/media-convert.mp4)*
 
 - **Images:** WebP, JPEG, PNG, AVIF, HEIC, TIFF, GIF
 - **Videos:** WebM, MP4, MOV, GIF, animated WebP (plus MKV optimization)

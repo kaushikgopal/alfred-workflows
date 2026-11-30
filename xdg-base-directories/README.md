@@ -6,6 +6,9 @@ Quickly look up and paste standard XDG Base Directory environment variable names
 
 Browse and paste a literal XDG Base Directory variable name via the `xdg` keyword, or trigger it inline while typing via the `xdg;;` Snippet Trigger.
 
+![XDG Base Directories list in Alfred](images/xdg-demo.png)
+*[Watch demo video](images/xdg-demo.mp4)*
+
 - `↩` Paste the selected variable name (e.g., `$XDG_CONFIG_HOME`) into the frontmost app.
 
 ## Setup

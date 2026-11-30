@@ -1,10 +1,15 @@
 # Emoji Search (Custom Unicode & Symbol Additions)
 
-Search emojis, curated symbols, and Unicode characters (by name, glyph, or code point) and insert or copy them in Alfred.
+Search emojis, curated symbols, and Unicode characters (by name, tags, glyph, or code point) and insert or copy them in Alfred.
+
+Uses a prebuilt tag index instead of calling AI on every query so search stays instant, and extends standard emoji search with curated symbols and 2,500+ Unicode characters.
 
 ## Usage
 
 Search emojis, curated symbols, and Unicode characters in List View or Grid View via the `emoji` keyword (or configure a Hotkey in Alfred).
+
+![Emoji Search Grid View searching by tag](images/emoji-search.png)
+*[Watch demo video](images/emoji-search.mp4)*
 
 - `↩` Paste the selected character into the frontmost app.
 - Open **Configure Workflow** in Alfred to customize the keyword (`emoji`) and switch between **Grid View** and **List View**.

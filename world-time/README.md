@@ -2,9 +2,24 @@
 
 Instant offline world clock and timezone converter for Alfred with zero external dependencies.
 
+Unlike static world-clock workflows where you have to pre-configure every city up front, World Time lets you query any city, country, airport, or timezone on the fly, run natural date math, and glance at day/noon/night indicators for your pinned locations.
+
 ## Usage
 
 Check current times across 12,900+ cities, convert times between locations, or calculate timezone differences via the `now` keyword.
+
+![World Time pinned locations with day and night indicators](images/world-clock-now.png)
+*[Watch demo video](images/world-clock-now.mp4)*
+
+Type a city directly (e.g., `now in chennai`) to check the time and time-of-day indicator before calling someone across timezones:
+
+![Checking current time in Chennai via now in chenn](images/world-clock-now-in-chennai.png)
+*[Watch demo video](images/world-clock-now-in-chennai.mp4)*
+
+Run natural date math (e.g., `now in Berlin +12 hours +4 days`) when scheduling across timezones:
+
+![Date math with World Time for Berlin](images/world-clock-now-in-berlin.png)
+*[Watch demo video](images/world-clock-now-in-berlin.mp4)*
 
 | Query | Result |
 | --- | --- |

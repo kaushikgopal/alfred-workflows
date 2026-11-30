@@ -2,9 +2,14 @@
 
 Cleanly uninstall macOS applications and their leftover preferences, caches, containers, launch agents, and extensions directly from Alfred 6—no third-party uninstaller app or unsigned binary required.
 
+Uses Alfred 6's native Alfred UI to list installed apps and preview every associated leftover file and size before moving them safely to Trash.
+
 ## Usage
 
 Search installed macOS applications and inspect their leftover files via the `uninstall` keyword, or select any `.app` via the Universal Action.
+
+![App Uninstaller Alfred 6 UI previewing CleanShot X leftovers](images/uninstall.png)
+*[Watch demo video](images/uninstall.mp4)*
 
 Inside the native Alfred 6 review window (`uninstall.alfredui`):
 - Review every discovered item with category, path, size, and match reason.
