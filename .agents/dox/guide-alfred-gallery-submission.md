@@ -129,11 +129,11 @@ Post each workflow in **Share your Workflows** (and/or **Submitting Workflows fo
 > **Title:** XDG Base Directories — Quickly look up and paste `$XDG_*` environment variable names
 >
 > **Repo & Download:** https://github.com/kaushikgopal/alfred-workflows/tree/master/xdg-base-directories  
-> **Release:** https://github.com/kaushikgopal/alfred-workflows/releases/tag/xdg-base-directories-v1.0.0
+> **Release:** https://github.com/kaushikgopal/alfred-workflows/releases/tag/xdg-base-directories-v1.1.0
 >
 > ## Usage
 >
-> Browse and paste standard XDG Base Directory variable names (`$XDG_CONFIG_HOME`, `$XDG_DATA_HOME`, `$XDG_CACHE_HOME`, `$XDG_STATE_HOME`, `$XDG_BIN_HOME`, `$XDG_RUNTIME_DIR`) with their conventional paths via the `xdg` keyword or `xdg;;` Snippet Trigger.
+> Browse and paste standard XDG Base Directory variable names (`$XDG_CONFIG_HOME`, `$XDG_DATA_HOME`, `$XDG_CACHE_HOME`, `$XDG_STATE_HOME`, `$XDG_BIN_HOME`, `$XDG_RUNTIME_DIR`) with their conventional paths via the `xdg` keyword or `xdg;;` Snippet Trigger. Press `⌘↩` on any item to open its directory in Finder (creating it if missing).
 >
 > - Zero external dependencies; keyword is configurable in Workflow Configuration.
 >

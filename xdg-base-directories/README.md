@@ -10,6 +10,7 @@ Browse and paste a literal XDG Base Directory variable name via the `xdg` keywor
 *[Watch demo video](images/xdg-demo.mp4)*
 
 - `↩` Paste the selected variable name (e.g., `$XDG_CONFIG_HOME`) into the frontmost app.
+- `⌘↩` Open the corresponding directory in Finder (creates it first if it doesn't exist; respects custom `XDG_*` environment variables when set, and notifies if `$XDG_RUNTIME_DIR` is unset).
 
 ## Setup
 

@@ -9,7 +9,7 @@ This repository contains [Alfred](https://www.alfredapp.com/) workflows by [Kaus
 | [Media Optimize & Convert](#media-optimize--convert) | Universal Actions | Selection-aware image & video converter, `⌘P` dry-run size preview, Alfred 6 UI | [v1.0.0](https://github.com/kaushikgopal/alfred-workflows/releases/tag/media-optimize-convert-v1.0.0) |
 | [Emoji Search](#emoji-search) | `emoji` / Hotkey | Offline tag + Unicode code-point search across 4,553 items, all-SVG build | [v26.1](https://github.com/kaushikgopal/alfred-workflows/releases/tag/emoji-search-v26.1) |
 | [Pseudo XML Surround Snippet](#pseudo-xml-surround-snippet) | `xml;;` / `xmlb;;` | Prompts for tag blocks with cursor inside and lossless rich-clipboard restore | [v1.0.0](https://github.com/kaushikgopal/alfred-workflows/releases/tag/pseudo-xml-surround-v1.0.0) |
-| [XDG Base Directories](#xdg-base-directories) | `xdg` / `xdg;;` | `$XDG_*` paste picker with built-in conventional path cheat-sheet | [v1.0.0](https://github.com/kaushikgopal/alfred-workflows/releases/tag/xdg-base-directories-v1.0.0) |
+| [XDG Base Directories](#xdg-base-directories) | `xdg` / `xdg;;` | `$XDG_*` paste picker, `⌘↩` open/create in Finder, path cheat-sheet | [v1.1.0](https://github.com/kaushikgopal/alfred-workflows/releases/tag/xdg-base-directories-v1.1.0) |
 
 ---
 
@@ -115,8 +115,11 @@ Look up and paste literal `$XDG_*` environment variable names via the `xdg` keyw
 
 **Highlights:**
 - **Built-in XDG spec cheat-sheet:** Every item (`$XDG_BIN_HOME`, `$XDG_CACHE_HOME`, `$XDG_CONFIG_HOME`, `$XDG_DATA_HOME`, `$XDG_RUNTIME_DIR`, `$XDG_STATE_HOME`) displays its conventional default path and purpose right in the subtitle.
+- **Open or create in Finder (`⌘↩`):** Jumps straight to the directory in Finder (creating it with `mkdir -p` if missing, honoring custom `XDG_*` env overrides, and notifying cleanly if `$XDG_RUNTIME_DIR` is unset).
 
-[Download the workflow](https://github.com/kaushikgopal/alfred-workflows/releases/tag/xdg-base-directories-v1.0.0) · [Source and full usage guide](xdg-base-directories/README.md)
+**Actions:** `↩` Paste variable name · `⌘↩` Open directory in Finder (create if missing).
+
+[Download the workflow](https://github.com/kaushikgopal/alfred-workflows/releases/tag/xdg-base-directories-v1.1.0) · [Source and full usage guide](xdg-base-directories/README.md)
 
 ---
 

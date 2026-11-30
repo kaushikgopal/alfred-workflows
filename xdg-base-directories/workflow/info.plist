@@ -20,6 +20,29 @@
 				<key>vitoclose</key>
 				<false/>
 			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>A8D2F1C0-7E4B-4D19-9A63-5C2E8F1B4A01</string>
+				<key>modifiers</key>
+				<integer>1048576</integer>
+				<key>modifiersubtext</key>
+				<string>Open in Finder (create if missing)</string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>A8D2F1C0-7E4B-4D19-9A63-5C2E8F1B4A01</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>B9E302D1-8F5C-4E2A-AB74-6D3F902C5B02</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
 		</array>
 		<key>7E562CD8-0BE1-5838-B610-09C9D77AD049</key>
 		<array>
@@ -38,7 +61,7 @@
 	<key>createdby</key>
 	<string>Kaushik Gopal</string>
 	<key>description</key>
-	<string>Choose and paste a literal XDG variable name.</string>
+	<string>Choose and paste a literal XDG variable name, or press ⌘↩ to open its directory in Finder.</string>
 	<key>disabled</key>
 	<false/>
 	<key>name</key>
@@ -112,9 +135,53 @@
 			<key>version</key>
 			<integer>1</integer>
 		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>concurrently</key>
+				<false/>
+				<key>escaping</key>
+				<integer>102</integer>
+				<key>script</key>
+				<string>./open_xdg_dir.sh "$1"</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>type</key>
+				<integer>0</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>A8D2F1C0-7E4B-4D19-9A63-5C2E8F1B4A01</string>
+			<key>version</key>
+			<integer>2</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>lastpathcomponent</key>
+				<false/>
+				<key>onlyshowifquerypopulated</key>
+				<true/>
+				<key>removeextension</key>
+				<false/>
+				<key>text</key>
+				<string>{query}</string>
+				<key>title</key>
+				<string>XDG Base Directories</string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.output.notification</string>
+			<key>uid</key>
+			<string>B9E302D1-8F5C-4E2A-AB74-6D3F902C5B02</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
 	</array>
 	<key>readme</key>
-	<string>After importing, open the Snippet Trigger and set its keyword to xdg;; (account for any shared prefix or suffix). Type xdg;; in an editor, then select a variable. You can also open Alfred and type xdg to show the list.</string>
+	<string>Open Alfred and type xdg (or type xdg;; inline via the Snippet Trigger) to pick an XDG Base Directory variable. Press Return to paste the literal variable name, or Command-Return to open the directory in Finder (creating it if it does not exist).</string>
 	<key>uidata</key>
 	<dict>
 		<key>11D845F9-433D-5FF6-BF4E-16960B80ED2C</key>
@@ -137,6 +204,24 @@
 			<real>380</real>
 			<key>ypos</key>
 			<real>50</real>
+		</dict>
+		<key>A8D2F1C0-7E4B-4D19-9A63-5C2E8F1B4A01</key>
+		<dict>
+			<key>note</key>
+			<string>Open XDG directory in Finder (create if missing)</string>
+			<key>xpos</key>
+			<real>380</real>
+			<key>ypos</key>
+			<real>190</real>
+		</dict>
+		<key>B9E302D1-8F5C-4E2A-AB74-6D3F902C5B02</key>
+		<dict>
+			<key>note</key>
+			<string>Show warning if directory cannot be opened</string>
+			<key>xpos</key>
+			<real>560</real>
+			<key>ypos</key>
+			<real>190</real>
 		</dict>
 	</dict>
 	<key>userconfigurationconfig</key>
@@ -166,7 +251,7 @@
 	<key>variablesdontexport</key>
 	<array/>
 	<key>version</key>
-	<string>1.0.0</string>
+	<string>1.1.0</string>
 	<key>webaddress</key>
 	<string>https://github.com/kaushikgopal/alfred-workflows/tree/master/xdg-base-directories</string>
 </dict>
