@@ -21,6 +21,14 @@ Run natural date math (e.g., `now in Berlin +12 hours +4 days`) when scheduling 
 ![Date math with World Time for Berlin](images/world-clock-now-in-berlin.png)
 *[Watch demo video](images/world-clock-now-in-berlin.mp4)*
 
+Convert a specific time between two cities (e.g., `now 5pm ldn in sf`):
+
+![Converting 5pm London to San Francisco](images/world-clock-convert-ldn-sf.jpg)
+
+Or check the exact time difference between any two locations (e.g., `now diff chennai to sf`):
+
+![Time difference between Chennai and San Francisco](images/world-clock-diff-chennai-sf.jpg)
+
 | Query | Result |
 | --- | --- |
 | `now` | Local time + your pinned locations |
