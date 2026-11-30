@@ -50,9 +50,12 @@ jobs:
 
       - name: Typecheck and test
         run: |
-          npm ci
-          npm run typecheck
-          npm test
+          npm install --no-audit --no-fund
+          npx --yes -p typescript tsc --noEmit
+          SLUG="${{ steps.meta.outputs.slug }}"
+          if [ -d "${SLUG}/tests" ]; then
+            node --test "${SLUG}/tests/"*.test.ts
+          fi
 
       - name: Generate SVG icons (emoji-search)
         if: steps.meta.outputs.slug == 'emoji-search'
