@@ -4,6 +4,7 @@
 import argparse
 import json
 from math import ceil
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -69,14 +70,28 @@ def generate_items(seen):
         yield first, last, block, items
 
 
-def svg_icon(char, size, view_size, x, y):
+def svg_icon(char, size, view_size, x, y, *, emoji=False):
+    if emoji:
+        attrs = 'font-family="Apple Color Emoji, -apple-system, sans-serif" font-size="96"'
+    else:
+        attrs = 'font-family="-apple-system, sans-serif" font-size="96" font-weight="500" fill="#8c8c8c"'
     return (f'<svg xmlns="{SVG_NS}" width="{size}" height="{size}" viewBox="0 0 {view_size} {view_size}">'
-            f'<text x="{x:g}" y="{y:g}" text-anchor="middle" font-family="-apple-system, sans-serif" '
-            f'font-size="96" font-weight="500" fill="#8c8c8c">{escape(char)}</text></svg>\n')
+            f'<text x="{x:g}" y="{y:g}" text-anchor="middle" {attrs}>{escape(char)}</text></svg>\n')
+
+
+def is_emoji_svg_item(item):
+    return (item["icon"]["path"].endswith(".svg")
+            and not item["uid"].startswith("unicode-")
+            and not item["uid"].startswith("symbol-"))
 
 
 def measure_icons(directory, items, svgs):
-    result = subprocess.run(["swift", "-O", str(directory / "measure-svg-ink.swift")],
+    cmd = ["swift", "-O"]
+    cache = os.environ.get("SWIFT_MODULE_CACHE")
+    if cache:
+        cmd.extend(["-module-cache-path", cache])
+    cmd.append(str(directory / "measure-svg-ink.swift"))
+    result = subprocess.run(cmd,
                             input="".join(svgs), capture_output=True, text=True, check=True,
                             encoding="utf-8")
     for item, line in zip(items, result.stdout.splitlines(), strict=True):
@@ -92,13 +107,16 @@ def render_icons(directory, items):
     # ink instead, measuring font fallback on a canvas large enough not to clip.
     probe_size = 256
     center = probe_size // 2
-    probes = [svg_icon(item["arg"], probe_size, probe_size, center, center) for item in items]
+    probes = [
+        svg_icon(item["arg"], probe_size, probe_size, center, center, emoji=is_emoji_svg_item(item))
+        for item in items
+    ]
     svgs = []
     for item, (left, top, right, bottom) in zip(items, measure_icons(directory, items, probes)):
         view_size = max(ICON_SIZE, ceil(max(right - left, bottom - top) * ICON_SIZE / MAX_INK))
         x = center + (view_size - left - right) / 2
         y = center + (view_size - top - bottom) / 2
-        svgs.append(svg_icon(item["arg"], ICON_SIZE, view_size, x, y))
+        svgs.append(svg_icon(item["arg"], ICON_SIZE, view_size, x, y, emoji=is_emoji_svg_item(item)))
 
     for item, (left, top, right, bottom) in zip(items, measure_icons(directory, items, svgs)):
         if (min(left, top, ICON_SIZE - right, ICON_SIZE - bottom) < 4
@@ -114,12 +132,22 @@ def check_icon(path, char):
         raise ValueError("expected an SVG text icon for the result character")
 
 
+def write_svgs(directory, items, svgs):
+    with TemporaryDirectory(dir=directory) as staging:
+        for item, svg in zip(items, svgs):
+            path = directory / item["icon"]["path"]
+            if not path.is_file() or path.read_text(encoding="utf-8") != svg:
+                candidate = Path(staging) / path.name
+                candidate.write_text(svg, encoding="utf-8")
+                candidate.replace(path)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="verify rows and icon files without writing")
+    parser.add_argument("--render-icons", action="store_true",
+                        help="render all SVG icons referenced in emoji.js without regenerating Unicode rows")
     args = parser.parse_args()
-    if unicodedata.unidata_version != "17.0.0":
-        parser.error(f"expected Unicode 17.0.0, got {unicodedata.unidata_version}")
 
     directory = Path(__file__).resolve().parent
     script = directory / "emoji.js"
@@ -127,6 +155,22 @@ def main():
     head, body = source.split(START, 1)
     rows, tail = body.rsplit(END, 1)
     items = json.loads(f"[{rows}]")
+
+    if args.render_icons:
+        svg_items = [item for item in items if item["icon"]["path"].endswith(".svg")]
+        try:
+            svgs = render_icons(directory, svg_items) if svg_items else []
+        except subprocess.CalledProcessError as error:
+            parser.error(f"could not measure SVG ink: {error.stderr.strip()}")
+        except ValueError as error:
+            parser.error(str(error))
+        write_svgs(directory, svg_items, svgs)
+        print(f"Rendered {len(svg_items)} SVG icons")
+        return
+
+    if unicodedata.unidata_version != "17.0.0":
+        parser.error(f"expected Unicode 17.0.0, got {unicodedata.unidata_version}")
+
     base = [item for item in items if not item["uid"].startswith("unicode-")]
     base_rows = rows.split("\n" + PREFIX, 1)[0].removesuffix(",")
     if json.loads(f"[{base_rows}]") != base:
@@ -141,10 +185,12 @@ def main():
         generated.extend(additions)
     print(f"{len(base)} existing + {len(generated)} generated = {len(base) + len(generated)}")
 
+    svg_items = [item for item in base + generated if item["icon"]["path"].endswith(".svg")]
+
     if args.check:
         if items != base + generated:
             parser.error("generated results do not match emoji.js; rerun without --check")
-        for item in generated:
+        for item in svg_items:
             path = item["icon"]["path"]
             try:
                 check_icon(directory / path, item["arg"])
@@ -157,20 +203,15 @@ def main():
     updated_rows = ",\n".join(filter(None, (base_rows, new_rows)))
     updated = head + START + updated_rows + END + tail
     try:
-        svgs = render_icons(directory, generated) if generated else []
+        svgs = render_icons(directory, svg_items) if svg_items else []
     except subprocess.CalledProcessError as error:
         parser.error(f"could not measure SVG ink: {error.stderr.strip()}")
     except ValueError as error:
         parser.error(str(error))
 
     # Verify every rendering before installing new icons or changing the rows.
+    write_svgs(directory, svg_items, svgs)
     with TemporaryDirectory(dir=directory) as staging:
-        for item, svg in zip(generated, svgs):
-            path = directory / item["icon"]["path"]
-            if not path.is_file() or path.read_text(encoding="utf-8") != svg:
-                candidate = Path(staging) / path.name
-                candidate.write_text(svg, encoding="utf-8")
-                candidate.replace(path)
         if updated != source:
             candidate = Path(staging) / script.name
             candidate.write_text(updated, encoding="utf-8")

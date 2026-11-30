@@ -19,5 +19,5 @@ Search emojis, curated symbols, and Unicode characters in List View or Grid View
 
 ## What is intentionally omitted
 
-- Upstream emoji PNGs (`icons/1f*.png`, ~9.4 MB) and generated Unicode SVGs (`icons/unicode-*.svg`, 2,548 files).
-- Regenerate the Unicode SVGs in an installed copy of the workflow using `workflow/generate-unicode.py` (see `AGENTS.md`).
+- Generated emoji and Unicode SVGs (`icons/*.svg`, 4,467 files) are omitted from git and generated automatically at release time.
+- To regenerate all SVG icons locally before packing, run `python3 emoji-search/workflow/generate-unicode.py --render-icons` (or `python3 generate-unicode.py` inside `workflow/` to also rebuild Unicode rows; see `AGENTS.md`).

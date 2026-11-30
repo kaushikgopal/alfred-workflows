@@ -29,16 +29,13 @@ git push origin world-time-v1.0.0 app-uninstaller-v1.0.0 image-tools-v1.0.0 pseu
 
 ### Special Case: `emoji-search`
 
-`emoji-search` intentionally omits upstream emoji PNGs (`icons/1f*.png`, ~9.4 MB) and generated Unicode SVGs (`icons/unicode-*.svg`) from git, so `.github/workflows/release.yml` blocks incomplete CI builds.
+`emoji-search` uses generated `.svg` icons for both emojis (`Apple Color Emoji`) and Unicode symbols (`4,467` SVGs total, omitted from git and generated at release time by `generate-unicode.py --render-icons`).
 
-To release `emoji-search`:
-1. Export `Emoji Search.alfredworkflow` directly from your installed copy in Alfred (**Preferences → Workflows → Right-click → Export**) after running `python3 generate-unicode.py --check`.
-2. Create the GitHub Release manually with `gh`:
+Pushing `emoji-search-v26.1` triggers `.github/workflows/release.yml` automatically, or you can build locally:
 
 ```fish
-gh release create emoji-search-v26.1 "Emoji Search.alfredworkflow" \
-  --title "Emoji Search v26.1" \
-  --notes "Release 26.1 of **Emoji Search**. See emoji-search/README.md for usage."
+python3 emoji-search/workflow/generate-unicode.py --render-icons
+./scripts/pack.sh emoji-search "Emoji Search.alfredworkflow"
 ```
 
 ---

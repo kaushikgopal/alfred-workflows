@@ -37,11 +37,6 @@ jobs:
             exit 1
           fi
 
-          if [ "${SLUG}" = "emoji-search" ] && [ ! -f "emoji-search/workflow/icons/1f600.png" ]; then
-            echo "::error::emoji-search omits upstream emoji PNGs and generated Unicode SVGs from git. Export the full .alfredworkflow locally from Alfred and upload it to a manual GitHub Release."
-            exit 1
-          fi
-
           ASSET_NAME="${PLIST_NAME}.alfredworkflow"
           echo "slug=${SLUG}" >> "${GITHUB_OUTPUT}"
           echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
@@ -58,6 +53,11 @@ jobs:
           npm ci
           npm run typecheck
           npm test
+
+      - name: Generate SVG icons (emoji-search)
+        if: steps.meta.outputs.slug == 'emoji-search'
+        run: |
+          python3 emoji-search/workflow/generate-unicode.py --render-icons
 
       - name: Package workflow
         run: |

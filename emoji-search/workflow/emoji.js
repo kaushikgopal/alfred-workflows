@@ -95,7 +95,7 @@ function run() {
       "match": "grinning face #1 : cheerful, cheery, face, grin, grinning, happy, laugh, nice, smile, smiling, teeth",
       "arg": "😀",
       "icon": {
-        "path": "icons/1f600.png"
+        "path": "icons/1f600.svg"
       }
     },
     {
@@ -105,7 +105,7 @@ function run() {
       "match": "grinning face with smiling eyes #1 : beaming, eye, eyes, face, grin, grinning, happy, nice, smile, smiling, teeth",
       "arg": "😁",
       "icon": {
-        "path": "icons/1f601.png"
+        "path": "icons/1f601.svg"
       }
     },
     {
@@ -115,7 +115,7 @@ function run() {
       "match": "face with tears of joy #1 : crying, face, feels, funny, haha, happy, hehe, hilarious, joy, laugh, lmao, lol, rofl, roflmao, tear",
       "arg": "😂",
       "icon": {
-        "path": "icons/1f602.png"
+        "path": "icons/1f602.svg"
       }
     },
     {
@@ -125,7 +125,7 @@ function run() {
       "match": "smiling face with open mouth #1 : awesome, big, eyes, face, grin, grinning, happy, mouth, open, smile, smiling, teeth, yay",
       "arg": "😃",
       "icon": {
-        "path": "icons/1f603.png"
+        "path": "icons/1f603.svg"
       }
     },
     {
@@ -135,7 +135,7 @@ function run() {
       "match": "smiling face with open mouth and smiling eyes #1 : eye, eyes, face, grin, grinning, happy, laugh, lol, mouth, open, smile, smiling",
       "arg": "😄",
       "icon": {
-        "path": "icons/1f604.png"
+        "path": "icons/1f604.svg"
       }
     },
     {
@@ -145,7 +145,7 @@ function run() {
       "match": "smiling face with open mouth and cold sweat #1 : cold, dejected, excited, face, grinning, mouth, nervous, open, smile, smiling, stress, stressed, sweat",
       "arg": "😅",
       "icon": {
-        "path": "icons/1f605.png"
+        "path": "icons/1f605.svg"
       }
     },
     {
@@ -155,7 +155,7 @@ function run() {
       "match": "smiling face with open mouth and tightly-closed eyes #1 : closed, eyes, face, grinning, haha, hahaha, happy, laugh, lol, mouth, open, rofl, smile, smiling, squinting",
       "arg": "😆",
       "icon": {
-        "path": "icons/1f606.png"
+        "path": "icons/1f606.svg"
       }
     },
     {
@@ -165,7 +165,7 @@ function run() {
       "match": "smiling face with halo #1 : angel, angelic, angels, blessed, face, fairy, fairytale, fantasy, halo, happy, innocent, peaceful, smile, smiling, spirit, tale",
       "arg": "😇",
       "icon": {
-        "path": "icons/1f607.png"
+        "path": "icons/1f607.svg"
       }
     },
     {
@@ -175,7 +175,7 @@ function run() {
       "match": "winking face #1 : face, flirt, heartbreaker, sexy, slide, tease, wink, winking, winks",
       "arg": "😉",
       "icon": {
-        "path": "icons/1f609.png"
+        "path": "icons/1f609.svg"
       }
     },
     {
@@ -185,7 +185,7 @@ function run() {
       "match": "smiling face with smiling eyes #1 : blush, eye, eyes, face, glad, satisfied, smile, smiling",
       "arg": "😊",
       "icon": {
-        "path": "icons/1f60a.png"
+        "path": "icons/1f60a.svg"
       }
     },
     {
@@ -195,7 +195,7 @@ function run() {
       "match": "slightly smiling face #1 : face, happy, slightly, smile, smiling",
       "arg": "🙂",
       "icon": {
-        "path": "icons/1f642.png"
+        "path": "icons/1f642.svg"
       }
     },
     {
@@ -205,7 +205,7 @@ function run() {
       "match": "upside-down face #1 : face, hehe, smile, upside-down",
       "arg": "🙃",
       "icon": {
-        "path": "icons/1f643.png"
+        "path": "icons/1f643.svg"
       }
     },
     {
@@ -215,7 +215,7 @@ function run() {
       "match": "rolling on the floor laughing #1 : crying, face, floor, funny, haha, happy, hehe, hilarious, joy, laugh, lmao, lol, rofl, roflmao, rolling, tear",
       "arg": "🤣",
       "icon": {
-        "path": "icons/1f923.png"
+        "path": "icons/1f923.svg"
       }
     },
     {
@@ -225,7 +225,7 @@ function run() {
       "match": "melting face #1 : disappear, dissolve, embarrassed, face, haha, heat, hot, liquid, lol, melt, melting, sarcasm, sarcastic",
       "arg": "🫠",
       "icon": {
-        "path": "icons/1fae0.png"
+        "path": "icons/1fae0.svg"
       }
     },
     {
@@ -235,7 +235,7 @@ function run() {
       "match": "smiling face with heart-shaped eyes #1 : 143, bae, eye, face, feels, heart-eyes, hearts, ily, kisses, love, romance, romantic, smile, xoxo",
       "arg": "😍",
       "icon": {
-        "path": "icons/1f60d.png"
+        "path": "icons/1f60d.svg"
       }
     },
     {
@@ -245,7 +245,7 @@ function run() {
       "match": "kissing face #1 : 143, date, dating, face, flirt, ily, kiss, love, smooch, smooches, xoxo, you",
       "arg": "😗",
       "icon": {
-        "path": "icons/1f617.png"
+        "path": "icons/1f617.svg"
       }
     },
     {
@@ -255,7 +255,7 @@ function run() {
       "match": "face throwing a kiss #1 : adorbs, bae, blowing, face, flirt, heart, ily, kiss, love, lover, miss, muah, romantic, smooch, xoxo, you",
       "arg": "😘",
       "icon": {
-        "path": "icons/1f618.png"
+        "path": "icons/1f618.svg"
       }
     },
     {
@@ -265,7 +265,7 @@ function run() {
       "match": "kissing face with smiling eyes #1 : 143, closed, date, dating, eye, eyes, face, flirt, ily, kiss, kisses, kissing, love, night, smile, smiling",
       "arg": "😙",
       "icon": {
-        "path": "icons/1f619.png"
+        "path": "icons/1f619.svg"
       }
     },
     {
@@ -275,7 +275,7 @@ function run() {
       "match": "kissing face with closed eyes #1 : 143, bae, blush, closed, date, dating, eye, eyes, face, flirt, ily, kisses, kissing, smooches, xoxo",
       "arg": "😚",
       "icon": {
-        "path": "icons/1f61a.png"
+        "path": "icons/1f61a.svg"
       }
     },
     {
@@ -285,7 +285,7 @@ function run() {
       "match": "grinning face with star eyes #1 : excited, eyes, face, grinning, smile, star, starry-eyed, wow",
       "arg": "🤩",
       "icon": {
-        "path": "icons/1f929.png"
+        "path": "icons/1f929.svg"
       }
     },
     {
@@ -295,7 +295,7 @@ function run() {
       "match": "smiling face with smiling eyes and three hearts #1 : 3, adore, crush, face, heart, hearts, ily, love, romance, smile, smiling, you",
       "arg": "🥰",
       "icon": {
-        "path": "icons/1f970.png"
+        "path": "icons/1f970.svg"
       }
     },
     {
@@ -305,7 +305,7 @@ function run() {
       "match": "smiling face with tear #1 : face, glad, grateful, happy, joy, pain, proud, relieved, smile, smiley, smiling, tear, touched",
       "arg": "🥲",
       "icon": {
-        "path": "icons/1f972.png"
+        "path": "icons/1f972.svg"
       }
     },
     {
@@ -314,7 +314,7 @@ function run() {
       "match": "white smiling face #1",
       "arg": "☺️",
       "icon": {
-        "path": "icons/263a-fe0f.png"
+        "path": "icons/263a-fe0f.svg"
       }
     },
     {
@@ -324,7 +324,7 @@ function run() {
       "match": "face savouring delicious food #1 : delicious, eat, face, food, full, hungry, savor, smile, smiling, tasty, um, yum, yummy",
       "arg": "😋",
       "icon": {
-        "path": "icons/1f60b.png"
+        "path": "icons/1f60b.svg"
       }
     },
     {
@@ -334,7 +334,7 @@ function run() {
       "match": "face with stuck-out tongue #1 : awesome, cool, face, nice, party, stuck-out, sweet, tongue",
       "arg": "😛",
       "icon": {
-        "path": "icons/1f61b.png"
+        "path": "icons/1f61b.svg"
       }
     },
     {
@@ -344,7 +344,7 @@ function run() {
       "match": "face with stuck-out tongue and winking eye #1 : crazy, epic, eye, face, funny, joke, loopy, nutty, party, stuck-out, tongue, wacky, weirdo, wink, winking, yolo",
       "arg": "😜",
       "icon": {
-        "path": "icons/1f61c.png"
+        "path": "icons/1f61c.svg"
       }
     },
     {
@@ -354,7 +354,7 @@ function run() {
       "match": "face with stuck-out tongue and tightly-closed eyes #1 : closed, eye, eyes, face, gross, horrible, omg, squinting, stuck-out, taste, tongue, whatever, yolo",
       "arg": "😝",
       "icon": {
-        "path": "icons/1f61d.png"
+        "path": "icons/1f61d.svg"
       }
     },
     {
@@ -364,7 +364,7 @@ function run() {
       "match": "money-mouth face #1 : face, money, money-mouth, mouth, paid",
       "arg": "🤑",
       "icon": {
-        "path": "icons/1f911.png"
+        "path": "icons/1f911.svg"
       }
     },
     {
@@ -374,7 +374,7 @@ function run() {
       "match": "grinning face with one large and one small eye #1 : crazy, eye, eyes, face, goofy, large, small, zany",
       "arg": "🤪",
       "icon": {
-        "path": "icons/1f92a.png"
+        "path": "icons/1f92a.svg"
       }
     },
     {
@@ -384,7 +384,7 @@ function run() {
       "match": "thinking face #1 : chin, consider, face, hmm, ponder, pondering, thinking, wondering",
       "arg": "🤔",
       "icon": {
-        "path": "icons/1f914.png"
+        "path": "icons/1f914.svg"
       }
     },
     {
@@ -394,7 +394,7 @@ function run() {
       "match": "hugging face #1 : face, hands, hug, hugging, open, smiling",
       "arg": "🤗",
       "icon": {
-        "path": "icons/1f917.png"
+        "path": "icons/1f917.svg"
       }
     },
     {
@@ -404,7 +404,7 @@ function run() {
       "match": "face with finger covering closed lips #1 : face, quiet, shh, shush, shushing",
       "arg": "🤫",
       "icon": {
-        "path": "icons/1f92b.png"
+        "path": "icons/1f92b.svg"
       }
     },
     {
@@ -414,7 +414,7 @@ function run() {
       "match": "smiling face with smiling eyes and hand covering mouth #1 : face, giggle, giggling, hand, mouth, oops, realization, secret, shock, sudden, surprise, whoops",
       "arg": "🤭",
       "icon": {
-        "path": "icons/1f92d.png"
+        "path": "icons/1f92d.svg"
       }
     },
     {
@@ -424,7 +424,7 @@ function run() {
       "match": "saluting face #1 : face, good, luck, ma’am, ok, respect, salute, saluting, sir, troops, yes",
       "arg": "🫡",
       "icon": {
-        "path": "icons/1fae1.png"
+        "path": "icons/1fae1.svg"
       }
     },
     {
@@ -434,7 +434,7 @@ function run() {
       "match": "face with open eyes and hand over mouth #1 : amazement, awe, disbelief, embarrass, eyes, face, gasp, hand, mouth, omg, open, over, quiet, scared, shock, surprise",
       "arg": "🫢",
       "icon": {
-        "path": "icons/1fae2.png"
+        "path": "icons/1fae2.svg"
       }
     },
     {
@@ -444,7 +444,7 @@ function run() {
       "match": "face with peeking eye #1 : captivated, embarrass, eye, face, hide, hiding, peek, peeking, peep, scared, shy, stare",
       "arg": "🫣",
       "icon": {
-        "path": "icons/1fae3.png"
+        "path": "icons/1fae3.svg"
       }
     },
     {
@@ -454,7 +454,7 @@ function run() {
       "match": "smirking face #1 : boss, dapper, face, flirt, homie, kidding, leer, shade, slick, sly, smirk, smug, snicker, suave, suspicious, swag",
       "arg": "😏",
       "icon": {
-        "path": "icons/1f60f.png"
+        "path": "icons/1f60f.svg"
       }
     },
     {
@@ -464,7 +464,7 @@ function run() {
       "match": "neutral face #1 : awkward, blank, deadpan, expressionless, face, fine, jealous, meh, neutral, oh, shade, straight, unamused, unhappy, unimpressed, whatever",
       "arg": "😐",
       "icon": {
-        "path": "icons/1f610.png"
+        "path": "icons/1f610.svg"
       }
     },
     {
@@ -474,7 +474,7 @@ function run() {
       "match": "expressionless face #1 : awkward, dead, expressionless, face, fine, inexpressive, jealous, meh, not, oh, omg, straight, uh, unhappy, unimpressed, whatever",
       "arg": "😑",
       "icon": {
-        "path": "icons/1f611.png"
+        "path": "icons/1f611.svg"
       }
     },
     {
@@ -484,7 +484,7 @@ function run() {
       "match": "unamused face #1 : ..., bored, face, fine, jealous, jel, jelly, pissed, smh, ugh, uhh, unamused, unhappy, weird, whatever",
       "arg": "😒",
       "icon": {
-        "path": "icons/1f612.png"
+        "path": "icons/1f612.svg"
       }
     },
     {
@@ -494,7 +494,7 @@ function run() {
       "match": "grimacing face #1 : awk, awkward, dentist, face, grimace, grimacing, grinning, smile, smiling",
       "arg": "😬",
       "icon": {
-        "path": "icons/1f62c.png"
+        "path": "icons/1f62c.svg"
       }
     },
     {
@@ -504,7 +504,7 @@ function run() {
       "match": "face exhaling #1 : blow, blowing, exhale, exhaling, exhausted, face, gasp, groan, relief, sigh, smiley, smoke, whisper, whistle",
       "arg": "😮‍💨",
       "icon": {
-        "path": "icons/1f62e-200d-1f4a8.png"
+        "path": "icons/1f62e-200d-1f4a8.svg"
       }
     },
     {
@@ -514,7 +514,7 @@ function run() {
       "match": "face in clouds #1 : absentminded, clouds, face, fog, head",
       "arg": "😶‍🌫️",
       "icon": {
-        "path": "icons/1f636-200d-1f32b-fe0f.png"
+        "path": "icons/1f636-200d-1f32b-fe0f.svg"
       }
     },
     {
@@ -524,7 +524,7 @@ function run() {
       "match": "face without mouth #1 : awkward, blank, expressionless, face, mouth, mouthless, mute, quiet, secret, silence, silent, speechless",
       "arg": "😶",
       "icon": {
-        "path": "icons/1f636.png"
+        "path": "icons/1f636.svg"
       }
     },
     {
@@ -534,7 +534,7 @@ function run() {
       "match": "head shaking horizontally #1 : head, horizontally, no, shake, shaking",
       "arg": "🙂‍↔️",
       "icon": {
-        "path": "icons/1f642-200d-2194-fe0f.png"
+        "path": "icons/1f642-200d-2194-fe0f.svg"
       }
     },
     {
@@ -544,7 +544,7 @@ function run() {
       "match": "head shaking vertically #1 : head, nod, shaking, vertically, yes",
       "arg": "🙂‍↕️",
       "icon": {
-        "path": "icons/1f642-200d-2195-fe0f.png"
+        "path": "icons/1f642-200d-2195-fe0f.svg"
       }
     },
     {
@@ -554,7 +554,7 @@ function run() {
       "match": "face with rolling eyes #1 : eyeroll, eyes, face, rolling, shade, ugh, whatever",
       "arg": "🙄",
       "icon": {
-        "path": "icons/1f644.png"
+        "path": "icons/1f644.svg"
       }
     },
     {
@@ -564,7 +564,7 @@ function run() {
       "match": "zipper-mouth face #1 : face, keep, mouth, quiet, secret, shut, zip, zipper, zipper-mouth",
       "arg": "🤐",
       "icon": {
-        "path": "icons/1f910.png"
+        "path": "icons/1f910.svg"
       }
     },
     {
@@ -574,7 +574,7 @@ function run() {
       "match": "lying face #1 : face, liar, lie, lying, pinocchio",
       "arg": "🤥",
       "icon": {
-        "path": "icons/1f925.png"
+        "path": "icons/1f925.svg"
       }
     },
     {
@@ -584,7 +584,7 @@ function run() {
       "match": "face with one eyebrow raised #1 : disapproval, disbelief, distrust, emoji, eyebrow, face, hmm, mild, raised, skeptic, skeptical, skepticism, surprise, what",
       "arg": "🤨",
       "icon": {
-        "path": "icons/1f928.png"
+        "path": "icons/1f928.svg"
       }
     },
     {
@@ -594,7 +594,7 @@ function run() {
       "match": "dotted line face #1 : depressed, disappear, dotted, face, hidden, hide, introvert, invisible, line, meh, whatever, wtv",
       "arg": "🫥",
       "icon": {
-        "path": "icons/1fae5.png"
+        "path": "icons/1fae5.svg"
       }
     },
     {
@@ -604,7 +604,7 @@ function run() {
       "match": "shaking face #1 : crazy, daze, earthquake, face, omg, panic, shaking, shock, surprise, vibrate, whoa, wow",
       "arg": "🫨",
       "icon": {
-        "path": "icons/1fae8.png"
+        "path": "icons/1fae8.svg"
       }
     },
     {
@@ -614,7 +614,7 @@ function run() {
       "match": "relieved face #1 : calm, face, peace, relief, relieved, zen",
       "arg": "😌",
       "icon": {
-        "path": "icons/1f60c.png"
+        "path": "icons/1f60c.svg"
       }
     },
     {
@@ -624,7 +624,7 @@ function run() {
       "match": "pensive face #1 : awful, bored, dejected, died, disappointed, face, losing, lost, pensive, sad, sucks",
       "arg": "😔",
       "icon": {
-        "path": "icons/1f614.png"
+        "path": "icons/1f614.svg"
       }
     },
     {
@@ -634,7 +634,7 @@ function run() {
       "match": "sleepy face #1 : crying, face, good, night, sad, sleep, sleeping, sleepy, tired",
       "arg": "😪",
       "icon": {
-        "path": "icons/1f62a.png"
+        "path": "icons/1f62a.svg"
       }
     },
     {
@@ -644,7 +644,7 @@ function run() {
       "match": "sleeping face #1 : bed, bedtime, face, good, goodnight, nap, night, sleep, sleeping, tired, whatever, yawn, zzz",
       "arg": "😴",
       "icon": {
-        "path": "icons/1f634.png"
+        "path": "icons/1f634.svg"
       }
     },
     {
@@ -654,7 +654,7 @@ function run() {
       "match": "drooling face #1 : drooling, face",
       "arg": "🤤",
       "icon": {
-        "path": "icons/1f924.png"
+        "path": "icons/1f924.svg"
       }
     },
     {
@@ -664,7 +664,7 @@ function run() {
       "match": "face with bags under eyes #1 : bags, bored, exhausted, eyes, face, fatigued, late, sleepy, tired, weary",
       "arg": "🫩",
       "icon": {
-        "path": "icons/1fae9.png"
+        "path": "icons/1fae9.svg"
       }
     },
     {
@@ -674,7 +674,7 @@ function run() {
       "match": "face with spiral eyes #1 : confused, dizzy, eyes, face, hypnotized, omg, smiley, spiral, trouble, whoa, woah, woozy",
       "arg": "😵‍💫",
       "icon": {
-        "path": "icons/1f635-200d-1f4ab.png"
+        "path": "icons/1f635-200d-1f4ab.svg"
       }
     },
     {
@@ -684,7 +684,7 @@ function run() {
       "match": "dizzy face #1 : crossed-out, dead, dizzy, eyes, face, feels, knocked, out, sick, tired",
       "arg": "😵",
       "icon": {
-        "path": "icons/1f635.png"
+        "path": "icons/1f635.svg"
       }
     },
     {
@@ -694,7 +694,7 @@ function run() {
       "match": "face with medical mask #1 : cold, dentist, dermatologist, doctor, dr, face, germs, mask, medical, medicine, sick",
       "arg": "😷",
       "icon": {
-        "path": "icons/1f637.png"
+        "path": "icons/1f637.svg"
       }
     },
     {
@@ -704,7 +704,7 @@ function run() {
       "match": "face with thermometer #1 : face, ill, sick, thermometer",
       "arg": "🤒",
       "icon": {
-        "path": "icons/1f912.png"
+        "path": "icons/1f912.svg"
       }
     },
     {
@@ -714,7 +714,7 @@ function run() {
       "match": "face with head-bandage #1 : bandage, face, head-bandage, hurt, injury, ouch",
       "arg": "🤕",
       "icon": {
-        "path": "icons/1f915.png"
+        "path": "icons/1f915.svg"
       }
     },
     {
@@ -724,7 +724,7 @@ function run() {
       "match": "nauseated face #1 : face, gross, nasty, nauseated, sick, vomit",
       "arg": "🤢",
       "icon": {
-        "path": "icons/1f922.png"
+        "path": "icons/1f922.svg"
       }
     },
     {
@@ -734,7 +734,7 @@ function run() {
       "match": "sneezing face #1 : face, fever, flu, gesundheit, sick, sneeze, sneezing",
       "arg": "🤧",
       "icon": {
-        "path": "icons/1f927.png"
+        "path": "icons/1f927.svg"
       }
     },
     {
@@ -744,7 +744,7 @@ function run() {
       "match": "face with open mouth vomiting #1 : barf, ew, face, gross, puke, sick, spew, throw, up, vomit, vomiting",
       "arg": "🤮",
       "icon": {
-        "path": "icons/1f92e.png"
+        "path": "icons/1f92e.svg"
       }
     },
     {
@@ -754,7 +754,7 @@ function run() {
       "match": "shocked face with exploding head #1 : blown, explode, exploding, head, mind, mindblown, no, shocked, way",
       "arg": "🤯",
       "icon": {
-        "path": "icons/1f92f.png"
+        "path": "icons/1f92f.svg"
       }
     },
     {
@@ -764,7 +764,7 @@ function run() {
       "match": "face with uneven eyes and wavy mouth #1 : dizzy, drunk, eyes, face, intoxicated, mouth, tipsy, uneven, wavy, woozy",
       "arg": "🥴",
       "icon": {
-        "path": "icons/1f974.png"
+        "path": "icons/1f974.svg"
       }
     },
     {
@@ -774,7 +774,7 @@ function run() {
       "match": "overheated face #1 : dying, face, feverish, heat, hot, panting, red-faced, stroke, sweating, tongue",
       "arg": "🥵",
       "icon": {
-        "path": "icons/1f975.png"
+        "path": "icons/1f975.svg"
       }
     },
     {
@@ -784,7 +784,7 @@ function run() {
       "match": "freezing face #1 : blue, blue-faced, cold, face, freezing, frostbite, icicles, subzero, teeth",
       "arg": "🥶",
       "icon": {
-        "path": "icons/1f976.png"
+        "path": "icons/1f976.svg"
       }
     },
     {
@@ -794,7 +794,7 @@ function run() {
       "match": "face with cowboy hat #1 : cowboy, cowgirl, face, hat",
       "arg": "🤠",
       "icon": {
-        "path": "icons/1f920.png"
+        "path": "icons/1f920.svg"
       }
     },
     {
@@ -804,7 +804,7 @@ function run() {
       "match": "face with party horn and party hat #1 : bday, birthday, celebrate, celebration, excited, face, happy, hat, hooray, horn, party, partying",
       "arg": "🥳",
       "icon": {
-        "path": "icons/1f973.png"
+        "path": "icons/1f973.svg"
       }
     },
     {
@@ -814,7 +814,7 @@ function run() {
       "match": "disguised face #1 : disguise, eyebrow, face, glasses, incognito, moustache, mustache, nose, person, spy, tache, tash",
       "arg": "🥸",
       "icon": {
-        "path": "icons/1f978.png"
+        "path": "icons/1f978.svg"
       }
     },
     {
@@ -824,7 +824,7 @@ function run() {
       "match": "smiling face with sunglasses #1 : awesome, beach, bright, bro, chilling, cool, face, rad, relaxed, shades, slay, smile, style, sunglasses, swag, win",
       "arg": "😎",
       "icon": {
-        "path": "icons/1f60e.png"
+        "path": "icons/1f60e.svg"
       }
     },
     {
@@ -834,7 +834,7 @@ function run() {
       "match": "nerd face #1 : brainy, clever, expert, face, geek, gifted, glasses, intelligent, nerd, smart",
       "arg": "🤓",
       "icon": {
-        "path": "icons/1f913.png"
+        "path": "icons/1f913.svg"
       }
     },
     {
@@ -844,7 +844,7 @@ function run() {
       "match": "face with monocle #1 : classy, face, fancy, monocle, rich, stuffy, wealthy",
       "arg": "🧐",
       "icon": {
-        "path": "icons/1f9d0.png"
+        "path": "icons/1f9d0.svg"
       }
     },
     {
@@ -854,7 +854,7 @@ function run() {
       "match": "face with cold sweat #1 : close, cold, downcast, face, feels, headache, nervous, sad, scared, sweat, yikes",
       "arg": "😓",
       "icon": {
-        "path": "icons/1f613.png"
+        "path": "icons/1f613.svg"
       }
     },
     {
@@ -864,7 +864,7 @@ function run() {
       "match": "confused face #1 : befuddled, confused, confusing, dunno, face, frown, hm, meh, not, sad, sorry, sure",
       "arg": "😕",
       "icon": {
-        "path": "icons/1f615.png"
+        "path": "icons/1f615.svg"
       }
     },
     {
@@ -874,7 +874,7 @@ function run() {
       "match": "confounded face #1 : annoyed, confounded, confused, cringe, distraught, face, feels, frustrated, mad, sad",
       "arg": "😖",
       "icon": {
-        "path": "icons/1f616.png"
+        "path": "icons/1f616.svg"
       }
     },
     {
@@ -884,7 +884,7 @@ function run() {
       "match": "disappointed face #1 : awful, blame, dejected, disappointed, face, fail, losing, sad, unhappy",
       "arg": "😞",
       "icon": {
-        "path": "icons/1f61e.png"
+        "path": "icons/1f61e.svg"
       }
     },
     {
@@ -894,7 +894,7 @@ function run() {
       "match": "worried face #1 : anxious, butterflies, face, nerves, nervous, sad, stress, stressed, surprised, worried, worry",
       "arg": "😟",
       "icon": {
-        "path": "icons/1f61f.png"
+        "path": "icons/1f61f.svg"
       }
     },
     {
@@ -904,7 +904,7 @@ function run() {
       "match": "crying face #1 : awful, cry, crying, face, feels, miss, sad, tear, triste, unhappy",
       "arg": "😢",
       "icon": {
-        "path": "icons/1f622.png"
+        "path": "icons/1f622.svg"
       }
     },
     {
@@ -914,7 +914,7 @@ function run() {
       "match": "persevering face #1 : concentrate, concentration, face, focus, headache, persevere, persevering",
       "arg": "😣",
       "icon": {
-        "path": "icons/1f623.png"
+        "path": "icons/1f623.svg"
       }
     },
     {
@@ -924,7 +924,7 @@ function run() {
       "match": "disappointed but relieved face #1 : anxious, call, close, complicated, disappointed, face, not, relieved, sad, sweat, time, whew",
       "arg": "😥",
       "icon": {
-        "path": "icons/1f625.png"
+        "path": "icons/1f625.svg"
       }
     },
     {
@@ -934,7 +934,7 @@ function run() {
       "match": "frowning face with open mouth #1 : caught, face, frown, frowning, guard, mouth, open, scared, scary, surprise, what, wow",
       "arg": "😦",
       "icon": {
-        "path": "icons/1f626.png"
+        "path": "icons/1f626.svg"
       }
     },
     {
@@ -944,7 +944,7 @@ function run() {
       "match": "anguished face #1 : anguished, face, forgot, scared, scary, stressed, surprise, unhappy, what, wow",
       "arg": "😧",
       "icon": {
-        "path": "icons/1f627.png"
+        "path": "icons/1f627.svg"
       }
     },
     {
@@ -954,7 +954,7 @@ function run() {
       "match": "fearful face #1 : afraid, anxious, blame, face, fear, fearful, scared, worried",
       "arg": "😨",
       "icon": {
-        "path": "icons/1f628.png"
+        "path": "icons/1f628.svg"
       }
     },
     {
@@ -964,7 +964,7 @@ function run() {
       "match": "weary face #1 : crying, face, fail, feels, hungry, mad, nooo, sad, sleepy, tired, unhappy, weary",
       "arg": "😩",
       "icon": {
-        "path": "icons/1f629.png"
+        "path": "icons/1f629.svg"
       }
     },
     {
@@ -974,7 +974,7 @@ function run() {
       "match": "tired face #1 : cost, face, feels, nap, sad, sneeze, tired",
       "arg": "😫",
       "icon": {
-        "path": "icons/1f62b.png"
+        "path": "icons/1f62b.svg"
       }
     },
     {
@@ -984,7 +984,7 @@ function run() {
       "match": "loudly crying face #1 : bawling, cry, crying, face, loudly, sad, sob, tear, tears, unhappy",
       "arg": "😭",
       "icon": {
-        "path": "icons/1f62d.png"
+        "path": "icons/1f62d.svg"
       }
     },
     {
@@ -994,7 +994,7 @@ function run() {
       "match": "face with open mouth #1 : believe, face, forgot, mouth, omg, open, shocked, surprised, sympathy, unbelievable, unreal, whoa, wow, you",
       "arg": "😮",
       "icon": {
-        "path": "icons/1f62e.png"
+        "path": "icons/1f62e.svg"
       }
     },
     {
@@ -1004,7 +1004,7 @@ function run() {
       "match": "hushed face #1 : epic, face, hushed, omg, stunned, surprised, whoa, woah",
       "arg": "😯",
       "icon": {
-        "path": "icons/1f62f.png"
+        "path": "icons/1f62f.svg"
       }
     },
     {
@@ -1014,7 +1014,7 @@ function run() {
       "match": "face with open mouth and cold sweat #1 : anxious, blue, cold, eek, face, mouth, nervous, open, rushed, scared, sweat, yikes",
       "arg": "😰",
       "icon": {
-        "path": "icons/1f630.png"
+        "path": "icons/1f630.svg"
       }
     },
     {
@@ -1024,7 +1024,7 @@ function run() {
       "match": "face screaming in fear #1 : epic, face, fear, fearful, munch, scared, scream, screamer, screaming, shocked, surprised, woah",
       "arg": "😱",
       "icon": {
-        "path": "icons/1f631.png"
+        "path": "icons/1f631.svg"
       }
     },
     {
@@ -1034,7 +1034,7 @@ function run() {
       "match": "astonished face #1 : astonished, cost, face, no, omg, shocked, totally, way",
       "arg": "😲",
       "icon": {
-        "path": "icons/1f632.png"
+        "path": "icons/1f632.svg"
       }
     },
     {
@@ -1044,7 +1044,7 @@ function run() {
       "match": "flushed face #1 : amazed, awkward, crazy, dazed, dead, disbelief, embarrassed, face, flushed, geez, heat, hot, impressed, jeez, what, wow",
       "arg": "😳",
       "icon": {
-        "path": "icons/1f633.png"
+        "path": "icons/1f633.svg"
       }
     },
     {
@@ -1054,7 +1054,7 @@ function run() {
       "match": "slightly frowning face #1 : face, frown, frowning, sad, slightly",
       "arg": "🙁",
       "icon": {
-        "path": "icons/1f641.png"
+        "path": "icons/1f641.svg"
       }
     },
     {
@@ -1064,7 +1064,7 @@ function run() {
       "match": "yawning face #1 : bedtime, bored, face, goodnight, nap, night, sleep, sleepy, tired, whatever, yawn, yawning, zzz",
       "arg": "🥱",
       "icon": {
-        "path": "icons/1f971.png"
+        "path": "icons/1f971.svg"
       }
     },
     {
@@ -1074,7 +1074,7 @@ function run() {
       "match": "face holding back tears #1 : admiration, aww, back, cry, embarrassed, face, feelings, grateful, gratitude, holding, joy, please, proud, resist, sad, tears",
       "arg": "🥹",
       "icon": {
-        "path": "icons/1f979.png"
+        "path": "icons/1f979.svg"
       }
     },
     {
@@ -1084,7 +1084,7 @@ function run() {
       "match": "face with pleading eyes #1 : begging, big, eyes, face, mercy, not, pleading, please, pretty, puppy, sad, why",
       "arg": "🥺",
       "icon": {
-        "path": "icons/1f97a.png"
+        "path": "icons/1f97a.svg"
       }
     },
     {
@@ -1094,7 +1094,7 @@ function run() {
       "match": "face with diagonal mouth #1 : confused, confusion, diagonal, disappointed, doubt, doubtful, face, frustrated, frustration, meh, mouth, skeptical, unsure, whatever, wtv",
       "arg": "🫤",
       "icon": {
-        "path": "icons/1fae4.png"
+        "path": "icons/1fae4.svg"
       }
     },
     {
@@ -1104,7 +1104,7 @@ function run() {
       "match": "distorted face #1 : anxiety, bloated, panic, shocked, surprised, vulnerable",
       "arg": "🫪",
       "icon": {
-        "path": "icons/1faea.png"
+        "path": "icons/1faea.svg"
       }
     },
     {
@@ -1113,7 +1113,7 @@ function run() {
       "match": "frowning face #1",
       "arg": "☹️",
       "icon": {
-        "path": "icons/2639-fe0f.png"
+        "path": "icons/2639-fe0f.svg"
       }
     },
     {
@@ -1123,7 +1123,7 @@ function run() {
       "match": "imp #1 : angry, demon, devil, evil, face, fairy, fairytale, fantasy, horns, imp, mischievous, purple, shade, tale",
       "arg": "👿",
       "icon": {
-        "path": "icons/1f47f.png"
+        "path": "icons/1f47f.svg"
       }
     },
     {
@@ -1133,7 +1133,7 @@ function run() {
       "match": "skull #1 : body, dead, death, face, fairy, fairytale, i’m, lmao, monster, tale, yolo",
       "arg": "💀",
       "icon": {
-        "path": "icons/1f480.png"
+        "path": "icons/1f480.svg"
       }
     },
     {
@@ -1143,7 +1143,7 @@ function run() {
       "match": "smiling face with horns #1 : demon, devil, evil, face, fairy, fairytale, fantasy, horns, purple, shade, smile, smiling, tale",
       "arg": "😈",
       "icon": {
-        "path": "icons/1f608.png"
+        "path": "icons/1f608.svg"
       }
     },
     {
@@ -1153,7 +1153,7 @@ function run() {
       "match": "angry face #1 : anger, angry, blame, face, feels, frustrated, mad, maddening, rage, shade, unhappy, upset",
       "arg": "😠",
       "icon": {
-        "path": "icons/1f620.png"
+        "path": "icons/1f620.svg"
       }
     },
     {
@@ -1163,7 +1163,7 @@ function run() {
       "match": "pouting face #1 : anger, angry, enraged, face, feels, mad, maddening, pouting, rage, red, shade, unhappy, upset",
       "arg": "😡",
       "icon": {
-        "path": "icons/1f621.png"
+        "path": "icons/1f621.svg"
       }
     },
     {
@@ -1173,7 +1173,7 @@ function run() {
       "match": "face with look of triumph #1 : anger, angry, face, feels, fume, fuming, furious, fury, mad, nose, steam, triumph, unhappy, won",
       "arg": "😤",
       "icon": {
-        "path": "icons/1f624.png"
+        "path": "icons/1f624.svg"
       }
     },
     {
@@ -1183,7 +1183,7 @@ function run() {
       "match": "serious face with symbols covering mouth #1 : censor, cursing, cussing, face, mad, mouth, pissed, swearing, symbols",
       "arg": "🤬",
       "icon": {
-        "path": "icons/1f92c.png"
+        "path": "icons/1f92c.svg"
       }
     },
     {
@@ -1192,7 +1192,7 @@ function run() {
       "match": "skull and crossbones #1",
       "arg": "☠️",
       "icon": {
-        "path": "icons/2620-fe0f.png"
+        "path": "icons/2620-fe0f.svg"
       }
     },
     {
@@ -1202,7 +1202,7 @@ function run() {
       "match": "japanese ogre #1 : creature, devil, face, fairy, fairytale, fantasy, mask, monster, scary, tale",
       "arg": "👹",
       "icon": {
-        "path": "icons/1f479.png"
+        "path": "icons/1f479.svg"
       }
     },
     {
@@ -1212,7 +1212,7 @@ function run() {
       "match": "japanese goblin #1 : angry, creature, face, fairy, fairytale, fantasy, mask, mean, monster, tale",
       "arg": "👺",
       "icon": {
-        "path": "icons/1f47a.png"
+        "path": "icons/1f47a.svg"
       }
     },
     {
@@ -1222,7 +1222,7 @@ function run() {
       "match": "ghost #1 : boo, creature, excited, face, fairy, fairytale, fantasy, halloween, haunting, monster, scary, silly, tale",
       "arg": "👻",
       "icon": {
-        "path": "icons/1f47b.png"
+        "path": "icons/1f47b.svg"
       }
     },
     {
@@ -1232,7 +1232,7 @@ function run() {
       "match": "extraterrestrial alien #1 : creature, extraterrestrial, face, fairy, fairytale, fantasy, monster, space, tale, ufo",
       "arg": "👽",
       "icon": {
-        "path": "icons/1f47d.png"
+        "path": "icons/1f47d.svg"
       }
     },
     {
@@ -1242,7 +1242,7 @@ function run() {
       "match": "alien monster #1 : alien, creature, extraterrestrial, face, fairy, fairytale, fantasy, game, gamer, games, monster, pixelated, space, tale, ufo",
       "arg": "👾",
       "icon": {
-        "path": "icons/1f47e.png"
+        "path": "icons/1f47e.svg"
       }
     },
     {
@@ -1252,7 +1252,7 @@ function run() {
       "match": "pile of poo #1 : bs, comic, doo, dung, face, fml, monster, pile, poo, poop, smelly, smh, stink, stinks, stinky, turd",
       "arg": "💩",
       "icon": {
-        "path": "icons/1f4a9.png"
+        "path": "icons/1f4a9.svg"
       }
     },
     {
@@ -1262,7 +1262,7 @@ function run() {
       "match": "robot face #1 : face, monster",
       "arg": "🤖",
       "icon": {
-        "path": "icons/1f916.png"
+        "path": "icons/1f916.svg"
       }
     },
     {
@@ -1272,7 +1272,7 @@ function run() {
       "match": "clown face #1 : clown, face",
       "arg": "🤡",
       "icon": {
-        "path": "icons/1f921.png"
+        "path": "icons/1f921.svg"
       }
     },
     {
@@ -1282,7 +1282,7 @@ function run() {
       "match": "grinning cat face with smiling eyes #1 : animal, cat, eye, eyes, face, grin, grinning, smile, smiling",
       "arg": "😸",
       "icon": {
-        "path": "icons/1f638.png"
+        "path": "icons/1f638.svg"
       }
     },
     {
@@ -1292,7 +1292,7 @@ function run() {
       "match": "cat face with tears of joy #1 : animal, cat, face, joy, laugh, laughing, lol, tear, tears",
       "arg": "😹",
       "icon": {
-        "path": "icons/1f639.png"
+        "path": "icons/1f639.svg"
       }
     },
     {
@@ -1302,7 +1302,7 @@ function run() {
       "match": "smiling cat face with open mouth #1 : animal, cat, face, grinning, mouth, open, smile, smiling",
       "arg": "😺",
       "icon": {
-        "path": "icons/1f63a.png"
+        "path": "icons/1f63a.svg"
       }
     },
     {
@@ -1312,7 +1312,7 @@ function run() {
       "match": "smiling cat face with heart-shaped eyes #1 : animal, cat, eye, face, heart, heart-eyes, love, smile, smiling",
       "arg": "😻",
       "icon": {
-        "path": "icons/1f63b.png"
+        "path": "icons/1f63b.svg"
       }
     },
     {
@@ -1322,7 +1322,7 @@ function run() {
       "match": "cat face with wry smile #1 : animal, cat, face, ironic, smile, wry",
       "arg": "😼",
       "icon": {
-        "path": "icons/1f63c.png"
+        "path": "icons/1f63c.svg"
       }
     },
     {
@@ -1332,7 +1332,7 @@ function run() {
       "match": "kissing cat face with closed eyes #1 : animal, cat, closed, eye, eyes, face, kiss, kissing",
       "arg": "😽",
       "icon": {
-        "path": "icons/1f63d.png"
+        "path": "icons/1f63d.svg"
       }
     },
     {
@@ -1342,7 +1342,7 @@ function run() {
       "match": "pouting cat face #1 : animal, cat, face, pouting",
       "arg": "😾",
       "icon": {
-        "path": "icons/1f63e.png"
+        "path": "icons/1f63e.svg"
       }
     },
     {
@@ -1352,7 +1352,7 @@ function run() {
       "match": "crying cat face #1 : animal, cat, cry, crying, face, sad, tear",
       "arg": "😿",
       "icon": {
-        "path": "icons/1f63f.png"
+        "path": "icons/1f63f.svg"
       }
     },
     {
@@ -1362,7 +1362,7 @@ function run() {
       "match": "weary cat face #1 : animal, cat, face, oh, surprised, weary",
       "arg": "🙀",
       "icon": {
-        "path": "icons/1f640.png"
+        "path": "icons/1f640.svg"
       }
     },
     {
@@ -1372,7 +1372,7 @@ function run() {
       "match": "see-no-evil monkey #1 : embarrassed, evil, face, forbidden, forgot, gesture, hide, monkey, no, omg, prohibited, scared, secret, smh, watch",
       "arg": "🙈",
       "icon": {
-        "path": "icons/1f648.png"
+        "path": "icons/1f648.svg"
       }
     },
     {
@@ -1382,7 +1382,7 @@ function run() {
       "match": "hear-no-evil monkey #1 : animal, ears, evil, face, forbidden, gesture, hear, listen, monkey, no, not, prohibited, secret, shh, tmi",
       "arg": "🙉",
       "icon": {
-        "path": "icons/1f649.png"
+        "path": "icons/1f649.svg"
       }
     },
     {
@@ -1392,7 +1392,7 @@ function run() {
       "match": "speak-no-evil monkey #1 : animal, evil, face, forbidden, gesture, monkey, no, not, oops, prohibited, quiet, secret, speak, stealth",
       "arg": "🙊",
       "icon": {
-        "path": "icons/1f64a.png"
+        "path": "icons/1f64a.svg"
       }
     },
     {
@@ -1402,7 +1402,7 @@ function run() {
       "match": "love letter #1 : heart, letter, love, mail, romance, valentine",
       "arg": "💌",
       "icon": {
-        "path": "icons/1f48c.png"
+        "path": "icons/1f48c.svg"
       }
     },
     {
@@ -1412,7 +1412,7 @@ function run() {
       "match": "beating heart #1 : 143, beating, cardio, emotion, heart, heartbeat, ily, love, pulsating, pulse",
       "arg": "💓",
       "icon": {
-        "path": "icons/1f493.png"
+        "path": "icons/1f493.svg"
       }
     },
     {
@@ -1422,7 +1422,7 @@ function run() {
       "match": "broken heart #1 : break, broken, crushed, emotion, heart, heartbroken, lonely, sad",
       "arg": "💔",
       "icon": {
-        "path": "icons/1f494.png"
+        "path": "icons/1f494.svg"
       }
     },
     {
@@ -1432,7 +1432,7 @@ function run() {
       "match": "two hearts #1 : 143, anniversary, date, dating, emotion, heart, hearts, ily, kisses, love, loving, two, xoxo",
       "arg": "💕",
       "icon": {
-        "path": "icons/1f495.png"
+        "path": "icons/1f495.svg"
       }
     },
     {
@@ -1442,7 +1442,7 @@ function run() {
       "match": "sparkling heart #1 : 143, emotion, excited, good, heart, ily, kisses, morning, night, sparkle, sparkling, xoxo",
       "arg": "💖",
       "icon": {
-        "path": "icons/1f496.png"
+        "path": "icons/1f496.svg"
       }
     },
     {
@@ -1452,7 +1452,7 @@ function run() {
       "match": "growing heart #1 : 143, emotion, excited, growing, heart, heartpulse, ily, kisses, muah, nervous, pulse, xoxo",
       "arg": "💗",
       "icon": {
-        "path": "icons/1f497.png"
+        "path": "icons/1f497.svg"
       }
     },
     {
@@ -1462,7 +1462,7 @@ function run() {
       "match": "heart with arrow #1 : 143, adorbs, arrow, cupid, date, emotion, heart, ily, love, romance, valentine",
       "arg": "💘",
       "icon": {
-        "path": "icons/1f498.png"
+        "path": "icons/1f498.svg"
       }
     },
     {
@@ -1472,7 +1472,7 @@ function run() {
       "match": "blue heart #1 : 143, blue, emotion, heart, ily, love, romance",
       "arg": "💙",
       "icon": {
-        "path": "icons/1f499.png"
+        "path": "icons/1f499.svg"
       }
     },
     {
@@ -1482,7 +1482,7 @@ function run() {
       "match": "green heart #1 : 143, emotion, green, heart, ily, love, romantic",
       "arg": "💚",
       "icon": {
-        "path": "icons/1f49a.png"
+        "path": "icons/1f49a.svg"
       }
     },
     {
@@ -1492,7 +1492,7 @@ function run() {
       "match": "yellow heart #1 : 143, cardiac, emotion, heart, ily, love, yellow",
       "arg": "💛",
       "icon": {
-        "path": "icons/1f49b.png"
+        "path": "icons/1f49b.svg"
       }
     },
     {
@@ -1502,7 +1502,7 @@ function run() {
       "match": "purple heart #1 : 143, bestest, emotion, heart, ily, love, purple",
       "arg": "💜",
       "icon": {
-        "path": "icons/1f49c.png"
+        "path": "icons/1f49c.svg"
       }
     },
     {
@@ -1512,7 +1512,7 @@ function run() {
       "match": "heart with ribbon #1 : 143, anniversary, emotion, heart, ily, kisses, ribbon, valentine, xoxo",
       "arg": "💝",
       "icon": {
-        "path": "icons/1f49d.png"
+        "path": "icons/1f49d.svg"
       }
     },
     {
@@ -1522,7 +1522,7 @@ function run() {
       "match": "revolving hearts #1 : 143, adorbs, anniversary, emotion, heart, hearts, revolving",
       "arg": "💞",
       "icon": {
-        "path": "icons/1f49e.png"
+        "path": "icons/1f49e.svg"
       }
     },
     {
@@ -1532,7 +1532,7 @@ function run() {
       "match": "heart decoration #1 : 143, decoration, emotion, heart, hearth, purple, white",
       "arg": "💟",
       "icon": {
-        "path": "icons/1f49f.png"
+        "path": "icons/1f49f.svg"
       }
     },
     {
@@ -1542,7 +1542,7 @@ function run() {
       "match": "black heart #1 : black, evil, heart, wicked",
       "arg": "🖤",
       "icon": {
-        "path": "icons/1f5a4.png"
+        "path": "icons/1f5a4.svg"
       }
     },
     {
@@ -1552,7 +1552,7 @@ function run() {
       "match": "white heart #1 : 143, heart, white",
       "arg": "🤍",
       "icon": {
-        "path": "icons/1f90d.png"
+        "path": "icons/1f90d.svg"
       }
     },
     {
@@ -1562,7 +1562,7 @@ function run() {
       "match": "brown heart #1 : 143, brown, heart",
       "arg": "🤎",
       "icon": {
-        "path": "icons/1f90e.png"
+        "path": "icons/1f90e.svg"
       }
     },
     {
@@ -1572,7 +1572,7 @@ function run() {
       "match": "orange heart #1 : 143, heart, orange",
       "arg": "🧡",
       "icon": {
-        "path": "icons/1f9e1.png"
+        "path": "icons/1f9e1.svg"
       }
     },
     {
@@ -1582,7 +1582,7 @@ function run() {
       "match": "light blue heart #1 : 143, blue, cute, cyan, emotion, heart, ily, light, like, love, sky, special, teal",
       "arg": "🩵",
       "icon": {
-        "path": "icons/1fa75.png"
+        "path": "icons/1fa75.svg"
       }
     },
     {
@@ -1592,7 +1592,7 @@ function run() {
       "match": "grey heart #1 : 143, emotion, gray, grey, heart, ily, love, silver, slate, special",
       "arg": "🩶",
       "icon": {
-        "path": "icons/1fa76.png"
+        "path": "icons/1fa76.svg"
       }
     },
     {
@@ -1602,7 +1602,7 @@ function run() {
       "match": "pink heart #1 : 143, adorable, cute, emotion, heart, ily, like, love, pink, special, sweet",
       "arg": "🩷",
       "icon": {
-        "path": "icons/1fa77.png"
+        "path": "icons/1fa77.svg"
       }
     },
     {
@@ -1611,7 +1611,7 @@ function run() {
       "match": "heart exclamation #1",
       "arg": "❣️",
       "icon": {
-        "path": "icons/2763-fe0f.png"
+        "path": "icons/2763-fe0f.svg"
       }
     },
     {
@@ -1621,7 +1621,7 @@ function run() {
       "match": "heart on fire #1 : burn, fire, heart, love, lust, sacred",
       "arg": "❤️‍🔥",
       "icon": {
-        "path": "icons/2764-fe0f-200d-1f525.png"
+        "path": "icons/2764-fe0f-200d-1f525.svg"
       }
     },
     {
@@ -1631,7 +1631,7 @@ function run() {
       "match": "mending heart #1 : healthier, heart, improving, mending, recovering, recuperating, well",
       "arg": "❤️‍🩹",
       "icon": {
-        "path": "icons/2764-fe0f-200d-1fa79.png"
+        "path": "icons/2764-fe0f-200d-1fa79.svg"
       }
     },
     {
@@ -1640,7 +1640,7 @@ function run() {
       "match": "heavy black heart #1",
       "arg": "❤️",
       "icon": {
-        "path": "icons/2764-fe0f.png"
+        "path": "icons/2764-fe0f.svg"
       }
     },
     {
@@ -1650,7 +1650,7 @@ function run() {
       "match": "eye in speech bubble #1 : balloon, bubble, eye, speech, witness",
       "arg": "👁️‍🗨️",
       "icon": {
-        "path": "icons/1f441-fe0f-200d-1f5e8-fe0f.png"
+        "path": "icons/1f441-fe0f-200d-1f5e8-fe0f.svg"
       }
     },
     {
@@ -1660,7 +1660,7 @@ function run() {
       "match": "kiss mark #1 : dating, emotion, heart, kiss, kissing, lips, mark, romance, sexy",
       "arg": "💋",
       "icon": {
-        "path": "icons/1f48b.png"
+        "path": "icons/1f48b.svg"
       }
     },
     {
@@ -1670,7 +1670,7 @@ function run() {
       "match": "anger symbol #1 : anger, angry, comic, mad, symbol, upset",
       "arg": "💢",
       "icon": {
-        "path": "icons/1f4a2.png"
+        "path": "icons/1f4a2.svg"
       }
     },
     {
@@ -1680,7 +1680,7 @@ function run() {
       "match": "sleeping symbol #1 : comic, good, goodnight, night, sleep, sleeping, sleepy, tired, zzz",
       "arg": "💤",
       "icon": {
-        "path": "icons/1f4a4.png"
+        "path": "icons/1f4a4.svg"
       }
     },
     {
@@ -1690,7 +1690,7 @@ function run() {
       "match": "collision symbol #1 : bomb, boom, collide, comic, explode",
       "arg": "💥",
       "icon": {
-        "path": "icons/1f4a5.png"
+        "path": "icons/1f4a5.svg"
       }
     },
     {
@@ -1700,7 +1700,7 @@ function run() {
       "match": "splashing sweat symbol #1 : comic, drip, droplet, droplets, drops, splashing, squirt, sweat, water, wet, work, workout",
       "arg": "💦",
       "icon": {
-        "path": "icons/1f4a6.png"
+        "path": "icons/1f4a6.svg"
       }
     },
     {
@@ -1710,7 +1710,7 @@ function run() {
       "match": "dash symbol #1 : away, cloud, comic, dash, dashing, fart, fast, go, gone, gotta, running, smoke",
       "arg": "💨",
       "icon": {
-        "path": "icons/1f4a8.png"
+        "path": "icons/1f4a8.svg"
       }
     },
     {
@@ -1720,7 +1720,7 @@ function run() {
       "match": "dizzy symbol #1 : comic, shining, shooting, star, stars",
       "arg": "💫",
       "icon": {
-        "path": "icons/1f4ab.png"
+        "path": "icons/1f4ab.svg"
       }
     },
     {
@@ -1730,7 +1730,7 @@ function run() {
       "match": "speech balloon #1 : balloon, bubble, comic, dialog, message, sms, speech, talk, text, typing",
       "arg": "💬",
       "icon": {
-        "path": "icons/1f4ac.png"
+        "path": "icons/1f4ac.svg"
       }
     },
     {
@@ -1740,7 +1740,7 @@ function run() {
       "match": "thought balloon #1 : balloon, bubble, cartoon, cloud, comic, daydream, decisions, dream, idea, invent, invention, realize, think, thoughts, wonder",
       "arg": "💭",
       "icon": {
-        "path": "icons/1f4ad.png"
+        "path": "icons/1f4ad.svg"
       }
     },
     {
@@ -1750,7 +1750,7 @@ function run() {
       "match": "hundred points symbol #1 : 100, a+, agree, clearly, definitely, faithful, fleek, full, hundred, keep, perfect, point, score, true, truth, yup",
       "arg": "💯",
       "icon": {
-        "path": "icons/1f4af.png"
+        "path": "icons/1f4af.svg"
       }
     },
     {
@@ -1759,7 +1759,7 @@ function run() {
       "match": "hole #1",
       "arg": "🕳️",
       "icon": {
-        "path": "icons/1f573-fe0f.png"
+        "path": "icons/1f573-fe0f.svg"
       }
     },
     {
@@ -1768,7 +1768,7 @@ function run() {
       "match": "left speech bubble #1",
       "arg": "🗨️",
       "icon": {
-        "path": "icons/1f5e8-fe0f.png"
+        "path": "icons/1f5e8-fe0f.svg"
       }
     },
     {
@@ -1777,7 +1777,7 @@ function run() {
       "match": "right anger bubble #1",
       "arg": "🗯️",
       "icon": {
-        "path": "icons/1f5ef-fe0f.png"
+        "path": "icons/1f5ef-fe0f.svg"
       }
     },
     {
@@ -1787,7 +1787,7 @@ function run() {
       "match": "fight cloud #1 : argument, brawl, debate, disagreement, fight, ruckus, wrestle",
       "arg": "🫯",
       "icon": {
-        "path": "icons/1faef.png"
+        "path": "icons/1faef.svg"
       }
     },
     {
@@ -1797,7 +1797,7 @@ function run() {
       "match": "waving hand sign #2 : bye, cya, g2g, greetings, gtg, hand, hello, hey, hi, later, outtie, ttfn, ttyl, wave, yo, you",
       "arg": "👋",
       "icon": {
-        "path": "icons/1f44b.png"
+        "path": "icons/1f44b.svg"
       }
     },
     {
@@ -1806,7 +1806,7 @@ function run() {
       "match": "hand with fingers splayed #2",
       "arg": "🖐️",
       "icon": {
-        "path": "icons/1f590-fe0f.png"
+        "path": "icons/1f590-fe0f.svg"
       }
     },
     {
@@ -1816,7 +1816,7 @@ function run() {
       "match": "raised hand with part between middle and ring fingers #2 : finger, hand, hands, salute, vulcan",
       "arg": "🖖",
       "icon": {
-        "path": "icons/1f596.png"
+        "path": "icons/1f596.svg"
       }
     },
     {
@@ -1826,7 +1826,7 @@ function run() {
       "match": "raised back of hand #2 : back, backhand, hand, raised",
       "arg": "🤚",
       "icon": {
-        "path": "icons/1f91a.png"
+        "path": "icons/1f91a.svg"
       }
     },
     {
@@ -1836,7 +1836,7 @@ function run() {
       "match": "rightwards hand #2 : hand, handshake, hold, reach, right, rightward, rightwards, shake",
       "arg": "🫱",
       "icon": {
-        "path": "icons/1faf1.png"
+        "path": "icons/1faf1.svg"
       }
     },
     {
@@ -1846,7 +1846,7 @@ function run() {
       "match": "leftwards hand #2 : hand, handshake, hold, left, leftward, leftwards, reach, shake",
       "arg": "🫲",
       "icon": {
-        "path": "icons/1faf2.png"
+        "path": "icons/1faf2.svg"
       }
     },
     {
@@ -1856,7 +1856,7 @@ function run() {
       "match": "palm down hand #2 : dismiss, down, drop, dropped, hand, palm, pick, shoo, up",
       "arg": "🫳",
       "icon": {
-        "path": "icons/1faf3.png"
+        "path": "icons/1faf3.svg"
       }
     },
     {
@@ -1866,7 +1866,7 @@ function run() {
       "match": "palm up hand #2 : beckon, catch, come, hand, hold, know, lift, me, offer, palm, tell",
       "arg": "🫴",
       "icon": {
-        "path": "icons/1faf4.png"
+        "path": "icons/1faf4.svg"
       }
     },
     {
@@ -1876,7 +1876,7 @@ function run() {
       "match": "leftwards pushing hand #2 : block, five, halt, hand, high, hold, leftward, leftwards, pause, push, pushing, refuse, slap, stop, wait",
       "arg": "🫷",
       "icon": {
-        "path": "icons/1faf7.png"
+        "path": "icons/1faf7.svg"
       }
     },
     {
@@ -1886,7 +1886,7 @@ function run() {
       "match": "rightwards pushing hand #2 : block, five, halt, hand, high, hold, pause, push, pushing, refuse, rightward, rightwards, slap, stop, wait",
       "arg": "🫸",
       "icon": {
-        "path": "icons/1faf8.png"
+        "path": "icons/1faf8.svg"
       }
     },
     {
@@ -1896,7 +1896,7 @@ function run() {
       "match": "raised hand #2 : 5, five, hand, high, raised, stop",
       "arg": "✋",
       "icon": {
-        "path": "icons/270b.png"
+        "path": "icons/270b.svg"
       }
     },
     {
@@ -1906,7 +1906,7 @@ function run() {
       "match": "ok hand sign #2 : awesome, bet, dope, fleek, fosho, got, gotcha, hand, legit, ok, okay, pinch, rad, sure, sweet, three",
       "arg": "👌",
       "icon": {
-        "path": "icons/1f44c.png"
+        "path": "icons/1f44c.svg"
       }
     },
     {
@@ -1916,7 +1916,7 @@ function run() {
       "match": "pinched fingers #2 : fingers, gesture, hand, hold, huh, interrogation, patience, pinched, relax, sarcastic, ugh, what, zip",
       "arg": "🤌",
       "icon": {
-        "path": "icons/1f90c.png"
+        "path": "icons/1f90c.svg"
       }
     },
     {
@@ -1926,7 +1926,7 @@ function run() {
       "match": "pinching hand #2 : amount, bit, fingers, hand, little, pinching, small, sort",
       "arg": "🤏",
       "icon": {
-        "path": "icons/1f90f.png"
+        "path": "icons/1f90f.svg"
       }
     },
     {
@@ -1936,7 +1936,7 @@ function run() {
       "match": "sign of the horns #2 : finger, hand, horns, rock-on, sign",
       "arg": "🤘",
       "icon": {
-        "path": "icons/1f918.png"
+        "path": "icons/1f918.svg"
       }
     },
     {
@@ -1946,7 +1946,7 @@ function run() {
       "match": "call me hand #2 : call, hand, hang, loose, me, shaka",
       "arg": "🤙",
       "icon": {
-        "path": "icons/1f919.png"
+        "path": "icons/1f919.svg"
       }
     },
     {
@@ -1956,7 +1956,7 @@ function run() {
       "match": "hand with index and middle fingers crossed #2 : cross, crossed, finger, fingers, hand, luck",
       "arg": "🤞",
       "icon": {
-        "path": "icons/1f91e.png"
+        "path": "icons/1f91e.svg"
       }
     },
     {
@@ -1966,7 +1966,7 @@ function run() {
       "match": "i love you hand sign #2 : fingers, gesture, hand, ily, love, love-you, three, you",
       "arg": "🤟",
       "icon": {
-        "path": "icons/1f91f.png"
+        "path": "icons/1f91f.svg"
       }
     },
     {
@@ -1976,7 +1976,7 @@ function run() {
       "match": "hand with index finger and thumb crossed #2 : <3, crossed, expensive, finger, hand, heart, index, love, money, snap, thumb",
       "arg": "🫰",
       "icon": {
-        "path": "icons/1faf0.png"
+        "path": "icons/1faf0.svg"
       }
     },
     {
@@ -1985,7 +1985,7 @@ function run() {
       "match": "victory hand #2",
       "arg": "✌️",
       "icon": {
-        "path": "icons/270c-fe0f.png"
+        "path": "icons/270c-fe0f.svg"
       }
     },
     {
@@ -1995,7 +1995,7 @@ function run() {
       "match": "white up pointing backhand index #2 : backhand, finger, hand, index, point, pointing, up",
       "arg": "👆",
       "icon": {
-        "path": "icons/1f446.png"
+        "path": "icons/1f446.svg"
       }
     },
     {
@@ -2005,7 +2005,7 @@ function run() {
       "match": "white down pointing backhand index #2 : backhand, down, finger, hand, index, point, pointing",
       "arg": "👇",
       "icon": {
-        "path": "icons/1f447.png"
+        "path": "icons/1f447.svg"
       }
     },
     {
@@ -2015,7 +2015,7 @@ function run() {
       "match": "white left pointing backhand index #2 : backhand, finger, hand, index, left, point, pointing",
       "arg": "👈",
       "icon": {
-        "path": "icons/1f448.png"
+        "path": "icons/1f448.svg"
       }
     },
     {
@@ -2025,7 +2025,7 @@ function run() {
       "match": "white right pointing backhand index #2 : backhand, finger, hand, index, point, pointing, right",
       "arg": "👉",
       "icon": {
-        "path": "icons/1f449.png"
+        "path": "icons/1f449.svg"
       }
     },
     {
@@ -2035,7 +2035,7 @@ function run() {
       "match": "reversed hand with middle finger extended #2 : finger, hand, middle",
       "arg": "🖕",
       "icon": {
-        "path": "icons/1f595.png"
+        "path": "icons/1f595.svg"
       }
     },
     {
@@ -2045,7 +2045,7 @@ function run() {
       "match": "index pointing at the viewer #2 : at, finger, hand, index, pointing, poke, viewer, you",
       "arg": "🫵",
       "icon": {
-        "path": "icons/1faf5.png"
+        "path": "icons/1faf5.svg"
       }
     },
     {
@@ -2054,7 +2054,7 @@ function run() {
       "match": "white up pointing index #2",
       "arg": "☝️",
       "icon": {
-        "path": "icons/261d-fe0f.png"
+        "path": "icons/261d-fe0f.svg"
       }
     },
     {
@@ -2064,7 +2064,7 @@ function run() {
       "match": "fisted hand sign #2 : absolutely, agree, boom, bro, bruh, bump, clenched, correct, fist, hand, knuckle, oncoming, pound, punch, rock, ttyl",
       "arg": "👊",
       "icon": {
-        "path": "icons/1f44a.png"
+        "path": "icons/1f44a.svg"
       }
     },
     {
@@ -2074,7 +2074,7 @@ function run() {
       "match": "thumbs up sign #2 : +1, good, hand, like, thumb, up, yes",
       "arg": "👍",
       "icon": {
-        "path": "icons/1f44d.png"
+        "path": "icons/1f44d.svg"
       }
     },
     {
@@ -2084,7 +2084,7 @@ function run() {
       "match": "thumbs down sign #2 : -1, bad, dislike, down, good, hand, no, nope, thumb, thumbs",
       "arg": "👎",
       "icon": {
-        "path": "icons/1f44e.png"
+        "path": "icons/1f44e.svg"
       }
     },
     {
@@ -2094,7 +2094,7 @@ function run() {
       "match": "left-facing fist #2 : fist, left-facing, leftwards",
       "arg": "🤛",
       "icon": {
-        "path": "icons/1f91b.png"
+        "path": "icons/1f91b.svg"
       }
     },
     {
@@ -2104,7 +2104,7 @@ function run() {
       "match": "right-facing fist #2 : fist, right-facing, rightwards",
       "arg": "🤜",
       "icon": {
-        "path": "icons/1f91c.png"
+        "path": "icons/1f91c.svg"
       }
     },
     {
@@ -2114,7 +2114,7 @@ function run() {
       "match": "raised fist #2 : clenched, fist, hand, punch, raised, solidarity",
       "arg": "✊",
       "icon": {
-        "path": "icons/270a.png"
+        "path": "icons/270a.svg"
       }
     },
     {
@@ -2124,7 +2124,7 @@ function run() {
       "match": "clapping hands sign #2 : applause, approval, awesome, clap, congrats, congratulations, excited, good, great, hand, homie, job, nice, prayed, well, yay",
       "arg": "👏",
       "icon": {
-        "path": "icons/1f44f.png"
+        "path": "icons/1f44f.svg"
       }
     },
     {
@@ -2134,7 +2134,7 @@ function run() {
       "match": "open hands sign #2 : hand, hands, hug, jazz, open, swerve",
       "arg": "👐",
       "icon": {
-        "path": "icons/1f450.png"
+        "path": "icons/1f450.svg"
       }
     },
     {
@@ -2144,7 +2144,7 @@ function run() {
       "match": "person raising both hands in celebration #2 : celebration, gesture, hand, hands, hooray, praise, raised, raising",
       "arg": "🙌",
       "icon": {
-        "path": "icons/1f64c.png"
+        "path": "icons/1f64c.svg"
       }
     },
     {
@@ -2154,7 +2154,7 @@ function run() {
       "match": "person with folded hands #2 : appreciate, ask, beg, blessed, bow, cmon, five, folded, gesture, hand, high, please, pray, thanks, thx",
       "arg": "🙏",
       "icon": {
-        "path": "icons/1f64f.png"
+        "path": "icons/1f64f.svg"
       }
     },
     {
@@ -2164,7 +2164,7 @@ function run() {
       "match": "handshake #2 : agreement, deal, hand, meeting, shake",
       "arg": "🤝",
       "icon": {
-        "path": "icons/1f91d.png"
+        "path": "icons/1f91d.svg"
       }
     },
     {
@@ -2174,7 +2174,7 @@ function run() {
       "match": "palms up together #2 : cupped, dua, hands, palms, pray, prayer, together, up, wish",
       "arg": "🤲",
       "icon": {
-        "path": "icons/1f932.png"
+        "path": "icons/1f932.svg"
       }
     },
     {
@@ -2184,7 +2184,7 @@ function run() {
       "match": "heart hands #2 : <3, hands, heart, love, you",
       "arg": "🫶",
       "icon": {
-        "path": "icons/1faf6.png"
+        "path": "icons/1faf6.svg"
       }
     },
     {
@@ -2194,7 +2194,7 @@ function run() {
       "match": "nail polish #2 : bored, care, cosmetics, done, makeup, manicure, nail, polish, whatever",
       "arg": "💅",
       "icon": {
-        "path": "icons/1f485.png"
+        "path": "icons/1f485.svg"
       }
     },
     {
@@ -2204,7 +2204,7 @@ function run() {
       "match": "selfie #2 : camera, phone",
       "arg": "🤳",
       "icon": {
-        "path": "icons/1f933.png"
+        "path": "icons/1f933.svg"
       }
     },
     {
@@ -2213,7 +2213,7 @@ function run() {
       "match": "writing hand #2",
       "arg": "✍️",
       "icon": {
-        "path": "icons/270d-fe0f.png"
+        "path": "icons/270d-fe0f.svg"
       }
     },
     {
@@ -2223,7 +2223,7 @@ function run() {
       "match": "eyes #2 : body, eye, face, googly, look, looking, omg, peep, see, seeing",
       "arg": "👀",
       "icon": {
-        "path": "icons/1f440.png"
+        "path": "icons/1f440.svg"
       }
     },
     {
@@ -2232,7 +2232,7 @@ function run() {
       "match": "eye #2",
       "arg": "👁️",
       "icon": {
-        "path": "icons/1f441-fe0f.png"
+        "path": "icons/1f441-fe0f.svg"
       }
     },
     {
@@ -2242,7 +2242,7 @@ function run() {
       "match": "ear #2 : body, ears, hear, hearing, listen, listening, sound",
       "arg": "👂",
       "icon": {
-        "path": "icons/1f442.png"
+        "path": "icons/1f442.svg"
       }
     },
     {
@@ -2252,7 +2252,7 @@ function run() {
       "match": "nose #2 : body, noses, nosey, odor, smell, smells",
       "arg": "👃",
       "icon": {
-        "path": "icons/1f443.png"
+        "path": "icons/1f443.svg"
       }
     },
     {
@@ -2262,7 +2262,7 @@ function run() {
       "match": "mouth #2 : beauty, body, kiss, kissing, lips, lipstick",
       "arg": "👄",
       "icon": {
-        "path": "icons/1f444.png"
+        "path": "icons/1f444.svg"
       }
     },
     {
@@ -2272,7 +2272,7 @@ function run() {
       "match": "tongue #2 : body, lick, slurp",
       "arg": "👅",
       "icon": {
-        "path": "icons/1f445.png"
+        "path": "icons/1f445.svg"
       }
     },
     {
@@ -2282,7 +2282,7 @@ function run() {
       "match": "flexed biceps #2 : arm, beast, bench, biceps, bodybuilder, bro, curls, flex, gains, gym, jacked, muscle, press, ripped, strong, weightlift",
       "arg": "💪",
       "icon": {
-        "path": "icons/1f4aa.png"
+        "path": "icons/1f4aa.svg"
       }
     },
     {
@@ -2292,7 +2292,7 @@ function run() {
       "match": "bone #2 : bones, dog, skeleton, wishbone",
       "arg": "🦴",
       "icon": {
-        "path": "icons/1f9b4.png"
+        "path": "icons/1f9b4.svg"
       }
     },
     {
@@ -2302,7 +2302,7 @@ function run() {
       "match": "leg #2 : bent, foot, kick, knee, limb",
       "arg": "🦵",
       "icon": {
-        "path": "icons/1f9b5.png"
+        "path": "icons/1f9b5.svg"
       }
     },
     {
@@ -2312,7 +2312,7 @@ function run() {
       "match": "foot #2 : ankle, feet, kick, stomp",
       "arg": "🦶",
       "icon": {
-        "path": "icons/1f9b6.png"
+        "path": "icons/1f9b6.svg"
       }
     },
     {
@@ -2322,7 +2322,7 @@ function run() {
       "match": "tooth #2 : dentist, pearly, teeth, white",
       "arg": "🦷",
       "icon": {
-        "path": "icons/1f9b7.png"
+        "path": "icons/1f9b7.svg"
       }
     },
     {
@@ -2332,7 +2332,7 @@ function run() {
       "match": "ear with hearing aid #2 : accessibility, aid, ear, hard, hearing",
       "arg": "🦻",
       "icon": {
-        "path": "icons/1f9bb.png"
+        "path": "icons/1f9bb.svg"
       }
     },
     {
@@ -2342,7 +2342,7 @@ function run() {
       "match": "mechanical arm #2 : accessibility, arm, mechanical, prosthetic",
       "arg": "🦾",
       "icon": {
-        "path": "icons/1f9be.png"
+        "path": "icons/1f9be.svg"
       }
     },
     {
@@ -2352,7 +2352,7 @@ function run() {
       "match": "mechanical leg #2 : accessibility, leg, mechanical, prosthetic",
       "arg": "🦿",
       "icon": {
-        "path": "icons/1f9bf.png"
+        "path": "icons/1f9bf.svg"
       }
     },
     {
@@ -2362,7 +2362,7 @@ function run() {
       "match": "brain #2 : intelligent, smart",
       "arg": "🧠",
       "icon": {
-        "path": "icons/1f9e0.png"
+        "path": "icons/1f9e0.svg"
       }
     },
     {
@@ -2372,7 +2372,7 @@ function run() {
       "match": "anatomical heart #2 : anatomical, beat, cardiology, heart, heartbeat, organ, pulse, real, red",
       "arg": "🫀",
       "icon": {
-        "path": "icons/1fac0.png"
+        "path": "icons/1fac0.svg"
       }
     },
     {
@@ -2382,7 +2382,7 @@ function run() {
       "match": "lungs #2 : breath, breathe, exhalation, inhalation, lung, organ, respiration",
       "arg": "🫁",
       "icon": {
-        "path": "icons/1fac1.png"
+        "path": "icons/1fac1.svg"
       }
     },
     {
@@ -2392,7 +2392,7 @@ function run() {
       "match": "biting lip #2 : anxious, bite, biting, fear, flirt, flirting, kiss, lip, lipstick, nervous, sexy, uncomfortable, worried, worry",
       "arg": "🫦",
       "icon": {
-        "path": "icons/1fae6.png"
+        "path": "icons/1fae6.svg"
       }
     },
     {
@@ -2402,7 +2402,7 @@ function run() {
       "match": "boy #2 : bright-eyed, child, grandson, kid, son, young, younger",
       "arg": "👦",
       "icon": {
-        "path": "icons/1f466.png"
+        "path": "icons/1f466.svg"
       }
     },
     {
@@ -2412,7 +2412,7 @@ function run() {
       "match": "girl #2 : bright-eyed, child, daughter, granddaughter, kid, virgo, young, younger, zodiac",
       "arg": "👧",
       "icon": {
-        "path": "icons/1f467.png"
+        "path": "icons/1f467.svg"
       }
     },
     {
@@ -2422,7 +2422,7 @@ function run() {
       "match": "man: red hair #2 : adult, bro, man, red hair",
       "arg": "👨‍🦰",
       "icon": {
-        "path": "icons/1f468-200d-1f9b0.png"
+        "path": "icons/1f468-200d-1f9b0.svg"
       }
     },
     {
@@ -2432,7 +2432,7 @@ function run() {
       "match": "man: curly hair #2 : adult, bro, curly hair, man",
       "arg": "👨‍🦱",
       "icon": {
-        "path": "icons/1f468-200d-1f9b1.png"
+        "path": "icons/1f468-200d-1f9b1.svg"
       }
     },
     {
@@ -2442,7 +2442,7 @@ function run() {
       "match": "man: bald #2 : adult, bald, bro, man",
       "arg": "👨‍🦲",
       "icon": {
-        "path": "icons/1f468-200d-1f9b2.png"
+        "path": "icons/1f468-200d-1f9b2.svg"
       }
     },
     {
@@ -2452,7 +2452,7 @@ function run() {
       "match": "man: white hair #2 : adult, bro, man, white hair",
       "arg": "👨‍🦳",
       "icon": {
-        "path": "icons/1f468-200d-1f9b3.png"
+        "path": "icons/1f468-200d-1f9b3.svg"
       }
     },
     {
@@ -2462,7 +2462,7 @@ function run() {
       "match": "man #2 : adult, bro",
       "arg": "👨",
       "icon": {
-        "path": "icons/1f468.png"
+        "path": "icons/1f468.svg"
       }
     },
     {
@@ -2472,7 +2472,7 @@ function run() {
       "match": "woman: red hair #2 : adult, lady, red hair, woman",
       "arg": "👩‍🦰",
       "icon": {
-        "path": "icons/1f469-200d-1f9b0.png"
+        "path": "icons/1f469-200d-1f9b0.svg"
       }
     },
     {
@@ -2482,7 +2482,7 @@ function run() {
       "match": "woman: curly hair #2 : adult, curly hair, lady, woman",
       "arg": "👩‍🦱",
       "icon": {
-        "path": "icons/1f469-200d-1f9b1.png"
+        "path": "icons/1f469-200d-1f9b1.svg"
       }
     },
     {
@@ -2492,7 +2492,7 @@ function run() {
       "match": "woman: bald #2 : adult, bald, lady, woman",
       "arg": "👩‍🦲",
       "icon": {
-        "path": "icons/1f469-200d-1f9b2.png"
+        "path": "icons/1f469-200d-1f9b2.svg"
       }
     },
     {
@@ -2502,7 +2502,7 @@ function run() {
       "match": "woman: white hair #2 : adult, lady, white hair, woman",
       "arg": "👩‍🦳",
       "icon": {
-        "path": "icons/1f469-200d-1f9b3.png"
+        "path": "icons/1f469-200d-1f9b3.svg"
       }
     },
     {
@@ -2512,7 +2512,7 @@ function run() {
       "match": "woman #2 : adult, lady",
       "arg": "👩",
       "icon": {
-        "path": "icons/1f469.png"
+        "path": "icons/1f469.svg"
       }
     },
     {
@@ -2522,7 +2522,7 @@ function run() {
       "match": "woman: blond hair #2 : blond, blond-haired, blonde, hair, woman",
       "arg": "👱‍♀️",
       "icon": {
-        "path": "icons/1f471-200d-2640-fe0f.png"
+        "path": "icons/1f471-200d-2640-fe0f.svg"
       }
     },
     {
@@ -2532,7 +2532,7 @@ function run() {
       "match": "man: blond hair #2 : blond, blond-haired, hair, man",
       "arg": "👱‍♂️",
       "icon": {
-        "path": "icons/1f471-200d-2642-fe0f.png"
+        "path": "icons/1f471-200d-2642-fe0f.svg"
       }
     },
     {
@@ -2542,7 +2542,7 @@ function run() {
       "match": "person with blond hair #2 : blond, blond-haired, human, person",
       "arg": "👱",
       "icon": {
-        "path": "icons/1f471.png"
+        "path": "icons/1f471.svg"
       }
     },
     {
@@ -2552,7 +2552,7 @@ function run() {
       "match": "older man #2 : adult, bald, elderly, gramps, grandfather, grandpa, man, old, wise",
       "arg": "👴",
       "icon": {
-        "path": "icons/1f474.png"
+        "path": "icons/1f474.svg"
       }
     },
     {
@@ -2562,7 +2562,7 @@ function run() {
       "match": "older woman #2 : adult, elderly, grandma, grandmother, granny, lady, old, wise, woman",
       "arg": "👵",
       "icon": {
-        "path": "icons/1f475.png"
+        "path": "icons/1f475.svg"
       }
     },
     {
@@ -2572,7 +2572,7 @@ function run() {
       "match": "baby #2 : babies, children, goo, infant, newborn, pregnant, young",
       "arg": "👶",
       "icon": {
-        "path": "icons/1f476.png"
+        "path": "icons/1f476.svg"
       }
     },
     {
@@ -2582,7 +2582,7 @@ function run() {
       "match": "person: red hair #2 : adult, person, red hair",
       "arg": "🧑‍🦰",
       "icon": {
-        "path": "icons/1f9d1-200d-1f9b0.png"
+        "path": "icons/1f9d1-200d-1f9b0.svg"
       }
     },
     {
@@ -2592,7 +2592,7 @@ function run() {
       "match": "person: curly hair #2 : adult, curly hair, person",
       "arg": "🧑‍🦱",
       "icon": {
-        "path": "icons/1f9d1-200d-1f9b1.png"
+        "path": "icons/1f9d1-200d-1f9b1.svg"
       }
     },
     {
@@ -2602,7 +2602,7 @@ function run() {
       "match": "person: bald #2 : adult, bald, person",
       "arg": "🧑‍🦲",
       "icon": {
-        "path": "icons/1f9d1-200d-1f9b2.png"
+        "path": "icons/1f9d1-200d-1f9b2.svg"
       }
     },
     {
@@ -2612,7 +2612,7 @@ function run() {
       "match": "person: white hair #2 : adult, person, white hair",
       "arg": "🧑‍🦳",
       "icon": {
-        "path": "icons/1f9d1-200d-1f9b3.png"
+        "path": "icons/1f9d1-200d-1f9b3.svg"
       }
     },
     {
@@ -2622,7 +2622,7 @@ function run() {
       "match": "adult #2 : adult",
       "arg": "🧑",
       "icon": {
-        "path": "icons/1f9d1.png"
+        "path": "icons/1f9d1.svg"
       }
     },
     {
@@ -2632,7 +2632,7 @@ function run() {
       "match": "child #2 : bright-eyed, grandchild, kid, young, younger",
       "arg": "🧒",
       "icon": {
-        "path": "icons/1f9d2.png"
+        "path": "icons/1f9d2.svg"
       }
     },
     {
@@ -2642,7 +2642,7 @@ function run() {
       "match": "older adult #2 : adult, elderly, grandparent, old, person, wise",
       "arg": "🧓",
       "icon": {
-        "path": "icons/1f9d3.png"
+        "path": "icons/1f9d3.svg"
       }
     },
     {
@@ -2652,7 +2652,7 @@ function run() {
       "match": "woman: beard #2 : beard, bearded, whiskers, woman",
       "arg": "🧔‍♀️",
       "icon": {
-        "path": "icons/1f9d4-200d-2640-fe0f.png"
+        "path": "icons/1f9d4-200d-2640-fe0f.svg"
       }
     },
     {
@@ -2662,7 +2662,7 @@ function run() {
       "match": "man: beard #2 : beard, bearded, man, whiskers",
       "arg": "🧔‍♂️",
       "icon": {
-        "path": "icons/1f9d4-200d-2642-fe0f.png"
+        "path": "icons/1f9d4-200d-2642-fe0f.svg"
       }
     },
     {
@@ -2672,7 +2672,7 @@ function run() {
       "match": "bearded person #2 : beard, bearded, person, whiskers",
       "arg": "🧔",
       "icon": {
-        "path": "icons/1f9d4.png"
+        "path": "icons/1f9d4.svg"
       }
     },
     {
@@ -2682,7 +2682,7 @@ function run() {
       "match": "woman tipping hand #2 : fetch, flick, flip, gossip, hand, sarcasm, sarcastic, sassy, seriously, tipping, whatever, woman",
       "arg": "💁‍♀️",
       "icon": {
-        "path": "icons/1f481-200d-2640-fe0f.png"
+        "path": "icons/1f481-200d-2640-fe0f.svg"
       }
     },
     {
@@ -2692,7 +2692,7 @@ function run() {
       "match": "man tipping hand #2 : fetch, flick, flip, gossip, hand, man, sarcasm, sarcastic, sassy, seriously, tipping, whatever",
       "arg": "💁‍♂️",
       "icon": {
-        "path": "icons/1f481-200d-2642-fe0f.png"
+        "path": "icons/1f481-200d-2642-fe0f.svg"
       }
     },
     {
@@ -2702,7 +2702,7 @@ function run() {
       "match": "information desk person #2 : fetch, flick, flip, gossip, hand, person, sarcasm, sarcastic, sassy, seriously, tipping, whatever",
       "arg": "💁",
       "icon": {
-        "path": "icons/1f481.png"
+        "path": "icons/1f481.svg"
       }
     },
     {
@@ -2712,7 +2712,7 @@ function run() {
       "match": "woman gesturing no #2 : forbidden, gesture, hand, no, not, prohibit, woman",
       "arg": "🙅‍♀️",
       "icon": {
-        "path": "icons/1f645-200d-2640-fe0f.png"
+        "path": "icons/1f645-200d-2640-fe0f.svg"
       }
     },
     {
@@ -2722,7 +2722,7 @@ function run() {
       "match": "man gesturing no #2 : forbidden, gesture, hand, man, no, not, prohibit",
       "arg": "🙅‍♂️",
       "icon": {
-        "path": "icons/1f645-200d-2642-fe0f.png"
+        "path": "icons/1f645-200d-2642-fe0f.svg"
       }
     },
     {
@@ -2732,7 +2732,7 @@ function run() {
       "match": "face with no good gesture #2 : forbidden, gesture, hand, no, not, person, prohibit",
       "arg": "🙅",
       "icon": {
-        "path": "icons/1f645.png"
+        "path": "icons/1f645.svg"
       }
     },
     {
@@ -2742,7 +2742,7 @@ function run() {
       "match": "woman gesturing ok #2 : exercise, gesture, gesturing, hand, ok, omg, woman",
       "arg": "🙆‍♀️",
       "icon": {
-        "path": "icons/1f646-200d-2640-fe0f.png"
+        "path": "icons/1f646-200d-2640-fe0f.svg"
       }
     },
     {
@@ -2752,7 +2752,7 @@ function run() {
       "match": "man gesturing ok #2 : exercise, gesture, gesturing, hand, man, ok, omg",
       "arg": "🙆‍♂️",
       "icon": {
-        "path": "icons/1f646-200d-2642-fe0f.png"
+        "path": "icons/1f646-200d-2642-fe0f.svg"
       }
     },
     {
@@ -2762,7 +2762,7 @@ function run() {
       "match": "face with ok gesture #2 : exercise, gesture, gesturing, hand, ok, omg, person",
       "arg": "🙆",
       "icon": {
-        "path": "icons/1f646.png"
+        "path": "icons/1f646.svg"
       }
     },
     {
@@ -2772,7 +2772,7 @@ function run() {
       "match": "woman bowing #2 : apology, ask, beg, bow, bowing, favor, forgive, gesture, meditate, meditation, pity, regret, sorry, woman",
       "arg": "🙇‍♀️",
       "icon": {
-        "path": "icons/1f647-200d-2640-fe0f.png"
+        "path": "icons/1f647-200d-2640-fe0f.svg"
       }
     },
     {
@@ -2782,7 +2782,7 @@ function run() {
       "match": "man bowing #2 : apology, ask, beg, bow, bowing, favor, forgive, gesture, man, meditate, meditation, pity, regret, sorry",
       "arg": "🙇‍♂️",
       "icon": {
-        "path": "icons/1f647-200d-2642-fe0f.png"
+        "path": "icons/1f647-200d-2642-fe0f.svg"
       }
     },
     {
@@ -2792,7 +2792,7 @@ function run() {
       "match": "person bowing deeply #2 : apology, ask, beg, bow, bowing, favor, forgive, gesture, meditate, meditation, person, pity, regret, sorry",
       "arg": "🙇",
       "icon": {
-        "path": "icons/1f647.png"
+        "path": "icons/1f647.svg"
       }
     },
     {
@@ -2802,7 +2802,7 @@ function run() {
       "match": "woman raising hand #2 : gesture, hand, here, know, me, pick, question, raise, raising, woman",
       "arg": "🙋‍♀️",
       "icon": {
-        "path": "icons/1f64b-200d-2640-fe0f.png"
+        "path": "icons/1f64b-200d-2640-fe0f.svg"
       }
     },
     {
@@ -2812,7 +2812,7 @@ function run() {
       "match": "man raising hand #2 : gesture, hand, here, know, man, me, pick, question, raise, raising",
       "arg": "🙋‍♂️",
       "icon": {
-        "path": "icons/1f64b-200d-2642-fe0f.png"
+        "path": "icons/1f64b-200d-2642-fe0f.svg"
       }
     },
     {
@@ -2822,7 +2822,7 @@ function run() {
       "match": "happy person raising one hand #2 : gesture, hand, here, know, me, person, pick, question, raise, raising",
       "arg": "🙋",
       "icon": {
-        "path": "icons/1f64b.png"
+        "path": "icons/1f64b.svg"
       }
     },
     {
@@ -2832,7 +2832,7 @@ function run() {
       "match": "woman frowning #2 : annoyed, disappointed, disgruntled, disturbed, frown, frowning, frustrated, gesture, irritated, upset, woman",
       "arg": "🙍‍♀️",
       "icon": {
-        "path": "icons/1f64d-200d-2640-fe0f.png"
+        "path": "icons/1f64d-200d-2640-fe0f.svg"
       }
     },
     {
@@ -2842,7 +2842,7 @@ function run() {
       "match": "man frowning #2 : annoyed, disappointed, disgruntled, disturbed, frown, frowning, frustrated, gesture, irritated, man, upset",
       "arg": "🙍‍♂️",
       "icon": {
-        "path": "icons/1f64d-200d-2642-fe0f.png"
+        "path": "icons/1f64d-200d-2642-fe0f.svg"
       }
     },
     {
@@ -2852,7 +2852,7 @@ function run() {
       "match": "person frowning #2 : annoyed, disappointed, disgruntled, disturbed, frown, frowning, frustrated, gesture, irritated, person, upset",
       "arg": "🙍",
       "icon": {
-        "path": "icons/1f64d.png"
+        "path": "icons/1f64d.svg"
       }
     },
     {
@@ -2862,7 +2862,7 @@ function run() {
       "match": "woman pouting #2 : disappointed, downtrodden, frown, grimace, pouting, scowl, sulk, upset, whine, woman",
       "arg": "🙎‍♀️",
       "icon": {
-        "path": "icons/1f64e-200d-2640-fe0f.png"
+        "path": "icons/1f64e-200d-2640-fe0f.svg"
       }
     },
     {
@@ -2872,7 +2872,7 @@ function run() {
       "match": "man pouting #2 : disappointed, downtrodden, frown, grimace, man, pouting, scowl, sulk, upset, whine",
       "arg": "🙎‍♂️",
       "icon": {
-        "path": "icons/1f64e-200d-2642-fe0f.png"
+        "path": "icons/1f64e-200d-2642-fe0f.svg"
       }
     },
     {
@@ -2882,7 +2882,7 @@ function run() {
       "match": "person with pouting face #2 : disappointed, downtrodden, frown, grimace, person, pouting, scowl, sulk, upset, whine",
       "arg": "🙎",
       "icon": {
-        "path": "icons/1f64e.png"
+        "path": "icons/1f64e.svg"
       }
     },
     {
@@ -2892,7 +2892,7 @@ function run() {
       "match": "woman facepalming #2 : again, bewilder, disbelief, exasperation, facepalm, no, not, oh, omg, shock, smh, woman",
       "arg": "🤦‍♀️",
       "icon": {
-        "path": "icons/1f926-200d-2640-fe0f.png"
+        "path": "icons/1f926-200d-2640-fe0f.svg"
       }
     },
     {
@@ -2902,7 +2902,7 @@ function run() {
       "match": "man facepalming #2 : again, bewilder, disbelief, exasperation, facepalm, man, no, not, oh, omg, shock, smh",
       "arg": "🤦‍♂️",
       "icon": {
-        "path": "icons/1f926-200d-2642-fe0f.png"
+        "path": "icons/1f926-200d-2642-fe0f.svg"
       }
     },
     {
@@ -2912,7 +2912,7 @@ function run() {
       "match": "face palm #2 : again, bewilder, disbelief, exasperation, facepalm, no, not, oh, omg, person, shock, smh",
       "arg": "🤦",
       "icon": {
-        "path": "icons/1f926.png"
+        "path": "icons/1f926.svg"
       }
     },
     {
@@ -2922,7 +2922,7 @@ function run() {
       "match": "woman shrugging #2 : doubt, dunno, guess, idk, ignorance, indifference, knows, maybe, shrug, shrugging, whatever, who, woman",
       "arg": "🤷‍♀️",
       "icon": {
-        "path": "icons/1f937-200d-2640-fe0f.png"
+        "path": "icons/1f937-200d-2640-fe0f.svg"
       }
     },
     {
@@ -2932,7 +2932,7 @@ function run() {
       "match": "man shrugging #2 : doubt, dunno, guess, idk, ignorance, indifference, knows, man, maybe, shrug, shrugging, whatever, who",
       "arg": "🤷‍♂️",
       "icon": {
-        "path": "icons/1f937-200d-2642-fe0f.png"
+        "path": "icons/1f937-200d-2642-fe0f.svg"
       }
     },
     {
@@ -2942,7 +2942,7 @@ function run() {
       "match": "shrug #2 : doubt, dunno, guess, idk, ignorance, indifference, knows, maybe, person, shrug, shrugging, whatever, who",
       "arg": "🤷",
       "icon": {
-        "path": "icons/1f937.png"
+        "path": "icons/1f937.svg"
       }
     },
     {
@@ -2952,7 +2952,7 @@ function run() {
       "match": "deaf woman #2 : accessibility, deaf, ear, gesture, hear, woman",
       "arg": "🧏‍♀️",
       "icon": {
-        "path": "icons/1f9cf-200d-2640-fe0f.png"
+        "path": "icons/1f9cf-200d-2640-fe0f.svg"
       }
     },
     {
@@ -2962,7 +2962,7 @@ function run() {
       "match": "deaf man #2 : accessibility, deaf, ear, gesture, hear, man",
       "arg": "🧏‍♂️",
       "icon": {
-        "path": "icons/1f9cf-200d-2642-fe0f.png"
+        "path": "icons/1f9cf-200d-2642-fe0f.svg"
       }
     },
     {
@@ -2972,7 +2972,7 @@ function run() {
       "match": "deaf person #2 : accessibility, deaf, ear, gesture, hear, person",
       "arg": "🧏",
       "icon": {
-        "path": "icons/1f9cf.png"
+        "path": "icons/1f9cf.svg"
       }
     },
     {
@@ -2982,7 +2982,7 @@ function run() {
       "match": "man farmer #2 : farmer, gardener, man, rancher",
       "arg": "👨‍🌾",
       "icon": {
-        "path": "icons/1f468-200d-1f33e.png"
+        "path": "icons/1f468-200d-1f33e.svg"
       }
     },
     {
@@ -2992,7 +2992,7 @@ function run() {
       "match": "man cook #2 : chef, cook, man",
       "arg": "👨‍🍳",
       "icon": {
-        "path": "icons/1f468-200d-1f373.png"
+        "path": "icons/1f468-200d-1f373.svg"
       }
     },
     {
@@ -3002,7 +3002,7 @@ function run() {
       "match": "man feeding baby #2 : baby, dad, father, feed, feeding, man, nanny, newborn, nursing",
       "arg": "👨‍🍼",
       "icon": {
-        "path": "icons/1f468-200d-1f37c.png"
+        "path": "icons/1f468-200d-1f37c.svg"
       }
     },
     {
@@ -3012,7 +3012,7 @@ function run() {
       "match": "man student #2 : graduate, man, student",
       "arg": "👨‍🎓",
       "icon": {
-        "path": "icons/1f468-200d-1f393.png"
+        "path": "icons/1f468-200d-1f393.svg"
       }
     },
     {
@@ -3022,7 +3022,7 @@ function run() {
       "match": "man singer #2 : actor, entertainer, man, rock, rockstar, singer, star",
       "arg": "👨‍🎤",
       "icon": {
-        "path": "icons/1f468-200d-1f3a4.png"
+        "path": "icons/1f468-200d-1f3a4.svg"
       }
     },
     {
@@ -3032,7 +3032,7 @@ function run() {
       "match": "man artist #2 : artist, man, palette",
       "arg": "👨‍🎨",
       "icon": {
-        "path": "icons/1f468-200d-1f3a8.png"
+        "path": "icons/1f468-200d-1f3a8.svg"
       }
     },
     {
@@ -3042,7 +3042,7 @@ function run() {
       "match": "man teacher #2 : instructor, lecturer, man, professor, teacher",
       "arg": "👨‍🏫",
       "icon": {
-        "path": "icons/1f468-200d-1f3eb.png"
+        "path": "icons/1f468-200d-1f3eb.svg"
       }
     },
     {
@@ -3052,7 +3052,7 @@ function run() {
       "match": "man factory worker #2 : assembly, factory, industrial, man, worker",
       "arg": "👨‍🏭",
       "icon": {
-        "path": "icons/1f468-200d-1f3ed.png"
+        "path": "icons/1f468-200d-1f3ed.svg"
       }
     },
     {
@@ -3062,7 +3062,7 @@ function run() {
       "match": "man technologist #2 : coder, computer, developer, inventor, man, software, technologist",
       "arg": "👨‍💻",
       "icon": {
-        "path": "icons/1f468-200d-1f4bb.png"
+        "path": "icons/1f468-200d-1f4bb.svg"
       }
     },
     {
@@ -3072,7 +3072,7 @@ function run() {
       "match": "man office worker #2 : architect, business, man, manager, office, white-collar, worker",
       "arg": "👨‍💼",
       "icon": {
-        "path": "icons/1f468-200d-1f4bc.png"
+        "path": "icons/1f468-200d-1f4bc.svg"
       }
     },
     {
@@ -3082,7 +3082,7 @@ function run() {
       "match": "man mechanic #2 : electrician, man, mechanic, plumber, tradesperson",
       "arg": "👨‍🔧",
       "icon": {
-        "path": "icons/1f468-200d-1f527.png"
+        "path": "icons/1f468-200d-1f527.svg"
       }
     },
     {
@@ -3092,7 +3092,7 @@ function run() {
       "match": "man scientist #2 : biologist, chemist, engineer, man, mathematician, physicist, scientist",
       "arg": "👨‍🔬",
       "icon": {
-        "path": "icons/1f468-200d-1f52c.png"
+        "path": "icons/1f468-200d-1f52c.svg"
       }
     },
     {
@@ -3102,7 +3102,7 @@ function run() {
       "match": "man astronaut #2 : astronaut, man, rocket, space",
       "arg": "👨‍🚀",
       "icon": {
-        "path": "icons/1f468-200d-1f680.png"
+        "path": "icons/1f468-200d-1f680.svg"
       }
     },
     {
@@ -3112,7 +3112,7 @@ function run() {
       "match": "man firefighter #2 : fire, firefighter, firetruck, man",
       "arg": "👨‍🚒",
       "icon": {
-        "path": "icons/1f468-200d-1f692.png"
+        "path": "icons/1f468-200d-1f692.svg"
       }
     },
     {
@@ -3122,7 +3122,7 @@ function run() {
       "match": "man health worker #2 : doctor, health, healthcare, man, nurse, therapist, worker",
       "arg": "👨‍⚕️",
       "icon": {
-        "path": "icons/1f468-200d-2695-fe0f.png"
+        "path": "icons/1f468-200d-2695-fe0f.svg"
       }
     },
     {
@@ -3132,7 +3132,7 @@ function run() {
       "match": "man judge #2 : judge, justice, law, man, scales",
       "arg": "👨‍⚖️",
       "icon": {
-        "path": "icons/1f468-200d-2696-fe0f.png"
+        "path": "icons/1f468-200d-2696-fe0f.svg"
       }
     },
     {
@@ -3142,7 +3142,7 @@ function run() {
       "match": "man pilot #2 : man, pilot, plane",
       "arg": "👨‍✈️",
       "icon": {
-        "path": "icons/1f468-200d-2708-fe0f.png"
+        "path": "icons/1f468-200d-2708-fe0f.svg"
       }
     },
     {
@@ -3152,7 +3152,7 @@ function run() {
       "match": "woman farmer #2 : farmer, gardener, rancher, woman",
       "arg": "👩‍🌾",
       "icon": {
-        "path": "icons/1f469-200d-1f33e.png"
+        "path": "icons/1f469-200d-1f33e.svg"
       }
     },
     {
@@ -3162,7 +3162,7 @@ function run() {
       "match": "woman cook #2 : chef, cook, woman",
       "arg": "👩‍🍳",
       "icon": {
-        "path": "icons/1f469-200d-1f373.png"
+        "path": "icons/1f469-200d-1f373.svg"
       }
     },
     {
@@ -3172,7 +3172,7 @@ function run() {
       "match": "woman feeding baby #2 : baby, feed, feeding, mom, mother, nanny, newborn, nursing, woman",
       "arg": "👩‍🍼",
       "icon": {
-        "path": "icons/1f469-200d-1f37c.png"
+        "path": "icons/1f469-200d-1f37c.svg"
       }
     },
     {
@@ -3182,7 +3182,7 @@ function run() {
       "match": "woman student #2 : graduate, student, woman",
       "arg": "👩‍🎓",
       "icon": {
-        "path": "icons/1f469-200d-1f393.png"
+        "path": "icons/1f469-200d-1f393.svg"
       }
     },
     {
@@ -3192,7 +3192,7 @@ function run() {
       "match": "woman singer #2 : actor, entertainer, rock, rockstar, singer, star, woman",
       "arg": "👩‍🎤",
       "icon": {
-        "path": "icons/1f469-200d-1f3a4.png"
+        "path": "icons/1f469-200d-1f3a4.svg"
       }
     },
     {
@@ -3202,7 +3202,7 @@ function run() {
       "match": "woman artist #2 : artist, palette, woman",
       "arg": "👩‍🎨",
       "icon": {
-        "path": "icons/1f469-200d-1f3a8.png"
+        "path": "icons/1f469-200d-1f3a8.svg"
       }
     },
     {
@@ -3212,7 +3212,7 @@ function run() {
       "match": "woman teacher #2 : instructor, lecturer, professor, teacher, woman",
       "arg": "👩‍🏫",
       "icon": {
-        "path": "icons/1f469-200d-1f3eb.png"
+        "path": "icons/1f469-200d-1f3eb.svg"
       }
     },
     {
@@ -3222,7 +3222,7 @@ function run() {
       "match": "woman factory worker #2 : assembly, factory, industrial, woman, worker",
       "arg": "👩‍🏭",
       "icon": {
-        "path": "icons/1f469-200d-1f3ed.png"
+        "path": "icons/1f469-200d-1f3ed.svg"
       }
     },
     {
@@ -3232,7 +3232,7 @@ function run() {
       "match": "woman technologist #2 : coder, computer, developer, inventor, software, technologist, woman",
       "arg": "👩‍💻",
       "icon": {
-        "path": "icons/1f469-200d-1f4bb.png"
+        "path": "icons/1f469-200d-1f4bb.svg"
       }
     },
     {
@@ -3242,7 +3242,7 @@ function run() {
       "match": "woman office worker #2 : architect, business, manager, office, white-collar, woman, worker",
       "arg": "👩‍💼",
       "icon": {
-        "path": "icons/1f469-200d-1f4bc.png"
+        "path": "icons/1f469-200d-1f4bc.svg"
       }
     },
     {
@@ -3252,7 +3252,7 @@ function run() {
       "match": "woman mechanic #2 : electrician, mechanic, plumber, tradesperson, woman",
       "arg": "👩‍🔧",
       "icon": {
-        "path": "icons/1f469-200d-1f527.png"
+        "path": "icons/1f469-200d-1f527.svg"
       }
     },
     {
@@ -3262,7 +3262,7 @@ function run() {
       "match": "woman scientist #2 : biologist, chemist, engineer, mathematician, physicist, scientist, woman",
       "arg": "👩‍🔬",
       "icon": {
-        "path": "icons/1f469-200d-1f52c.png"
+        "path": "icons/1f469-200d-1f52c.svg"
       }
     },
     {
@@ -3272,7 +3272,7 @@ function run() {
       "match": "woman astronaut #2 : astronaut, rocket, space, woman",
       "arg": "👩‍🚀",
       "icon": {
-        "path": "icons/1f469-200d-1f680.png"
+        "path": "icons/1f469-200d-1f680.svg"
       }
     },
     {
@@ -3282,7 +3282,7 @@ function run() {
       "match": "woman firefighter #2 : fire, firefighter, firetruck, woman",
       "arg": "👩‍🚒",
       "icon": {
-        "path": "icons/1f469-200d-1f692.png"
+        "path": "icons/1f469-200d-1f692.svg"
       }
     },
     {
@@ -3292,7 +3292,7 @@ function run() {
       "match": "woman health worker #2 : doctor, health, healthcare, nurse, therapist, woman, worker",
       "arg": "👩‍⚕️",
       "icon": {
-        "path": "icons/1f469-200d-2695-fe0f.png"
+        "path": "icons/1f469-200d-2695-fe0f.svg"
       }
     },
     {
@@ -3302,7 +3302,7 @@ function run() {
       "match": "woman judge #2 : judge, justice, law, scales, woman",
       "arg": "👩‍⚖️",
       "icon": {
-        "path": "icons/1f469-200d-2696-fe0f.png"
+        "path": "icons/1f469-200d-2696-fe0f.svg"
       }
     },
     {
@@ -3312,7 +3312,7 @@ function run() {
       "match": "woman pilot #2 : pilot, plane, woman",
       "arg": "👩‍✈️",
       "icon": {
-        "path": "icons/1f469-200d-2708-fe0f.png"
+        "path": "icons/1f469-200d-2708-fe0f.svg"
       }
     },
     {
@@ -3322,7 +3322,7 @@ function run() {
       "match": "woman police officer #2 : apprehend, arrest, citation, cop, law, officer, over, police, pulled, undercover, woman",
       "arg": "👮‍♀️",
       "icon": {
-        "path": "icons/1f46e-200d-2640-fe0f.png"
+        "path": "icons/1f46e-200d-2640-fe0f.svg"
       }
     },
     {
@@ -3332,7 +3332,7 @@ function run() {
       "match": "man police officer #2 : apprehend, arrest, citation, cop, law, man, officer, over, police, pulled, undercover",
       "arg": "👮‍♂️",
       "icon": {
-        "path": "icons/1f46e-200d-2642-fe0f.png"
+        "path": "icons/1f46e-200d-2642-fe0f.svg"
       }
     },
     {
@@ -3342,7 +3342,7 @@ function run() {
       "match": "police officer #2 : apprehend, arrest, citation, cop, law, officer, over, police, pulled, undercover",
       "arg": "👮",
       "icon": {
-        "path": "icons/1f46e.png"
+        "path": "icons/1f46e.svg"
       }
     },
     {
@@ -3352,7 +3352,7 @@ function run() {
       "match": "woman with veil #2 : bride, veil, wedding, woman",
       "arg": "👰‍♀️",
       "icon": {
-        "path": "icons/1f470-200d-2640-fe0f.png"
+        "path": "icons/1f470-200d-2640-fe0f.svg"
       }
     },
     {
@@ -3362,7 +3362,7 @@ function run() {
       "match": "man with veil #2 : man, veil, wedding",
       "arg": "👰‍♂️",
       "icon": {
-        "path": "icons/1f470-200d-2642-fe0f.png"
+        "path": "icons/1f470-200d-2642-fe0f.svg"
       }
     },
     {
@@ -3372,7 +3372,7 @@ function run() {
       "match": "bride with veil #2 : person, veil, wedding",
       "arg": "👰",
       "icon": {
-        "path": "icons/1f470.png"
+        "path": "icons/1f470.svg"
       }
     },
     {
@@ -3382,7 +3382,7 @@ function run() {
       "match": "man with gua pi mao #2 : cap, chinese, gua, guapi, hat, mao, person, pi, skullcap",
       "arg": "👲",
       "icon": {
-        "path": "icons/1f472.png"
+        "path": "icons/1f472.svg"
       }
     },
     {
@@ -3392,7 +3392,7 @@ function run() {
       "match": "woman wearing turban #2 : turban, wearing, woman",
       "arg": "👳‍♀️",
       "icon": {
-        "path": "icons/1f473-200d-2640-fe0f.png"
+        "path": "icons/1f473-200d-2640-fe0f.svg"
       }
     },
     {
@@ -3402,7 +3402,7 @@ function run() {
       "match": "man wearing turban #2 : man, turban, wearing",
       "arg": "👳‍♂️",
       "icon": {
-        "path": "icons/1f473-200d-2642-fe0f.png"
+        "path": "icons/1f473-200d-2642-fe0f.svg"
       }
     },
     {
@@ -3412,7 +3412,7 @@ function run() {
       "match": "man with turban #2 : person, turban, wearing",
       "arg": "👳",
       "icon": {
-        "path": "icons/1f473.png"
+        "path": "icons/1f473.svg"
       }
     },
     {
@@ -3422,7 +3422,7 @@ function run() {
       "match": "woman construction worker #2 : build, construction, fix, hardhat, hat, man, rebuild, remodel, repair, woman, work, worker",
       "arg": "👷‍♀️",
       "icon": {
-        "path": "icons/1f477-200d-2640-fe0f.png"
+        "path": "icons/1f477-200d-2640-fe0f.svg"
       }
     },
     {
@@ -3432,7 +3432,7 @@ function run() {
       "match": "man construction worker #2 : build, construction, fix, hardhat, hat, man, rebuild, remodel, repair, work, worker",
       "arg": "👷‍♂️",
       "icon": {
-        "path": "icons/1f477-200d-2642-fe0f.png"
+        "path": "icons/1f477-200d-2642-fe0f.svg"
       }
     },
     {
@@ -3442,7 +3442,7 @@ function run() {
       "match": "construction worker #2 : build, construction, fix, hardhat, hat, man, person, rebuild, remodel, repair, work, worker",
       "arg": "👷",
       "icon": {
-        "path": "icons/1f477.png"
+        "path": "icons/1f477.svg"
       }
     },
     {
@@ -3452,7 +3452,7 @@ function run() {
       "match": "princess #2 : crown, fairy, fairytale, fantasy, queen, royal, royalty, tale",
       "arg": "👸",
       "icon": {
-        "path": "icons/1f478.png"
+        "path": "icons/1f478.svg"
       }
     },
     {
@@ -3462,7 +3462,7 @@ function run() {
       "match": "woman guard #2 : buckingham, guard, helmet, london, palace, woman",
       "arg": "💂‍♀️",
       "icon": {
-        "path": "icons/1f482-200d-2640-fe0f.png"
+        "path": "icons/1f482-200d-2640-fe0f.svg"
       }
     },
     {
@@ -3472,7 +3472,7 @@ function run() {
       "match": "man guard #2 : buckingham, guard, helmet, london, man, palace",
       "arg": "💂‍♂️",
       "icon": {
-        "path": "icons/1f482-200d-2642-fe0f.png"
+        "path": "icons/1f482-200d-2642-fe0f.svg"
       }
     },
     {
@@ -3482,7 +3482,7 @@ function run() {
       "match": "guardsman #2 : buckingham, helmet, london, palace",
       "arg": "💂",
       "icon": {
-        "path": "icons/1f482.png"
+        "path": "icons/1f482.svg"
       }
     },
     {
@@ -3492,7 +3492,7 @@ function run() {
       "match": "woman detective #2 : detective, sleuth, spy, woman",
       "arg": "🕵️‍♀️",
       "icon": {
-        "path": "icons/1f575-fe0f-200d-2640-fe0f.png"
+        "path": "icons/1f575-fe0f-200d-2640-fe0f.svg"
       }
     },
     {
@@ -3502,7 +3502,7 @@ function run() {
       "match": "man detective #2 : detective, man, sleuth, spy",
       "arg": "🕵️‍♂️",
       "icon": {
-        "path": "icons/1f575-fe0f-200d-2642-fe0f.png"
+        "path": "icons/1f575-fe0f-200d-2642-fe0f.svg"
       }
     },
     {
@@ -3511,7 +3511,7 @@ function run() {
       "match": "detective #2",
       "arg": "🕵️",
       "icon": {
-        "path": "icons/1f575-fe0f.png"
+        "path": "icons/1f575-fe0f.svg"
       }
     },
     {
@@ -3521,7 +3521,7 @@ function run() {
       "match": "pregnant woman #2 : pregnant, woman",
       "arg": "🤰",
       "icon": {
-        "path": "icons/1f930.png"
+        "path": "icons/1f930.svg"
       }
     },
     {
@@ -3531,7 +3531,7 @@ function run() {
       "match": "breast-feeding #2 : baby, breast, feeding, mom, mother, nursing, woman",
       "arg": "🤱",
       "icon": {
-        "path": "icons/1f931.png"
+        "path": "icons/1f931.svg"
       }
     },
     {
@@ -3541,7 +3541,7 @@ function run() {
       "match": "prince #2 : crown, fairy, fairytale, fantasy, king, royal, royalty, tale",
       "arg": "🤴",
       "icon": {
-        "path": "icons/1f934.png"
+        "path": "icons/1f934.svg"
       }
     },
     {
@@ -3551,7 +3551,7 @@ function run() {
       "match": "woman in tuxedo #2 : formal, tuxedo, wedding, woman",
       "arg": "🤵‍♀️",
       "icon": {
-        "path": "icons/1f935-200d-2640-fe0f.png"
+        "path": "icons/1f935-200d-2640-fe0f.svg"
       }
     },
     {
@@ -3561,7 +3561,7 @@ function run() {
       "match": "man in tuxedo #2 : formal, groom, man, tuxedo, wedding",
       "arg": "🤵‍♂️",
       "icon": {
-        "path": "icons/1f935-200d-2642-fe0f.png"
+        "path": "icons/1f935-200d-2642-fe0f.svg"
       }
     },
     {
@@ -3571,7 +3571,7 @@ function run() {
       "match": "man in tuxedo #2 : formal, person, tuxedo, wedding",
       "arg": "🤵",
       "icon": {
-        "path": "icons/1f935.png"
+        "path": "icons/1f935.svg"
       }
     },
     {
@@ -3581,7 +3581,7 @@ function run() {
       "match": "ninja #2 : assassin, fight, fighter, hidden, person, secret, skills, sly, soldier, stealth, war",
       "arg": "🥷",
       "icon": {
-        "path": "icons/1f977.png"
+        "path": "icons/1f977.svg"
       }
     },
     {
@@ -3591,7 +3591,7 @@ function run() {
       "match": "farmer #2 : gardener, rancher",
       "arg": "🧑‍🌾",
       "icon": {
-        "path": "icons/1f9d1-200d-1f33e.png"
+        "path": "icons/1f9d1-200d-1f33e.svg"
       }
     },
     {
@@ -3601,7 +3601,7 @@ function run() {
       "match": "cook #2 : chef",
       "arg": "🧑‍🍳",
       "icon": {
-        "path": "icons/1f9d1-200d-1f373.png"
+        "path": "icons/1f9d1-200d-1f373.svg"
       }
     },
     {
@@ -3611,7 +3611,7 @@ function run() {
       "match": "person feeding baby #2 : baby, feed, feeding, nanny, newborn, nursing, parent",
       "arg": "🧑‍🍼",
       "icon": {
-        "path": "icons/1f9d1-200d-1f37c.png"
+        "path": "icons/1f9d1-200d-1f37c.svg"
       }
     },
     {
@@ -3621,7 +3621,7 @@ function run() {
       "match": "student #2 : graduate",
       "arg": "🧑‍🎓",
       "icon": {
-        "path": "icons/1f9d1-200d-1f393.png"
+        "path": "icons/1f9d1-200d-1f393.svg"
       }
     },
     {
@@ -3631,7 +3631,7 @@ function run() {
       "match": "singer #2 : actor, entertainer, rock, rockstar, star",
       "arg": "🧑‍🎤",
       "icon": {
-        "path": "icons/1f9d1-200d-1f3a4.png"
+        "path": "icons/1f9d1-200d-1f3a4.svg"
       }
     },
     {
@@ -3641,7 +3641,7 @@ function run() {
       "match": "artist #2 : palette",
       "arg": "🧑‍🎨",
       "icon": {
-        "path": "icons/1f9d1-200d-1f3a8.png"
+        "path": "icons/1f9d1-200d-1f3a8.svg"
       }
     },
     {
@@ -3651,7 +3651,7 @@ function run() {
       "match": "teacher #2 : instructor, lecturer, professor",
       "arg": "🧑‍🏫",
       "icon": {
-        "path": "icons/1f9d1-200d-1f3eb.png"
+        "path": "icons/1f9d1-200d-1f3eb.svg"
       }
     },
     {
@@ -3661,7 +3661,7 @@ function run() {
       "match": "factory worker #2 : assembly, factory, industrial, worker",
       "arg": "🧑‍🏭",
       "icon": {
-        "path": "icons/1f9d1-200d-1f3ed.png"
+        "path": "icons/1f9d1-200d-1f3ed.svg"
       }
     },
     {
@@ -3671,7 +3671,7 @@ function run() {
       "match": "technologist #2 : coder, computer, developer, inventor, software",
       "arg": "🧑‍💻",
       "icon": {
-        "path": "icons/1f9d1-200d-1f4bb.png"
+        "path": "icons/1f9d1-200d-1f4bb.svg"
       }
     },
     {
@@ -3681,7 +3681,7 @@ function run() {
       "match": "office worker #2 : architect, business, manager, office, white-collar, worker",
       "arg": "🧑‍💼",
       "icon": {
-        "path": "icons/1f9d1-200d-1f4bc.png"
+        "path": "icons/1f9d1-200d-1f4bc.svg"
       }
     },
     {
@@ -3691,7 +3691,7 @@ function run() {
       "match": "mechanic #2 : electrician, plumber, tradesperson",
       "arg": "🧑‍🔧",
       "icon": {
-        "path": "icons/1f9d1-200d-1f527.png"
+        "path": "icons/1f9d1-200d-1f527.svg"
       }
     },
     {
@@ -3701,7 +3701,7 @@ function run() {
       "match": "scientist #2 : biologist, chemist, engineer, mathematician, physicist",
       "arg": "🧑‍🔬",
       "icon": {
-        "path": "icons/1f9d1-200d-1f52c.png"
+        "path": "icons/1f9d1-200d-1f52c.svg"
       }
     },
     {
@@ -3711,7 +3711,7 @@ function run() {
       "match": "astronaut #2 : rocket, space",
       "arg": "🧑‍🚀",
       "icon": {
-        "path": "icons/1f9d1-200d-1f680.png"
+        "path": "icons/1f9d1-200d-1f680.svg"
       }
     },
     {
@@ -3721,7 +3721,7 @@ function run() {
       "match": "firefighter #2 : fire, firetruck",
       "arg": "🧑‍🚒",
       "icon": {
-        "path": "icons/1f9d1-200d-1f692.png"
+        "path": "icons/1f9d1-200d-1f692.svg"
       }
     },
     {
@@ -3731,7 +3731,7 @@ function run() {
       "match": "health worker #2 : doctor, health, healthcare, nurse, therapist, worker",
       "arg": "🧑‍⚕️",
       "icon": {
-        "path": "icons/1f9d1-200d-2695-fe0f.png"
+        "path": "icons/1f9d1-200d-2695-fe0f.svg"
       }
     },
     {
@@ -3741,7 +3741,7 @@ function run() {
       "match": "judge #2 : justice, law, scales",
       "arg": "🧑‍⚖️",
       "icon": {
-        "path": "icons/1f9d1-200d-2696-fe0f.png"
+        "path": "icons/1f9d1-200d-2696-fe0f.svg"
       }
     },
     {
@@ -3751,7 +3751,7 @@ function run() {
       "match": "pilot #2 : plane",
       "arg": "🧑‍✈️",
       "icon": {
-        "path": "icons/1f9d1-200d-2708-fe0f.png"
+        "path": "icons/1f9d1-200d-2708-fe0f.svg"
       }
     },
     {
@@ -3761,7 +3761,7 @@ function run() {
       "match": "person with headscarf #2 : bandana, head, headscarf, hijab, kerchief, mantilla, tichel, woman",
       "arg": "🧕",
       "icon": {
-        "path": "icons/1f9d5.png"
+        "path": "icons/1f9d5.svg"
       }
     },
     {
@@ -3771,7 +3771,7 @@ function run() {
       "match": "pregnant man #2 : belly, bloated, full, man, overeat, pregnant",
       "arg": "🫃",
       "icon": {
-        "path": "icons/1fac3.png"
+        "path": "icons/1fac3.svg"
       }
     },
     {
@@ -3781,7 +3781,7 @@ function run() {
       "match": "pregnant person #2 : belly, bloated, full, overeat, person, pregnant, stuffed",
       "arg": "🫄",
       "icon": {
-        "path": "icons/1fac4.png"
+        "path": "icons/1fac4.svg"
       }
     },
     {
@@ -3791,7 +3791,7 @@ function run() {
       "match": "person with crown #2 : crown, monarch, noble, person, regal, royal, royalty",
       "arg": "🫅",
       "icon": {
-        "path": "icons/1fac5.png"
+        "path": "icons/1fac5.svg"
       }
     },
     {
@@ -3801,7 +3801,7 @@ function run() {
       "match": "father christmas #2 : celebration, christmas, claus, fairy, fantasy, father, holiday, merry, santa, tale, xmas",
       "arg": "🎅",
       "icon": {
-        "path": "icons/1f385.png"
+        "path": "icons/1f385.svg"
       }
     },
     {
@@ -3811,7 +3811,7 @@ function run() {
       "match": "baby angel #2 : angel, baby, church, face, fairy, fairytale, fantasy, tale",
       "arg": "👼",
       "icon": {
-        "path": "icons/1f47c.png"
+        "path": "icons/1f47c.svg"
       }
     },
     {
@@ -3821,7 +3821,7 @@ function run() {
       "match": "mother christmas #2 : celebration, christmas, claus, fairy, fantasy, holiday, merry, mother, mrs, santa, tale, xmas",
       "arg": "🤶",
       "icon": {
-        "path": "icons/1f936.png"
+        "path": "icons/1f936.svg"
       }
     },
     {
@@ -3831,7 +3831,7 @@ function run() {
       "match": "woman superhero #2 : good, hero, heroine, superhero, superpower, woman",
       "arg": "🦸‍♀️",
       "icon": {
-        "path": "icons/1f9b8-200d-2640-fe0f.png"
+        "path": "icons/1f9b8-200d-2640-fe0f.svg"
       }
     },
     {
@@ -3841,7 +3841,7 @@ function run() {
       "match": "man superhero #2 : good, hero, man, superhero, superpower",
       "arg": "🦸‍♂️",
       "icon": {
-        "path": "icons/1f9b8-200d-2642-fe0f.png"
+        "path": "icons/1f9b8-200d-2642-fe0f.svg"
       }
     },
     {
@@ -3851,7 +3851,7 @@ function run() {
       "match": "superhero #2 : good, hero, superpower",
       "arg": "🦸",
       "icon": {
-        "path": "icons/1f9b8.png"
+        "path": "icons/1f9b8.svg"
       }
     },
     {
@@ -3861,7 +3861,7 @@ function run() {
       "match": "woman supervillain #2 : bad, criminal, evil, superpower, supervillain, villain, woman",
       "arg": "🦹‍♀️",
       "icon": {
-        "path": "icons/1f9b9-200d-2640-fe0f.png"
+        "path": "icons/1f9b9-200d-2640-fe0f.svg"
       }
     },
     {
@@ -3871,7 +3871,7 @@ function run() {
       "match": "man supervillain #2 : bad, criminal, evil, man, superpower, supervillain, villain",
       "arg": "🦹‍♂️",
       "icon": {
-        "path": "icons/1f9b9-200d-2642-fe0f.png"
+        "path": "icons/1f9b9-200d-2642-fe0f.svg"
       }
     },
     {
@@ -3881,7 +3881,7 @@ function run() {
       "match": "supervillain #2 : bad, criminal, evil, superpower, villain",
       "arg": "🦹",
       "icon": {
-        "path": "icons/1f9b9.png"
+        "path": "icons/1f9b9.svg"
       }
     },
     {
@@ -3891,7 +3891,7 @@ function run() {
       "match": "troll #2 : fairy, fantasy, monster, tale, trolling",
       "arg": "🧌",
       "icon": {
-        "path": "icons/1f9cc.png"
+        "path": "icons/1f9cc.svg"
       }
     },
     {
@@ -3901,7 +3901,7 @@ function run() {
       "match": "mx claus #2 : celebration, christmas, claus, fairy, fantasy, holiday, merry, mx, santa, tale, xmas",
       "arg": "🧑‍🎄",
       "icon": {
-        "path": "icons/1f9d1-200d-1f384.png"
+        "path": "icons/1f9d1-200d-1f384.svg"
       }
     },
     {
@@ -3911,7 +3911,7 @@ function run() {
       "match": "woman mage #2 : fantasy, mage, magic, play, sorcerer, sorceress, sorcery, spell, summon, witch, wizard, woman",
       "arg": "🧙‍♀️",
       "icon": {
-        "path": "icons/1f9d9-200d-2640-fe0f.png"
+        "path": "icons/1f9d9-200d-2640-fe0f.svg"
       }
     },
     {
@@ -3921,7 +3921,7 @@ function run() {
       "match": "man mage #2 : fantasy, mage, magic, man, play, sorcerer, sorceress, sorcery, spell, summon, witch, wizard",
       "arg": "🧙‍♂️",
       "icon": {
-        "path": "icons/1f9d9-200d-2642-fe0f.png"
+        "path": "icons/1f9d9-200d-2642-fe0f.svg"
       }
     },
     {
@@ -3931,7 +3931,7 @@ function run() {
       "match": "mage #2 : fantasy, magic, play, sorcerer, sorceress, sorcery, spell, summon, witch, wizard",
       "arg": "🧙",
       "icon": {
-        "path": "icons/1f9d9.png"
+        "path": "icons/1f9d9.svg"
       }
     },
     {
@@ -3941,7 +3941,7 @@ function run() {
       "match": "woman fairy #2 : fairy, fairytale, fantasy, myth, person, pixie, tale, titania, wings, woman",
       "arg": "🧚‍♀️",
       "icon": {
-        "path": "icons/1f9da-200d-2640-fe0f.png"
+        "path": "icons/1f9da-200d-2640-fe0f.svg"
       }
     },
     {
@@ -3951,7 +3951,7 @@ function run() {
       "match": "man fairy #2 : fairy, fairytale, fantasy, man, myth, oberon, person, pixie, puck, tale, wings",
       "arg": "🧚‍♂️",
       "icon": {
-        "path": "icons/1f9da-200d-2642-fe0f.png"
+        "path": "icons/1f9da-200d-2642-fe0f.svg"
       }
     },
     {
@@ -3961,7 +3961,7 @@ function run() {
       "match": "fairy #2 : fairytale, fantasy, myth, person, pixie, tale, wings",
       "arg": "🧚",
       "icon": {
-        "path": "icons/1f9da.png"
+        "path": "icons/1f9da.svg"
       }
     },
     {
@@ -3971,7 +3971,7 @@ function run() {
       "match": "woman vampire #2 : blood, fangs, halloween, scary, supernatural, teeth, undead, vampire, woman",
       "arg": "🧛‍♀️",
       "icon": {
-        "path": "icons/1f9db-200d-2640-fe0f.png"
+        "path": "icons/1f9db-200d-2640-fe0f.svg"
       }
     },
     {
@@ -3981,7 +3981,7 @@ function run() {
       "match": "man vampire #2 : blood, fangs, halloween, man, scary, supernatural, teeth, undead, vampire",
       "arg": "🧛‍♂️",
       "icon": {
-        "path": "icons/1f9db-200d-2642-fe0f.png"
+        "path": "icons/1f9db-200d-2642-fe0f.svg"
       }
     },
     {
@@ -3991,7 +3991,7 @@ function run() {
       "match": "vampire #2 : blood, dracula, fangs, halloween, scary, supernatural, teeth, undead",
       "arg": "🧛",
       "icon": {
-        "path": "icons/1f9db.png"
+        "path": "icons/1f9db.svg"
       }
     },
     {
@@ -4001,7 +4001,7 @@ function run() {
       "match": "mermaid #2 : creature, fairytale, folklore, merwoman, ocean, sea, siren, trident",
       "arg": "🧜‍♀️",
       "icon": {
-        "path": "icons/1f9dc-200d-2640-fe0f.png"
+        "path": "icons/1f9dc-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4011,7 +4011,7 @@ function run() {
       "match": "merman #2 : creature, fairytale, folklore, neptune, ocean, poseidon, sea, siren, trident, triton",
       "arg": "🧜‍♂️",
       "icon": {
-        "path": "icons/1f9dc-200d-2642-fe0f.png"
+        "path": "icons/1f9dc-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4021,7 +4021,7 @@ function run() {
       "match": "merperson #2 : creature, fairytale, folklore, ocean, sea, siren, trident",
       "arg": "🧜",
       "icon": {
-        "path": "icons/1f9dc.png"
+        "path": "icons/1f9dc.svg"
       }
     },
     {
@@ -4031,7 +4031,7 @@ function run() {
       "match": "woman elf #2 : elf, elves, enchantment, fantasy, folklore, magic, magical, myth, woman",
       "arg": "🧝‍♀️",
       "icon": {
-        "path": "icons/1f9dd-200d-2640-fe0f.png"
+        "path": "icons/1f9dd-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4041,7 +4041,7 @@ function run() {
       "match": "man elf #2 : elf, elves, enchantment, fantasy, folklore, magic, magical, man, myth",
       "arg": "🧝‍♂️",
       "icon": {
-        "path": "icons/1f9dd-200d-2642-fe0f.png"
+        "path": "icons/1f9dd-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4051,7 +4051,7 @@ function run() {
       "match": "elf #2 : elves, enchantment, fantasy, folklore, magic, magical, myth",
       "arg": "🧝",
       "icon": {
-        "path": "icons/1f9dd.png"
+        "path": "icons/1f9dd.svg"
       }
     },
     {
@@ -4061,7 +4061,7 @@ function run() {
       "match": "woman genie #2 : djinn, fantasy, genie, jinn, lamp, myth, rub, wishes, woman",
       "arg": "🧞‍♀️",
       "icon": {
-        "path": "icons/1f9de-200d-2640-fe0f.png"
+        "path": "icons/1f9de-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4071,7 +4071,7 @@ function run() {
       "match": "man genie #2 : djinn, fantasy, genie, jinn, lamp, man, myth, rub, wishes",
       "arg": "🧞‍♂️",
       "icon": {
-        "path": "icons/1f9de-200d-2642-fe0f.png"
+        "path": "icons/1f9de-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4081,7 +4081,7 @@ function run() {
       "match": "genie #2 : djinn, fantasy, jinn, lamp, myth, rub, wishes",
       "arg": "🧞",
       "icon": {
-        "path": "icons/1f9de.png"
+        "path": "icons/1f9de.svg"
       }
     },
     {
@@ -4091,7 +4091,7 @@ function run() {
       "match": "woman zombie #2 : apocalypse, dead, halloween, horror, scary, undead, walking, woman, zombie",
       "arg": "🧟‍♀️",
       "icon": {
-        "path": "icons/1f9df-200d-2640-fe0f.png"
+        "path": "icons/1f9df-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4101,7 +4101,7 @@ function run() {
       "match": "man zombie #2 : apocalypse, dead, halloween, horror, man, scary, undead, walking, zombie",
       "arg": "🧟‍♂️",
       "icon": {
-        "path": "icons/1f9df-200d-2642-fe0f.png"
+        "path": "icons/1f9df-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4111,7 +4111,7 @@ function run() {
       "match": "zombie #2 : apocalypse, dead, halloween, horror, scary, undead, walking",
       "arg": "🧟",
       "icon": {
-        "path": "icons/1f9df.png"
+        "path": "icons/1f9df.svg"
       }
     },
     {
@@ -4121,7 +4121,7 @@ function run() {
       "match": "hairy creature #2 : bigfoot, cryptid, forest, giant, hairy, sasquatch, woodwose, yeti",
       "arg": "🫈",
       "icon": {
-        "path": "icons/1fac8.png"
+        "path": "icons/1fac8.svg"
       }
     },
     {
@@ -4131,7 +4131,7 @@ function run() {
       "match": "woman running #2 : fast, hurry, marathon, move, quick, race, racing, run, rush, speed, woman",
       "arg": "🏃‍♀️",
       "icon": {
-        "path": "icons/1f3c3-200d-2640-fe0f.png"
+        "path": "icons/1f3c3-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4141,7 +4141,7 @@ function run() {
       "match": "woman running facing right #2 : facing, fast, hurry, marathon, move, quick, race, racing, right, run, rush, speed, woman",
       "arg": "🏃‍♀️‍➡️",
       "icon": {
-        "path": "icons/1f3c3-200d-2640-fe0f-200d-27a1-fe0f.png"
+        "path": "icons/1f3c3-200d-2640-fe0f-200d-27a1-fe0f.svg"
       }
     },
     {
@@ -4151,7 +4151,7 @@ function run() {
       "match": "man running #2 : fast, hurry, man, marathon, move, quick, race, racing, run, rush, speed",
       "arg": "🏃‍♂️",
       "icon": {
-        "path": "icons/1f3c3-200d-2642-fe0f.png"
+        "path": "icons/1f3c3-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4161,7 +4161,7 @@ function run() {
       "match": "man running facing right #2 : facing, fast, hurry, man, marathon, move, quick, race, racing, right, run, rush, speed",
       "arg": "🏃‍♂️‍➡️",
       "icon": {
-        "path": "icons/1f3c3-200d-2642-fe0f-200d-27a1-fe0f.png"
+        "path": "icons/1f3c3-200d-2642-fe0f-200d-27a1-fe0f.svg"
       }
     },
     {
@@ -4171,7 +4171,7 @@ function run() {
       "match": "person running facing right #2 : facing, fast, hurry, marathon, move, person, quick, race, racing, right, run, rush, speed",
       "arg": "🏃‍➡️",
       "icon": {
-        "path": "icons/1f3c3-200d-27a1-fe0f.png"
+        "path": "icons/1f3c3-200d-27a1-fe0f.svg"
       }
     },
     {
@@ -4181,7 +4181,7 @@ function run() {
       "match": "runner #2 : fast, hurry, marathon, move, person, quick, race, racing, run, rush, speed",
       "arg": "🏃",
       "icon": {
-        "path": "icons/1f3c3.png"
+        "path": "icons/1f3c3.svg"
       }
     },
     {
@@ -4191,7 +4191,7 @@ function run() {
       "match": "man with white cane facing right #2 : accessibility, blind, cane, facing, man, probing, right, white",
       "arg": "👨‍🦯‍➡️",
       "icon": {
-        "path": "icons/1f468-200d-1f9af-200d-27a1-fe0f.png"
+        "path": "icons/1f468-200d-1f9af-200d-27a1-fe0f.svg"
       }
     },
     {
@@ -4201,7 +4201,7 @@ function run() {
       "match": "man with white cane #2 : accessibility, blind, cane, man, probing, white",
       "arg": "👨‍🦯",
       "icon": {
-        "path": "icons/1f468-200d-1f9af.png"
+        "path": "icons/1f468-200d-1f9af.svg"
       }
     },
     {
@@ -4211,7 +4211,7 @@ function run() {
       "match": "man in motorized wheelchair facing right #2 : accessibility, facing, man, motorized, right, wheelchair",
       "arg": "👨‍🦼‍➡️",
       "icon": {
-        "path": "icons/1f468-200d-1f9bc-200d-27a1-fe0f.png"
+        "path": "icons/1f468-200d-1f9bc-200d-27a1-fe0f.svg"
       }
     },
     {
@@ -4221,7 +4221,7 @@ function run() {
       "match": "man in motorized wheelchair #2 : accessibility, man, motorized, wheelchair",
       "arg": "👨‍🦼",
       "icon": {
-        "path": "icons/1f468-200d-1f9bc.png"
+        "path": "icons/1f468-200d-1f9bc.svg"
       }
     },
     {
@@ -4231,7 +4231,7 @@ function run() {
       "match": "man in manual wheelchair facing right #2 : accessibility, facing, man, manual, right, wheelchair",
       "arg": "👨‍🦽‍➡️",
       "icon": {
-        "path": "icons/1f468-200d-1f9bd-200d-27a1-fe0f.png"
+        "path": "icons/1f468-200d-1f9bd-200d-27a1-fe0f.svg"
       }
     },
     {
@@ -4241,7 +4241,7 @@ function run() {
       "match": "man in manual wheelchair #2 : accessibility, man, manual, wheelchair",
       "arg": "👨‍🦽",
       "icon": {
-        "path": "icons/1f468-200d-1f9bd.png"
+        "path": "icons/1f468-200d-1f9bd.svg"
       }
     },
     {
@@ -4251,7 +4251,7 @@ function run() {
       "match": "woman with white cane facing right #2 : accessibility, blind, cane, facing, probing, right, white, woman",
       "arg": "👩‍🦯‍➡️",
       "icon": {
-        "path": "icons/1f469-200d-1f9af-200d-27a1-fe0f.png"
+        "path": "icons/1f469-200d-1f9af-200d-27a1-fe0f.svg"
       }
     },
     {
@@ -4261,7 +4261,7 @@ function run() {
       "match": "woman with white cane #2 : accessibility, blind, cane, probing, white, woman",
       "arg": "👩‍🦯",
       "icon": {
-        "path": "icons/1f469-200d-1f9af.png"
+        "path": "icons/1f469-200d-1f9af.svg"
       }
     },
     {
@@ -4271,7 +4271,7 @@ function run() {
       "match": "woman in motorized wheelchair facing right #2 : accessibility, facing, motorized, right, wheelchair, woman",
       "arg": "👩‍🦼‍➡️",
       "icon": {
-        "path": "icons/1f469-200d-1f9bc-200d-27a1-fe0f.png"
+        "path": "icons/1f469-200d-1f9bc-200d-27a1-fe0f.svg"
       }
     },
     {
@@ -4281,7 +4281,7 @@ function run() {
       "match": "woman in motorized wheelchair #2 : accessibility, motorized, wheelchair, woman",
       "arg": "👩‍🦼",
       "icon": {
-        "path": "icons/1f469-200d-1f9bc.png"
+        "path": "icons/1f469-200d-1f9bc.svg"
       }
     },
     {
@@ -4291,7 +4291,7 @@ function run() {
       "match": "woman in manual wheelchair facing right #2 : accessibility, facing, manual, right, wheelchair, woman",
       "arg": "👩‍🦽‍➡️",
       "icon": {
-        "path": "icons/1f469-200d-1f9bd-200d-27a1-fe0f.png"
+        "path": "icons/1f469-200d-1f9bd-200d-27a1-fe0f.svg"
       }
     },
     {
@@ -4301,7 +4301,7 @@ function run() {
       "match": "woman in manual wheelchair #2 : accessibility, manual, wheelchair, woman",
       "arg": "👩‍🦽",
       "icon": {
-        "path": "icons/1f469-200d-1f9bd.png"
+        "path": "icons/1f469-200d-1f9bd.svg"
       }
     },
     {
@@ -4311,7 +4311,7 @@ function run() {
       "match": "women with bunny ears #2 : bestie, bff, bunny, counterpart, dancer, double, ear, identical, pair, party, partying, people, soulmate, twin, twinsies, women",
       "arg": "👯‍♀️",
       "icon": {
-        "path": "icons/1f46f-200d-2640-fe0f.png"
+        "path": "icons/1f46f-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4321,7 +4321,7 @@ function run() {
       "match": "men with bunny ears #2 : bestie, bff, bunny, counterpart, dancer, double, ear, identical, men, pair, party, partying, people, soulmate, twin, twinsies",
       "arg": "👯‍♂️",
       "icon": {
-        "path": "icons/1f46f-200d-2642-fe0f.png"
+        "path": "icons/1f46f-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4331,7 +4331,7 @@ function run() {
       "match": "woman with bunny ears #2 : bestie, bff, bunny, counterpart, dancer, double, ear, identical, pair, party, partying, people, soulmate, twin, twinsies",
       "arg": "👯",
       "icon": {
-        "path": "icons/1f46f.png"
+        "path": "icons/1f46f.svg"
       }
     },
     {
@@ -4341,7 +4341,7 @@ function run() {
       "match": "dancer #2 : dance, dancer, dancing, elegant, festive, flair, flamenco, groove, let’s, salsa, tango, woman",
       "arg": "💃",
       "icon": {
-        "path": "icons/1f483.png"
+        "path": "icons/1f483.svg"
       }
     },
     {
@@ -4351,7 +4351,7 @@ function run() {
       "match": "woman getting massage #2 : face, getting, headache, massage, relax, relaxing, salon, soothe, spa, tension, therapy, treatment, woman",
       "arg": "💆‍♀️",
       "icon": {
-        "path": "icons/1f486-200d-2640-fe0f.png"
+        "path": "icons/1f486-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4361,7 +4361,7 @@ function run() {
       "match": "man getting massage #2 : face, getting, headache, man, massage, relax, relaxing, salon, soothe, spa, tension, therapy, treatment",
       "arg": "💆‍♂️",
       "icon": {
-        "path": "icons/1f486-200d-2642-fe0f.png"
+        "path": "icons/1f486-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4371,7 +4371,7 @@ function run() {
       "match": "face massage #2 : face, getting, headache, massage, person, relax, relaxing, salon, soothe, spa, tension, therapy, treatment",
       "arg": "💆",
       "icon": {
-        "path": "icons/1f486.png"
+        "path": "icons/1f486.svg"
       }
     },
     {
@@ -4381,7 +4381,7 @@ function run() {
       "match": "woman getting haircut #2 : barber, beauty, chop, cosmetology, cut, groom, hair, haircut, parlor, person, shears, style, woman",
       "arg": "💇‍♀️",
       "icon": {
-        "path": "icons/1f487-200d-2640-fe0f.png"
+        "path": "icons/1f487-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4391,7 +4391,7 @@ function run() {
       "match": "man getting haircut #2 : barber, beauty, chop, cosmetology, cut, groom, hair, haircut, man, parlor, person, shears, style",
       "arg": "💇‍♂️",
       "icon": {
-        "path": "icons/1f487-200d-2642-fe0f.png"
+        "path": "icons/1f487-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4401,7 +4401,7 @@ function run() {
       "match": "haircut #2 : barber, beauty, chop, cosmetology, cut, groom, hair, haircut, parlor, person, shears, style",
       "arg": "💇",
       "icon": {
-        "path": "icons/1f487.png"
+        "path": "icons/1f487.svg"
       }
     },
     {
@@ -4410,7 +4410,7 @@ function run() {
       "match": "person in suit levitating #2",
       "arg": "🕴️",
       "icon": {
-        "path": "icons/1f574-fe0f.png"
+        "path": "icons/1f574-fe0f.svg"
       }
     },
     {
@@ -4420,7 +4420,7 @@ function run() {
       "match": "man dancing #2 : dance, dancer, dancing, elegant, festive, flair, flamenco, groove, let’s, man, salsa, tango",
       "arg": "🕺",
       "icon": {
-        "path": "icons/1f57a.png"
+        "path": "icons/1f57a.svg"
       }
     },
     {
@@ -4430,7 +4430,7 @@ function run() {
       "match": "woman walking #2 : amble, gait, hike, man, pace, pedestrian, stride, stroll, walk, walking, woman",
       "arg": "🚶‍♀️",
       "icon": {
-        "path": "icons/1f6b6-200d-2640-fe0f.png"
+        "path": "icons/1f6b6-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4440,7 +4440,7 @@ function run() {
       "match": "woman walking facing right #2 : amble, facing, gait, hike, man, pace, pedestrian, right, stride, stroll, walk, walking, woman",
       "arg": "🚶‍♀️‍➡️",
       "icon": {
-        "path": "icons/1f6b6-200d-2640-fe0f-200d-27a1-fe0f.png"
+        "path": "icons/1f6b6-200d-2640-fe0f-200d-27a1-fe0f.svg"
       }
     },
     {
@@ -4450,7 +4450,7 @@ function run() {
       "match": "man walking #2 : amble, gait, hike, man, pace, pedestrian, stride, stroll, walk, walking",
       "arg": "🚶‍♂️",
       "icon": {
-        "path": "icons/1f6b6-200d-2642-fe0f.png"
+        "path": "icons/1f6b6-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4460,7 +4460,7 @@ function run() {
       "match": "man walking facing right #2 : amble, facing, gait, hike, man, pace, pedestrian, right, stride, stroll, walk, walking",
       "arg": "🚶‍♂️‍➡️",
       "icon": {
-        "path": "icons/1f6b6-200d-2642-fe0f-200d-27a1-fe0f.png"
+        "path": "icons/1f6b6-200d-2642-fe0f-200d-27a1-fe0f.svg"
       }
     },
     {
@@ -4470,7 +4470,7 @@ function run() {
       "match": "person walking facing right #2 : amble, facing, gait, hike, man, pace, pedestrian, person, right, stride, stroll, walk, walking",
       "arg": "🚶‍➡️",
       "icon": {
-        "path": "icons/1f6b6-200d-27a1-fe0f.png"
+        "path": "icons/1f6b6-200d-27a1-fe0f.svg"
       }
     },
     {
@@ -4480,7 +4480,7 @@ function run() {
       "match": "pedestrian #2 : amble, gait, hike, man, pace, pedestrian, person, stride, stroll, walk, walking",
       "arg": "🚶",
       "icon": {
-        "path": "icons/1f6b6.png"
+        "path": "icons/1f6b6.svg"
       }
     },
     {
@@ -4490,7 +4490,7 @@ function run() {
       "match": "woman standing #2 : stand, standing, woman",
       "arg": "🧍‍♀️",
       "icon": {
-        "path": "icons/1f9cd-200d-2640-fe0f.png"
+        "path": "icons/1f9cd-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4500,7 +4500,7 @@ function run() {
       "match": "man standing #2 : man, stand, standing",
       "arg": "🧍‍♂️",
       "icon": {
-        "path": "icons/1f9cd-200d-2642-fe0f.png"
+        "path": "icons/1f9cd-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4510,7 +4510,7 @@ function run() {
       "match": "standing person #2 : person, stand, standing",
       "arg": "🧍",
       "icon": {
-        "path": "icons/1f9cd.png"
+        "path": "icons/1f9cd.svg"
       }
     },
     {
@@ -4520,7 +4520,7 @@ function run() {
       "match": "woman kneeling #2 : kneel, kneeling, knees, woman",
       "arg": "🧎‍♀️",
       "icon": {
-        "path": "icons/1f9ce-200d-2640-fe0f.png"
+        "path": "icons/1f9ce-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4530,7 +4530,7 @@ function run() {
       "match": "woman kneeling facing right #2 : facing, kneel, kneeling, knees, right, woman",
       "arg": "🧎‍♀️‍➡️",
       "icon": {
-        "path": "icons/1f9ce-200d-2640-fe0f-200d-27a1-fe0f.png"
+        "path": "icons/1f9ce-200d-2640-fe0f-200d-27a1-fe0f.svg"
       }
     },
     {
@@ -4540,7 +4540,7 @@ function run() {
       "match": "man kneeling #2 : kneel, kneeling, knees, man",
       "arg": "🧎‍♂️",
       "icon": {
-        "path": "icons/1f9ce-200d-2642-fe0f.png"
+        "path": "icons/1f9ce-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4550,7 +4550,7 @@ function run() {
       "match": "man kneeling facing right #2 : facing, kneel, kneeling, knees, man, right",
       "arg": "🧎‍♂️‍➡️",
       "icon": {
-        "path": "icons/1f9ce-200d-2642-fe0f-200d-27a1-fe0f.png"
+        "path": "icons/1f9ce-200d-2642-fe0f-200d-27a1-fe0f.svg"
       }
     },
     {
@@ -4560,7 +4560,7 @@ function run() {
       "match": "person kneeling facing right #2 : facing, kneel, kneeling, knees, person, right",
       "arg": "🧎‍➡️",
       "icon": {
-        "path": "icons/1f9ce-200d-27a1-fe0f.png"
+        "path": "icons/1f9ce-200d-27a1-fe0f.svg"
       }
     },
     {
@@ -4570,7 +4570,7 @@ function run() {
       "match": "kneeling person #2 : kneel, kneeling, knees, person",
       "arg": "🧎",
       "icon": {
-        "path": "icons/1f9ce.png"
+        "path": "icons/1f9ce.svg"
       }
     },
     {
@@ -4580,7 +4580,7 @@ function run() {
       "match": "person with white cane facing right #2 : accessibility, blind, cane, facing, person, probing, right, white",
       "arg": "🧑‍🦯‍➡️",
       "icon": {
-        "path": "icons/1f9d1-200d-1f9af-200d-27a1-fe0f.png"
+        "path": "icons/1f9d1-200d-1f9af-200d-27a1-fe0f.svg"
       }
     },
     {
@@ -4590,7 +4590,7 @@ function run() {
       "match": "person with white cane #2 : accessibility, blind, cane, person, probing, white",
       "arg": "🧑‍🦯",
       "icon": {
-        "path": "icons/1f9d1-200d-1f9af.png"
+        "path": "icons/1f9d1-200d-1f9af.svg"
       }
     },
     {
@@ -4600,7 +4600,7 @@ function run() {
       "match": "person in motorized wheelchair facing right #2 : accessibility, facing, motorized, person, right, wheelchair",
       "arg": "🧑‍🦼‍➡️",
       "icon": {
-        "path": "icons/1f9d1-200d-1f9bc-200d-27a1-fe0f.png"
+        "path": "icons/1f9d1-200d-1f9bc-200d-27a1-fe0f.svg"
       }
     },
     {
@@ -4610,7 +4610,7 @@ function run() {
       "match": "person in motorized wheelchair #2 : accessibility, motorized, person, wheelchair",
       "arg": "🧑‍🦼",
       "icon": {
-        "path": "icons/1f9d1-200d-1f9bc.png"
+        "path": "icons/1f9d1-200d-1f9bc.svg"
       }
     },
     {
@@ -4620,7 +4620,7 @@ function run() {
       "match": "person in manual wheelchair facing right #2 : accessibility, facing, manual, person, right, wheelchair",
       "arg": "🧑‍🦽‍➡️",
       "icon": {
-        "path": "icons/1f9d1-200d-1f9bd-200d-27a1-fe0f.png"
+        "path": "icons/1f9d1-200d-1f9bd-200d-27a1-fe0f.svg"
       }
     },
     {
@@ -4630,7 +4630,7 @@ function run() {
       "match": "person in manual wheelchair #2 : accessibility, manual, person, wheelchair",
       "arg": "🧑‍🦽",
       "icon": {
-        "path": "icons/1f9d1-200d-1f9bd.png"
+        "path": "icons/1f9d1-200d-1f9bd.svg"
       }
     },
     {
@@ -4640,7 +4640,7 @@ function run() {
       "match": "ballet dancer #2 : ballet, dancer",
       "arg": "🧑‍🩰",
       "icon": {
-        "path": "icons/1f9d1-200d-1fa70.png"
+        "path": "icons/1f9d1-200d-1fa70.svg"
       }
     },
     {
@@ -4650,7 +4650,7 @@ function run() {
       "match": "woman in steamy room #2 : day, luxurious, pamper, relax, room, sauna, spa, steam, steambath, unwind, woman",
       "arg": "🧖‍♀️",
       "icon": {
-        "path": "icons/1f9d6-200d-2640-fe0f.png"
+        "path": "icons/1f9d6-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4660,7 +4660,7 @@ function run() {
       "match": "man in steamy room #2 : day, luxurious, man, pamper, relax, room, sauna, spa, steam, steambath, unwind",
       "arg": "🧖‍♂️",
       "icon": {
-        "path": "icons/1f9d6-200d-2642-fe0f.png"
+        "path": "icons/1f9d6-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4670,7 +4670,7 @@ function run() {
       "match": "person in steamy room #2 : day, luxurious, pamper, person, relax, room, sauna, spa, steam, steambath, unwind",
       "arg": "🧖",
       "icon": {
-        "path": "icons/1f9d6.png"
+        "path": "icons/1f9d6.svg"
       }
     },
     {
@@ -4680,7 +4680,7 @@ function run() {
       "match": "woman climbing #2 : climb, climber, climbing, mountain, rock, scale, up, woman",
       "arg": "🧗‍♀️",
       "icon": {
-        "path": "icons/1f9d7-200d-2640-fe0f.png"
+        "path": "icons/1f9d7-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4690,7 +4690,7 @@ function run() {
       "match": "man climbing #2 : climb, climber, climbing, man, mountain, rock, scale, up",
       "arg": "🧗‍♂️",
       "icon": {
-        "path": "icons/1f9d7-200d-2642-fe0f.png"
+        "path": "icons/1f9d7-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4700,7 +4700,7 @@ function run() {
       "match": "person climbing #2 : climb, climber, climbing, mountain, person, rock, scale, up",
       "arg": "🧗",
       "icon": {
-        "path": "icons/1f9d7.png"
+        "path": "icons/1f9d7.svg"
       }
     },
     {
@@ -4710,7 +4710,7 @@ function run() {
       "match": "snowboarder #2 : ski, snow, snowboard, sport",
       "arg": "🏂",
       "icon": {
-        "path": "icons/1f3c2.png"
+        "path": "icons/1f3c2.svg"
       }
     },
     {
@@ -4720,7 +4720,7 @@ function run() {
       "match": "woman surfing #2 : beach, ocean, person, sport, surf, surfer, surfing, swell, waves",
       "arg": "🏄‍♀️",
       "icon": {
-        "path": "icons/1f3c4-200d-2640-fe0f.png"
+        "path": "icons/1f3c4-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4730,7 +4730,7 @@ function run() {
       "match": "man surfing #2 : beach, man, ocean, sport, surf, surfer, surfing, swell, waves",
       "arg": "🏄‍♂️",
       "icon": {
-        "path": "icons/1f3c4-200d-2642-fe0f.png"
+        "path": "icons/1f3c4-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4740,7 +4740,7 @@ function run() {
       "match": "surfer #2 : beach, ocean, person, sport, surf, surfer, surfing, swell, waves",
       "arg": "🏄",
       "icon": {
-        "path": "icons/1f3c4.png"
+        "path": "icons/1f3c4.svg"
       }
     },
     {
@@ -4750,7 +4750,7 @@ function run() {
       "match": "horse racing #2 : horse, jockey, racehorse, racing, riding, sport",
       "arg": "🏇",
       "icon": {
-        "path": "icons/1f3c7.png"
+        "path": "icons/1f3c7.svg"
       }
     },
     {
@@ -4760,7 +4760,7 @@ function run() {
       "match": "woman swimming #2 : freestyle, man, sport, swim, swimmer, swimming, triathlon",
       "arg": "🏊‍♀️",
       "icon": {
-        "path": "icons/1f3ca-200d-2640-fe0f.png"
+        "path": "icons/1f3ca-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4770,7 +4770,7 @@ function run() {
       "match": "man swimming #2 : freestyle, man, sport, swim, swimmer, swimming, triathlon",
       "arg": "🏊‍♂️",
       "icon": {
-        "path": "icons/1f3ca-200d-2642-fe0f.png"
+        "path": "icons/1f3ca-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4780,7 +4780,7 @@ function run() {
       "match": "swimmer #2 : freestyle, person, sport, swim, swimmer, swimming, triathlon",
       "arg": "🏊",
       "icon": {
-        "path": "icons/1f3ca.png"
+        "path": "icons/1f3ca.svg"
       }
     },
     {
@@ -4790,7 +4790,7 @@ function run() {
       "match": "woman lifting weights #2 : barbell, bodybuilder, deadlift, lifter, lifting, powerlifting, weight, weightlifter, weights, woman, workout",
       "arg": "🏋️‍♀️",
       "icon": {
-        "path": "icons/1f3cb-fe0f-200d-2640-fe0f.png"
+        "path": "icons/1f3cb-fe0f-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4800,7 +4800,7 @@ function run() {
       "match": "man lifting weights #2 : barbell, bodybuilder, deadlift, lifter, lifting, man, powerlifting, weight, weightlifter, weights, workout",
       "arg": "🏋️‍♂️",
       "icon": {
-        "path": "icons/1f3cb-fe0f-200d-2642-fe0f.png"
+        "path": "icons/1f3cb-fe0f-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4809,7 +4809,7 @@ function run() {
       "match": "person lifting weights #2",
       "arg": "🏋️",
       "icon": {
-        "path": "icons/1f3cb-fe0f.png"
+        "path": "icons/1f3cb-fe0f.svg"
       }
     },
     {
@@ -4819,7 +4819,7 @@ function run() {
       "match": "woman golfing #2 : ball, birdie, caddy, driving, golf, golfing, green, pga, putt, range, tee, woman",
       "arg": "🏌️‍♀️",
       "icon": {
-        "path": "icons/1f3cc-fe0f-200d-2640-fe0f.png"
+        "path": "icons/1f3cc-fe0f-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4829,7 +4829,7 @@ function run() {
       "match": "man golfing #2 : ball, birdie, caddy, driving, golf, golfing, green, man, pga, putt, range, tee",
       "arg": "🏌️‍♂️",
       "icon": {
-        "path": "icons/1f3cc-fe0f-200d-2642-fe0f.png"
+        "path": "icons/1f3cc-fe0f-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4838,7 +4838,7 @@ function run() {
       "match": "person golfing #2",
       "arg": "🏌️",
       "icon": {
-        "path": "icons/1f3cc-fe0f.png"
+        "path": "icons/1f3cc-fe0f.svg"
       }
     },
     {
@@ -4848,7 +4848,7 @@ function run() {
       "match": "woman rowing boat #2 : boat, canoe, cruise, fishing, lake, oar, paddle, raft, river, row, rowboat, rowing, woman",
       "arg": "🚣‍♀️",
       "icon": {
-        "path": "icons/1f6a3-200d-2640-fe0f.png"
+        "path": "icons/1f6a3-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4858,7 +4858,7 @@ function run() {
       "match": "man rowing boat #2 : boat, canoe, cruise, fishing, lake, man, oar, paddle, raft, river, row, rowboat, rowing",
       "arg": "🚣‍♂️",
       "icon": {
-        "path": "icons/1f6a3-200d-2642-fe0f.png"
+        "path": "icons/1f6a3-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4868,7 +4868,7 @@ function run() {
       "match": "rowboat #2 : boat, canoe, cruise, fishing, lake, oar, paddle, person, raft, river, row, rowboat, rowing",
       "arg": "🚣",
       "icon": {
-        "path": "icons/1f6a3.png"
+        "path": "icons/1f6a3.svg"
       }
     },
     {
@@ -4878,7 +4878,7 @@ function run() {
       "match": "woman biking #2 : bicycle, bicyclist, bike, biking, cycle, cyclist, riding, sport, woman",
       "arg": "🚴‍♀️",
       "icon": {
-        "path": "icons/1f6b4-200d-2640-fe0f.png"
+        "path": "icons/1f6b4-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4888,7 +4888,7 @@ function run() {
       "match": "man biking #2 : bicycle, bicyclist, bike, biking, cycle, cyclist, man, riding, sport",
       "arg": "🚴‍♂️",
       "icon": {
-        "path": "icons/1f6b4-200d-2642-fe0f.png"
+        "path": "icons/1f6b4-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4898,7 +4898,7 @@ function run() {
       "match": "bicyclist #2 : bicycle, bicyclist, bike, biking, cycle, cyclist, person, riding, sport",
       "arg": "🚴",
       "icon": {
-        "path": "icons/1f6b4.png"
+        "path": "icons/1f6b4.svg"
       }
     },
     {
@@ -4908,7 +4908,7 @@ function run() {
       "match": "woman mountain biking #2 : bicycle, bicyclist, bike, biking, cycle, cyclist, mountain, riding, sport, woman",
       "arg": "🚵‍♀️",
       "icon": {
-        "path": "icons/1f6b5-200d-2640-fe0f.png"
+        "path": "icons/1f6b5-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4918,7 +4918,7 @@ function run() {
       "match": "man mountain biking #2 : bicycle, bicyclist, bike, biking, cycle, cyclist, man, mountain, riding, sport",
       "arg": "🚵‍♂️",
       "icon": {
-        "path": "icons/1f6b5-200d-2642-fe0f.png"
+        "path": "icons/1f6b5-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4928,7 +4928,7 @@ function run() {
       "match": "mountain bicyclist #2 : bicycle, bicyclist, bike, biking, cycle, cyclist, mountain, person, riding, sport",
       "arg": "🚵",
       "icon": {
-        "path": "icons/1f6b5.png"
+        "path": "icons/1f6b5.svg"
       }
     },
     {
@@ -4938,7 +4938,7 @@ function run() {
       "match": "woman cartwheeling #2 : active, cartwheel, cartwheeling, excited, flip, gymnastics, happy, somersault, woman",
       "arg": "🤸‍♀️",
       "icon": {
-        "path": "icons/1f938-200d-2640-fe0f.png"
+        "path": "icons/1f938-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4948,7 +4948,7 @@ function run() {
       "match": "man cartwheeling #2 : active, cartwheel, cartwheeling, excited, flip, gymnastics, happy, man, somersault",
       "arg": "🤸‍♂️",
       "icon": {
-        "path": "icons/1f938-200d-2642-fe0f.png"
+        "path": "icons/1f938-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4958,7 +4958,7 @@ function run() {
       "match": "person doing cartwheel #2 : active, cartwheel, cartwheeling, excited, flip, gymnastics, happy, person, somersault",
       "arg": "🤸",
       "icon": {
-        "path": "icons/1f938.png"
+        "path": "icons/1f938.svg"
       }
     },
     {
@@ -4968,7 +4968,7 @@ function run() {
       "match": "woman juggling #2 : act, balance, balancing, handle, juggle, juggling, manage, multitask, skill, woman",
       "arg": "🤹‍♀️",
       "icon": {
-        "path": "icons/1f939-200d-2640-fe0f.png"
+        "path": "icons/1f939-200d-2640-fe0f.svg"
       }
     },
     {
@@ -4978,7 +4978,7 @@ function run() {
       "match": "man juggling #2 : act, balance, balancing, handle, juggle, juggling, man, manage, multitask, skill",
       "arg": "🤹‍♂️",
       "icon": {
-        "path": "icons/1f939-200d-2642-fe0f.png"
+        "path": "icons/1f939-200d-2642-fe0f.svg"
       }
     },
     {
@@ -4988,7 +4988,7 @@ function run() {
       "match": "juggling #2 : act, balance, balancing, handle, juggle, juggling, manage, multitask, person, skill",
       "arg": "🤹",
       "icon": {
-        "path": "icons/1f939.png"
+        "path": "icons/1f939.svg"
       }
     },
     {
@@ -4998,7 +4998,7 @@ function run() {
       "match": "fencer #2 : fencer, fencing, person, sword",
       "arg": "🤺",
       "icon": {
-        "path": "icons/1f93a.png"
+        "path": "icons/1f93a.svg"
       }
     },
     {
@@ -5008,7 +5008,7 @@ function run() {
       "match": "women wrestling #2 : combat, duel, grapple, ring, tournament, women, wrestle, wrestling",
       "arg": "🤼‍♀️",
       "icon": {
-        "path": "icons/1f93c-200d-2640-fe0f.png"
+        "path": "icons/1f93c-200d-2640-fe0f.svg"
       }
     },
     {
@@ -5018,7 +5018,7 @@ function run() {
       "match": "men wrestling #2 : combat, duel, grapple, men, ring, tournament, wrestle, wrestling",
       "arg": "🤼‍♂️",
       "icon": {
-        "path": "icons/1f93c-200d-2642-fe0f.png"
+        "path": "icons/1f93c-200d-2642-fe0f.svg"
       }
     },
     {
@@ -5028,7 +5028,7 @@ function run() {
       "match": "wrestlers #2 : combat, duel, grapple, people, ring, tournament, wrestle, wrestling",
       "arg": "🤼",
       "icon": {
-        "path": "icons/1f93c.png"
+        "path": "icons/1f93c.svg"
       }
     },
     {
@@ -5038,7 +5038,7 @@ function run() {
       "match": "woman playing water polo #2 : playing, polo, sport, swimming, water, waterpolo, woman",
       "arg": "🤽‍♀️",
       "icon": {
-        "path": "icons/1f93d-200d-2640-fe0f.png"
+        "path": "icons/1f93d-200d-2640-fe0f.svg"
       }
     },
     {
@@ -5048,7 +5048,7 @@ function run() {
       "match": "man playing water polo #2 : man, playing, polo, sport, swimming, water, waterpolo",
       "arg": "🤽‍♂️",
       "icon": {
-        "path": "icons/1f93d-200d-2642-fe0f.png"
+        "path": "icons/1f93d-200d-2642-fe0f.svg"
       }
     },
     {
@@ -5058,7 +5058,7 @@ function run() {
       "match": "water polo #2 : person, playing, polo, sport, swimming, water, waterpolo",
       "arg": "🤽",
       "icon": {
-        "path": "icons/1f93d.png"
+        "path": "icons/1f93d.svg"
       }
     },
     {
@@ -5068,7 +5068,7 @@ function run() {
       "match": "woman playing handball #2 : athletics, ball, catch, chuck, handball, hurl, lob, pitch, playing, sport, throw, toss, woman",
       "arg": "🤾‍♀️",
       "icon": {
-        "path": "icons/1f93e-200d-2640-fe0f.png"
+        "path": "icons/1f93e-200d-2640-fe0f.svg"
       }
     },
     {
@@ -5078,7 +5078,7 @@ function run() {
       "match": "man playing handball #2 : athletics, ball, catch, chuck, handball, hurl, lob, man, pitch, playing, sport, throw, toss",
       "arg": "🤾‍♂️",
       "icon": {
-        "path": "icons/1f93e-200d-2642-fe0f.png"
+        "path": "icons/1f93e-200d-2642-fe0f.svg"
       }
     },
     {
@@ -5088,7 +5088,7 @@ function run() {
       "match": "handball #2 : athletics, ball, catch, chuck, handball, hurl, lob, person, pitch, playing, sport, throw, toss",
       "arg": "🤾",
       "icon": {
-        "path": "icons/1f93e.png"
+        "path": "icons/1f93e.svg"
       }
     },
     {
@@ -5097,7 +5097,7 @@ function run() {
       "match": "skier #2",
       "arg": "⛷️",
       "icon": {
-        "path": "icons/26f7-fe0f.png"
+        "path": "icons/26f7-fe0f.svg"
       }
     },
     {
@@ -5107,7 +5107,7 @@ function run() {
       "match": "woman bouncing ball #2 : athletic, ball, basketball, bouncing, championship, dribble, net, player, throw, woman",
       "arg": "⛹️‍♀️",
       "icon": {
-        "path": "icons/26f9-fe0f-200d-2640-fe0f.png"
+        "path": "icons/26f9-fe0f-200d-2640-fe0f.svg"
       }
     },
     {
@@ -5117,7 +5117,7 @@ function run() {
       "match": "man bouncing ball #2 : athletic, ball, basketball, bouncing, championship, dribble, man, net, player, throw",
       "arg": "⛹️‍♂️",
       "icon": {
-        "path": "icons/26f9-fe0f-200d-2642-fe0f.png"
+        "path": "icons/26f9-fe0f-200d-2642-fe0f.svg"
       }
     },
     {
@@ -5126,7 +5126,7 @@ function run() {
       "match": "person bouncing ball #2",
       "arg": "⛹️",
       "icon": {
-        "path": "icons/26f9-fe0f.png"
+        "path": "icons/26f9-fe0f.svg"
       }
     },
     {
@@ -5136,7 +5136,7 @@ function run() {
       "match": "bath #2 : bath, bathtub, person, taking, tub",
       "arg": "🛀",
       "icon": {
-        "path": "icons/1f6c0.png"
+        "path": "icons/1f6c0.svg"
       }
     },
     {
@@ -5146,7 +5146,7 @@ function run() {
       "match": "sleeping accommodation #2 : bed, bedtime, good, goodnight, hotel, nap, night, person, sleep, tired, zzz",
       "arg": "🛌",
       "icon": {
-        "path": "icons/1f6cc.png"
+        "path": "icons/1f6cc.svg"
       }
     },
     {
@@ -5156,7 +5156,7 @@ function run() {
       "match": "woman in lotus position #2 : cross, legged, legs, lotus, meditation, peace, position, relax, serenity, woman, yoga, yogi, zen",
       "arg": "🧘‍♀️",
       "icon": {
-        "path": "icons/1f9d8-200d-2640-fe0f.png"
+        "path": "icons/1f9d8-200d-2640-fe0f.svg"
       }
     },
     {
@@ -5166,7 +5166,7 @@ function run() {
       "match": "man in lotus position #2 : cross, legged, legs, lotus, man, meditation, peace, position, relax, serenity, yoga, yogi, zen",
       "arg": "🧘‍♂️",
       "icon": {
-        "path": "icons/1f9d8-200d-2642-fe0f.png"
+        "path": "icons/1f9d8-200d-2642-fe0f.svg"
       }
     },
     {
@@ -5176,7 +5176,7 @@ function run() {
       "match": "person in lotus position #2 : cross, legged, legs, lotus, meditation, peace, person, position, relax, serenity, yoga, yogi, zen",
       "arg": "🧘",
       "icon": {
-        "path": "icons/1f9d8.png"
+        "path": "icons/1f9d8.svg"
       }
     },
     {
@@ -5186,7 +5186,7 @@ function run() {
       "match": "family: man, boy, boy #2 : boy, child, family, man",
       "arg": "👨‍👦‍👦",
       "icon": {
-        "path": "icons/1f468-200d-1f466-200d-1f466.png"
+        "path": "icons/1f468-200d-1f466-200d-1f466.svg"
       }
     },
     {
@@ -5196,7 +5196,7 @@ function run() {
       "match": "family: man, boy #2 : boy, child, family, man",
       "arg": "👨‍👦",
       "icon": {
-        "path": "icons/1f468-200d-1f466.png"
+        "path": "icons/1f468-200d-1f466.svg"
       }
     },
     {
@@ -5206,7 +5206,7 @@ function run() {
       "match": "family: man, girl, boy #2 : boy, child, family, girl, man",
       "arg": "👨‍👧‍👦",
       "icon": {
-        "path": "icons/1f468-200d-1f467-200d-1f466.png"
+        "path": "icons/1f468-200d-1f467-200d-1f466.svg"
       }
     },
     {
@@ -5216,7 +5216,7 @@ function run() {
       "match": "family: man, girl, girl #2 : child, family, girl, man",
       "arg": "👨‍👧‍👧",
       "icon": {
-        "path": "icons/1f468-200d-1f467-200d-1f467.png"
+        "path": "icons/1f468-200d-1f467-200d-1f467.svg"
       }
     },
     {
@@ -5226,7 +5226,7 @@ function run() {
       "match": "family: man, girl #2 : child, family, girl, man",
       "arg": "👨‍👧",
       "icon": {
-        "path": "icons/1f468-200d-1f467.png"
+        "path": "icons/1f468-200d-1f467.svg"
       }
     },
     {
@@ -5236,7 +5236,7 @@ function run() {
       "match": "family: man, man, boy #2 : boy, child, family, man",
       "arg": "👨‍👨‍👦",
       "icon": {
-        "path": "icons/1f468-200d-1f468-200d-1f466.png"
+        "path": "icons/1f468-200d-1f468-200d-1f466.svg"
       }
     },
     {
@@ -5246,7 +5246,7 @@ function run() {
       "match": "family: man, man, boy, boy #2 : boy, child, family, man",
       "arg": "👨‍👨‍👦‍👦",
       "icon": {
-        "path": "icons/1f468-200d-1f468-200d-1f466-200d-1f466.png"
+        "path": "icons/1f468-200d-1f468-200d-1f466-200d-1f466.svg"
       }
     },
     {
@@ -5256,7 +5256,7 @@ function run() {
       "match": "family: man, man, girl #2 : child, family, girl, man",
       "arg": "👨‍👨‍👧",
       "icon": {
-        "path": "icons/1f468-200d-1f468-200d-1f467.png"
+        "path": "icons/1f468-200d-1f468-200d-1f467.svg"
       }
     },
     {
@@ -5266,7 +5266,7 @@ function run() {
       "match": "family: man, man, girl, boy #2 : boy, child, family, girl, man",
       "arg": "👨‍👨‍👧‍👦",
       "icon": {
-        "path": "icons/1f468-200d-1f468-200d-1f467-200d-1f466.png"
+        "path": "icons/1f468-200d-1f468-200d-1f467-200d-1f466.svg"
       }
     },
     {
@@ -5276,7 +5276,7 @@ function run() {
       "match": "family: man, man, girl, girl #2 : child, family, girl, man",
       "arg": "👨‍👨‍👧‍👧",
       "icon": {
-        "path": "icons/1f468-200d-1f468-200d-1f467-200d-1f467.png"
+        "path": "icons/1f468-200d-1f468-200d-1f467-200d-1f467.svg"
       }
     },
     {
@@ -5286,7 +5286,7 @@ function run() {
       "match": "family: man, woman, boy #2 : boy, child, family, man, woman",
       "arg": "👨‍👩‍👦",
       "icon": {
-        "path": "icons/1f468-200d-1f469-200d-1f466.png"
+        "path": "icons/1f468-200d-1f469-200d-1f466.svg"
       }
     },
     {
@@ -5296,7 +5296,7 @@ function run() {
       "match": "family: man, woman, boy, boy #2 : boy, child, family, man, woman",
       "arg": "👨‍👩‍👦‍👦",
       "icon": {
-        "path": "icons/1f468-200d-1f469-200d-1f466-200d-1f466.png"
+        "path": "icons/1f468-200d-1f469-200d-1f466-200d-1f466.svg"
       }
     },
     {
@@ -5306,7 +5306,7 @@ function run() {
       "match": "family: man, woman, girl #2 : child, family, girl, man, woman",
       "arg": "👨‍👩‍👧",
       "icon": {
-        "path": "icons/1f468-200d-1f469-200d-1f467.png"
+        "path": "icons/1f468-200d-1f469-200d-1f467.svg"
       }
     },
     {
@@ -5316,7 +5316,7 @@ function run() {
       "match": "family: man, woman, girl, boy #2 : boy, child, family, girl, man, woman",
       "arg": "👨‍👩‍👧‍👦",
       "icon": {
-        "path": "icons/1f468-200d-1f469-200d-1f467-200d-1f466.png"
+        "path": "icons/1f468-200d-1f469-200d-1f467-200d-1f466.svg"
       }
     },
     {
@@ -5326,7 +5326,7 @@ function run() {
       "match": "family: man, woman, girl, girl #2 : child, family, girl, man, woman",
       "arg": "👨‍👩‍👧‍👧",
       "icon": {
-        "path": "icons/1f468-200d-1f469-200d-1f467-200d-1f467.png"
+        "path": "icons/1f468-200d-1f469-200d-1f467-200d-1f467.svg"
       }
     },
     {
@@ -5336,7 +5336,7 @@ function run() {
       "match": "couple with heart: man, man #2 : anniversary, babe, bae, couple, dating, heart, kiss, love, man, person, relationship, romance, together, you",
       "arg": "👨‍❤️‍👨",
       "icon": {
-        "path": "icons/1f468-200d-2764-fe0f-200d-1f468.png"
+        "path": "icons/1f468-200d-2764-fe0f-200d-1f468.svg"
       }
     },
     {
@@ -5346,7 +5346,7 @@ function run() {
       "match": "kiss: man, man #2 : anniversary, babe, bae, couple, date, dating, heart, kiss, love, man, mwah, person, romance, together, xoxo",
       "arg": "👨‍❤️‍💋‍👨",
       "icon": {
-        "path": "icons/1f468-200d-2764-fe0f-200d-1f48b-200d-1f468.png"
+        "path": "icons/1f468-200d-2764-fe0f-200d-1f48b-200d-1f468.svg"
       }
     },
     {
@@ -5356,7 +5356,7 @@ function run() {
       "match": "family: woman, boy, boy #2 : boy, child, family, woman",
       "arg": "👩‍👦‍👦",
       "icon": {
-        "path": "icons/1f469-200d-1f466-200d-1f466.png"
+        "path": "icons/1f469-200d-1f466-200d-1f466.svg"
       }
     },
     {
@@ -5366,7 +5366,7 @@ function run() {
       "match": "family: woman, boy #2 : boy, child, family, woman",
       "arg": "👩‍👦",
       "icon": {
-        "path": "icons/1f469-200d-1f466.png"
+        "path": "icons/1f469-200d-1f466.svg"
       }
     },
     {
@@ -5376,7 +5376,7 @@ function run() {
       "match": "family: woman, girl, boy #2 : boy, child, family, girl, woman",
       "arg": "👩‍👧‍👦",
       "icon": {
-        "path": "icons/1f469-200d-1f467-200d-1f466.png"
+        "path": "icons/1f469-200d-1f467-200d-1f466.svg"
       }
     },
     {
@@ -5386,7 +5386,7 @@ function run() {
       "match": "family: woman, girl, girl #2 : child, family, girl, woman",
       "arg": "👩‍👧‍👧",
       "icon": {
-        "path": "icons/1f469-200d-1f467-200d-1f467.png"
+        "path": "icons/1f469-200d-1f467-200d-1f467.svg"
       }
     },
     {
@@ -5396,7 +5396,7 @@ function run() {
       "match": "family: woman, girl #2 : child, family, girl, woman",
       "arg": "👩‍👧",
       "icon": {
-        "path": "icons/1f469-200d-1f467.png"
+        "path": "icons/1f469-200d-1f467.svg"
       }
     },
     {
@@ -5406,7 +5406,7 @@ function run() {
       "match": "family: woman, woman, boy #2 : boy, child, family, woman",
       "arg": "👩‍👩‍👦",
       "icon": {
-        "path": "icons/1f469-200d-1f469-200d-1f466.png"
+        "path": "icons/1f469-200d-1f469-200d-1f466.svg"
       }
     },
     {
@@ -5416,7 +5416,7 @@ function run() {
       "match": "family: woman, woman, boy, boy #2 : boy, child, family, woman",
       "arg": "👩‍👩‍👦‍👦",
       "icon": {
-        "path": "icons/1f469-200d-1f469-200d-1f466-200d-1f466.png"
+        "path": "icons/1f469-200d-1f469-200d-1f466-200d-1f466.svg"
       }
     },
     {
@@ -5426,7 +5426,7 @@ function run() {
       "match": "family: woman, woman, girl #2 : child, family, girl, woman",
       "arg": "👩‍👩‍👧",
       "icon": {
-        "path": "icons/1f469-200d-1f469-200d-1f467.png"
+        "path": "icons/1f469-200d-1f469-200d-1f467.svg"
       }
     },
     {
@@ -5436,7 +5436,7 @@ function run() {
       "match": "family: woman, woman, girl, boy #2 : boy, child, family, girl, woman",
       "arg": "👩‍👩‍👧‍👦",
       "icon": {
-        "path": "icons/1f469-200d-1f469-200d-1f467-200d-1f466.png"
+        "path": "icons/1f469-200d-1f469-200d-1f467-200d-1f466.svg"
       }
     },
     {
@@ -5446,7 +5446,7 @@ function run() {
       "match": "family: woman, woman, girl, girl #2 : child, family, girl, woman",
       "arg": "👩‍👩‍👧‍👧",
       "icon": {
-        "path": "icons/1f469-200d-1f469-200d-1f467-200d-1f467.png"
+        "path": "icons/1f469-200d-1f469-200d-1f467-200d-1f467.svg"
       }
     },
     {
@@ -5456,7 +5456,7 @@ function run() {
       "match": "couple with heart: woman, man #2 : anniversary, babe, bae, couple, dating, heart, kiss, love, man, person, relationship, romance, together, woman, you",
       "arg": "👩‍❤️‍👨",
       "icon": {
-        "path": "icons/1f469-200d-2764-fe0f-200d-1f468.png"
+        "path": "icons/1f469-200d-2764-fe0f-200d-1f468.svg"
       }
     },
     {
@@ -5466,7 +5466,7 @@ function run() {
       "match": "couple with heart: woman, woman #2 : anniversary, babe, bae, couple, dating, heart, kiss, love, person, relationship, romance, together, woman, you",
       "arg": "👩‍❤️‍👩",
       "icon": {
-        "path": "icons/1f469-200d-2764-fe0f-200d-1f469.png"
+        "path": "icons/1f469-200d-2764-fe0f-200d-1f469.svg"
       }
     },
     {
@@ -5476,7 +5476,7 @@ function run() {
       "match": "kiss: woman, man #2 : anniversary, babe, bae, couple, date, dating, heart, kiss, love, man, mwah, person, romance, together, woman, xoxo",
       "arg": "👩‍❤️‍💋‍👨",
       "icon": {
-        "path": "icons/1f469-200d-2764-fe0f-200d-1f48b-200d-1f468.png"
+        "path": "icons/1f469-200d-2764-fe0f-200d-1f48b-200d-1f468.svg"
       }
     },
     {
@@ -5486,7 +5486,7 @@ function run() {
       "match": "kiss: woman, woman #2 : anniversary, babe, bae, couple, date, dating, heart, kiss, love, mwah, person, romance, together, woman, xoxo",
       "arg": "👩‍❤️‍💋‍👩",
       "icon": {
-        "path": "icons/1f469-200d-2764-fe0f-200d-1f48b-200d-1f469.png"
+        "path": "icons/1f469-200d-2764-fe0f-200d-1f48b-200d-1f469.svg"
       }
     },
     {
@@ -5496,7 +5496,7 @@ function run() {
       "match": "man and woman holding hands #2 : bae, bestie, bff, couple, dating, flirt, friends, hand, hold, man, twins, woman",
       "arg": "👫",
       "icon": {
-        "path": "icons/1f46b.png"
+        "path": "icons/1f46b.svg"
       }
     },
     {
@@ -5506,7 +5506,7 @@ function run() {
       "match": "two men holding hands #2 : bae, bestie, bff, boys, brothers, couple, dating, flirt, friends, hand, hold, men, twins",
       "arg": "👬",
       "icon": {
-        "path": "icons/1f46c.png"
+        "path": "icons/1f46c.svg"
       }
     },
     {
@@ -5516,7 +5516,7 @@ function run() {
       "match": "two women holding hands #2 : bae, bestie, bff, couple, dating, flirt, friends, girls, hand, hold, sisters, twins, women",
       "arg": "👭",
       "icon": {
-        "path": "icons/1f46d.png"
+        "path": "icons/1f46d.svg"
       }
     },
     {
@@ -5526,7 +5526,7 @@ function run() {
       "match": "kiss #2 : anniversary, babe, bae, couple, date, dating, heart, love, mwah, person, romance, together, xoxo",
       "arg": "💏",
       "icon": {
-        "path": "icons/1f48f.png"
+        "path": "icons/1f48f.svg"
       }
     },
     {
@@ -5536,7 +5536,7 @@ function run() {
       "match": "couple with heart #2 : anniversary, babe, bae, couple, dating, heart, kiss, love, person, relationship, romance, together, you",
       "arg": "💑",
       "icon": {
-        "path": "icons/1f491.png"
+        "path": "icons/1f491.svg"
       }
     },
     {
@@ -5546,7 +5546,7 @@ function run() {
       "match": "people holding hands #2 : bae, bestie, bff, couple, dating, flirt, friends, hand, hold, people, twins",
       "arg": "🧑‍🤝‍🧑",
       "icon": {
-        "path": "icons/1f9d1-200d-1f91d-200d-1f9d1.png"
+        "path": "icons/1f9d1-200d-1f91d-200d-1f9d1.svg"
       }
     },
     {
@@ -5556,7 +5556,7 @@ function run() {
       "match": "footprints #2 : barefoot, clothing, footprint, omw, print, walk",
       "arg": "👣",
       "icon": {
-        "path": "icons/1f463.png"
+        "path": "icons/1f463.svg"
       }
     },
     {
@@ -5566,7 +5566,7 @@ function run() {
       "match": "bust in silhouette #2 : bust, mysterious, shadow, silhouette",
       "arg": "👤",
       "icon": {
-        "path": "icons/1f464.png"
+        "path": "icons/1f464.svg"
       }
     },
     {
@@ -5576,7 +5576,7 @@ function run() {
       "match": "busts in silhouette #2 : bff, bust, busts, everyone, friend, friends, people, silhouette",
       "arg": "👥",
       "icon": {
-        "path": "icons/1f465.png"
+        "path": "icons/1f465.svg"
       }
     },
     {
@@ -5586,7 +5586,7 @@ function run() {
       "match": "family #2 : child",
       "arg": "👪",
       "icon": {
-        "path": "icons/1f46a.png"
+        "path": "icons/1f46a.svg"
       }
     },
     {
@@ -5595,7 +5595,7 @@ function run() {
       "match": "speaking head #2",
       "arg": "🗣️",
       "icon": {
-        "path": "icons/1f5e3-fe0f.png"
+        "path": "icons/1f5e3-fe0f.svg"
       }
     },
     {
@@ -5605,7 +5605,7 @@ function run() {
       "match": "family: adult, adult, child #2 : adult, child, family",
       "arg": "🧑‍🧑‍🧒",
       "icon": {
-        "path": "icons/1f9d1-200d-1f9d1-200d-1f9d2.png"
+        "path": "icons/1f9d1-200d-1f9d1-200d-1f9d2.svg"
       }
     },
     {
@@ -5615,7 +5615,7 @@ function run() {
       "match": "family: adult, adult, child, child #2 : adult, child, family",
       "arg": "🧑‍🧑‍🧒‍🧒",
       "icon": {
-        "path": "icons/1f9d1-200d-1f9d1-200d-1f9d2-200d-1f9d2.png"
+        "path": "icons/1f9d1-200d-1f9d1-200d-1f9d2-200d-1f9d2.svg"
       }
     },
     {
@@ -5625,7 +5625,7 @@ function run() {
       "match": "family: adult, child, child #2 : adult, child, family",
       "arg": "🧑‍🧒‍🧒",
       "icon": {
-        "path": "icons/1f9d1-200d-1f9d2-200d-1f9d2.png"
+        "path": "icons/1f9d1-200d-1f9d2-200d-1f9d2.svg"
       }
     },
     {
@@ -5635,7 +5635,7 @@ function run() {
       "match": "family: adult, child #2 : adult, child, family",
       "arg": "🧑‍🧒",
       "icon": {
-        "path": "icons/1f9d1-200d-1f9d2.png"
+        "path": "icons/1f9d1-200d-1f9d2.svg"
       }
     },
     {
@@ -5645,7 +5645,7 @@ function run() {
       "match": "people hugging #2 : comfort, embrace, farewell, friendship, goodbye, hello, hug, hugging, love, people, thanks",
       "arg": "🫂",
       "icon": {
-        "path": "icons/1fac2.png"
+        "path": "icons/1fac2.svg"
       }
     },
     {
@@ -5655,7 +5655,7 @@ function run() {
       "match": "fingerprint #2 : clue, crime, detective, forensics, identity, mystery, print, safety, trace",
       "arg": "🫆",
       "icon": {
-        "path": "icons/1fac6.png"
+        "path": "icons/1fac6.svg"
       }
     },
     {
@@ -5665,7 +5665,7 @@ function run() {
       "match": "emoji modifier fitzpatrick type-1-2 #3 : 1–2, light, skin, tone, type",
       "arg": "🏻",
       "icon": {
-        "path": "icons/1f3fb.png"
+        "path": "icons/1f3fb.svg"
       }
     },
     {
@@ -5675,7 +5675,7 @@ function run() {
       "match": "emoji modifier fitzpatrick type-3 #3 : 3, medium-light, skin, tone, type",
       "arg": "🏼",
       "icon": {
-        "path": "icons/1f3fc.png"
+        "path": "icons/1f3fc.svg"
       }
     },
     {
@@ -5685,7 +5685,7 @@ function run() {
       "match": "emoji modifier fitzpatrick type-4 #3 : 4, medium, skin, tone, type",
       "arg": "🏽",
       "icon": {
-        "path": "icons/1f3fd.png"
+        "path": "icons/1f3fd.svg"
       }
     },
     {
@@ -5695,7 +5695,7 @@ function run() {
       "match": "emoji modifier fitzpatrick type-5 #3 : 5, medium-dark, skin, tone, type",
       "arg": "🏾",
       "icon": {
-        "path": "icons/1f3fe.png"
+        "path": "icons/1f3fe.svg"
       }
     },
     {
@@ -5705,7 +5705,7 @@ function run() {
       "match": "emoji modifier fitzpatrick type-6 #3 : 6, dark, skin, tone, type",
       "arg": "🏿",
       "icon": {
-        "path": "icons/1f3ff.png"
+        "path": "icons/1f3ff.svg"
       }
     },
     {
@@ -5715,7 +5715,7 @@ function run() {
       "match": "rat #4 : animal",
       "arg": "🐀",
       "icon": {
-        "path": "icons/1f400.png"
+        "path": "icons/1f400.svg"
       }
     },
     {
@@ -5725,7 +5725,7 @@ function run() {
       "match": "mouse #4 : animal, animals",
       "arg": "🐁",
       "icon": {
-        "path": "icons/1f401.png"
+        "path": "icons/1f401.svg"
       }
     },
     {
@@ -5735,7 +5735,7 @@ function run() {
       "match": "ox #4 : animal, animals, bull, farm, taurus, zodiac",
       "arg": "🐂",
       "icon": {
-        "path": "icons/1f402.png"
+        "path": "icons/1f402.svg"
       }
     },
     {
@@ -5745,7 +5745,7 @@ function run() {
       "match": "water buffalo #4 : animal, buffalo, water, zoo",
       "arg": "🐃",
       "icon": {
-        "path": "icons/1f403.png"
+        "path": "icons/1f403.svg"
       }
     },
     {
@@ -5755,7 +5755,7 @@ function run() {
       "match": "cow #4 : animal, animals, farm, milk, moo",
       "arg": "🐄",
       "icon": {
-        "path": "icons/1f404.png"
+        "path": "icons/1f404.svg"
       }
     },
     {
@@ -5765,7 +5765,7 @@ function run() {
       "match": "tiger #4 : animal, big, cat, predator, zoo",
       "arg": "🐅",
       "icon": {
-        "path": "icons/1f405.png"
+        "path": "icons/1f405.svg"
       }
     },
     {
@@ -5775,7 +5775,7 @@ function run() {
       "match": "leopard #4 : animal, big, cat, predator, zoo",
       "arg": "🐆",
       "icon": {
-        "path": "icons/1f406.png"
+        "path": "icons/1f406.svg"
       }
     },
     {
@@ -5785,7 +5785,7 @@ function run() {
       "match": "rabbit #4 : animal, bunny, pet",
       "arg": "🐇",
       "icon": {
-        "path": "icons/1f407.png"
+        "path": "icons/1f407.svg"
       }
     },
     {
@@ -5795,7 +5795,7 @@ function run() {
       "match": "black cat #4 : animal, black, cat, feline, halloween, meow, unlucky",
       "arg": "🐈‍⬛",
       "icon": {
-        "path": "icons/1f408-200d-2b1b.png"
+        "path": "icons/1f408-200d-2b1b.svg"
       }
     },
     {
@@ -5805,7 +5805,7 @@ function run() {
       "match": "cat #4 : animal, animals, cats, kitten, pet",
       "arg": "🐈",
       "icon": {
-        "path": "icons/1f408.png"
+        "path": "icons/1f408.svg"
       }
     },
     {
@@ -5815,7 +5815,7 @@ function run() {
       "match": "horse #4 : animal, equestrian, farm, racehorse, racing",
       "arg": "🐎",
       "icon": {
-        "path": "icons/1f40e.png"
+        "path": "icons/1f40e.svg"
       }
     },
     {
@@ -5825,7 +5825,7 @@ function run() {
       "match": "ram #4 : animal, aries, horns, male, sheep, zodiac, zoo",
       "arg": "🐏",
       "icon": {
-        "path": "icons/1f40f.png"
+        "path": "icons/1f40f.svg"
       }
     },
     {
@@ -5835,7 +5835,7 @@ function run() {
       "match": "goat #4 : animal, capricorn, farm, milk, zodiac",
       "arg": "🐐",
       "icon": {
-        "path": "icons/1f410.png"
+        "path": "icons/1f410.svg"
       }
     },
     {
@@ -5845,7 +5845,7 @@ function run() {
       "match": "sheep #4 : animal, baa, farm, female, fluffy, lamb, sheep, wool",
       "arg": "🐑",
       "icon": {
-        "path": "icons/1f411.png"
+        "path": "icons/1f411.svg"
       }
     },
     {
@@ -5855,7 +5855,7 @@ function run() {
       "match": "monkey #4 : animal, banana",
       "arg": "🐒",
       "icon": {
-        "path": "icons/1f412.png"
+        "path": "icons/1f412.svg"
       }
     },
     {
@@ -5865,7 +5865,7 @@ function run() {
       "match": "service dog #4 : accessibility, animal, assistance, dog, service",
       "arg": "🐕‍🦺",
       "icon": {
-        "path": "icons/1f415-200d-1f9ba.png"
+        "path": "icons/1f415-200d-1f9ba.svg"
       }
     },
     {
@@ -5875,7 +5875,7 @@ function run() {
       "match": "dog #4 : animal, animals, dogs, pet",
       "arg": "🐕",
       "icon": {
-        "path": "icons/1f415.png"
+        "path": "icons/1f415.svg"
       }
     },
     {
@@ -5885,7 +5885,7 @@ function run() {
       "match": "pig #4 : animal, bacon, farm, pork, sow",
       "arg": "🐖",
       "icon": {
-        "path": "icons/1f416.png"
+        "path": "icons/1f416.svg"
       }
     },
     {
@@ -5895,7 +5895,7 @@ function run() {
       "match": "boar #4 : animal, pig",
       "arg": "🐗",
       "icon": {
-        "path": "icons/1f417.png"
+        "path": "icons/1f417.svg"
       }
     },
     {
@@ -5905,7 +5905,7 @@ function run() {
       "match": "elephant #4 : animal",
       "arg": "🐘",
       "icon": {
-        "path": "icons/1f418.png"
+        "path": "icons/1f418.svg"
       }
     },
     {
@@ -5915,7 +5915,7 @@ function run() {
       "match": "koala #4 : animal, australia, bear, down, face, marsupial, under",
       "arg": "🐨",
       "icon": {
-        "path": "icons/1f428.png"
+        "path": "icons/1f428.svg"
       }
     },
     {
@@ -5925,7 +5925,7 @@ function run() {
       "match": "poodle #4 : animal, dog, fluffy",
       "arg": "🐩",
       "icon": {
-        "path": "icons/1f429.png"
+        "path": "icons/1f429.svg"
       }
     },
     {
@@ -5935,7 +5935,7 @@ function run() {
       "match": "dromedary camel #4 : animal, desert, dromedary, hump, one",
       "arg": "🐪",
       "icon": {
-        "path": "icons/1f42a.png"
+        "path": "icons/1f42a.svg"
       }
     },
     {
@@ -5945,7 +5945,7 @@ function run() {
       "match": "bactrian camel #4 : animal, bactrian, camel, desert, hump, two, two-hump",
       "arg": "🐫",
       "icon": {
-        "path": "icons/1f42b.png"
+        "path": "icons/1f42b.svg"
       }
     },
     {
@@ -5955,7 +5955,7 @@ function run() {
       "match": "mouse face #4 : animal, face, mouse",
       "arg": "🐭",
       "icon": {
-        "path": "icons/1f42d.png"
+        "path": "icons/1f42d.svg"
       }
     },
     {
@@ -5965,7 +5965,7 @@ function run() {
       "match": "cow face #4 : animal, cow, face, farm, milk, moo",
       "arg": "🐮",
       "icon": {
-        "path": "icons/1f42e.png"
+        "path": "icons/1f42e.svg"
       }
     },
     {
@@ -5975,7 +5975,7 @@ function run() {
       "match": "tiger face #4 : animal, big, cat, face, predator, tiger",
       "arg": "🐯",
       "icon": {
-        "path": "icons/1f42f.png"
+        "path": "icons/1f42f.svg"
       }
     },
     {
@@ -5985,7 +5985,7 @@ function run() {
       "match": "rabbit face #4 : animal, bunny, face, pet, rabbit",
       "arg": "🐰",
       "icon": {
-        "path": "icons/1f430.png"
+        "path": "icons/1f430.svg"
       }
     },
     {
@@ -5995,7 +5995,7 @@ function run() {
       "match": "cat face #4 : animal, cat, face, kitten, kitty, pet",
       "arg": "🐱",
       "icon": {
-        "path": "icons/1f431.png"
+        "path": "icons/1f431.svg"
       }
     },
     {
@@ -6005,7 +6005,7 @@ function run() {
       "match": "horse face #4 : animal, dressage, equine, face, farm, horse, horses",
       "arg": "🐴",
       "icon": {
-        "path": "icons/1f434.png"
+        "path": "icons/1f434.svg"
       }
     },
     {
@@ -6015,7 +6015,7 @@ function run() {
       "match": "monkey face #4 : animal, banana, face, monkey",
       "arg": "🐵",
       "icon": {
-        "path": "icons/1f435.png"
+        "path": "icons/1f435.svg"
       }
     },
     {
@@ -6025,7 +6025,7 @@ function run() {
       "match": "dog face #4 : adorbs, animal, dog, face, pet, puppies, puppy",
       "arg": "🐶",
       "icon": {
-        "path": "icons/1f436.png"
+        "path": "icons/1f436.svg"
       }
     },
     {
@@ -6035,7 +6035,7 @@ function run() {
       "match": "pig face #4 : animal, bacon, face, farm, pig, pork",
       "arg": "🐷",
       "icon": {
-        "path": "icons/1f437.png"
+        "path": "icons/1f437.svg"
       }
     },
     {
@@ -6045,7 +6045,7 @@ function run() {
       "match": "hamster face #4 : animal, face, pet",
       "arg": "🐹",
       "icon": {
-        "path": "icons/1f439.png"
+        "path": "icons/1f439.svg"
       }
     },
     {
@@ -6055,7 +6055,7 @@ function run() {
       "match": "wolf face #4 : animal, face",
       "arg": "🐺",
       "icon": {
-        "path": "icons/1f43a.png"
+        "path": "icons/1f43a.svg"
       }
     },
     {
@@ -6065,7 +6065,7 @@ function run() {
       "match": "polar bear #4 : animal, arctic, bear, polar, white",
       "arg": "🐻‍❄️",
       "icon": {
-        "path": "icons/1f43b-200d-2744-fe0f.png"
+        "path": "icons/1f43b-200d-2744-fe0f.svg"
       }
     },
     {
@@ -6075,7 +6075,7 @@ function run() {
       "match": "bear face #4 : animal, face, grizzly, growl, honey",
       "arg": "🐻",
       "icon": {
-        "path": "icons/1f43b.png"
+        "path": "icons/1f43b.svg"
       }
     },
     {
@@ -6085,7 +6085,7 @@ function run() {
       "match": "panda face #4 : animal, bamboo, face",
       "arg": "🐼",
       "icon": {
-        "path": "icons/1f43c.png"
+        "path": "icons/1f43c.svg"
       }
     },
     {
@@ -6095,7 +6095,7 @@ function run() {
       "match": "pig nose #4 : animal, face, farm, nose, pig, smell, snout",
       "arg": "🐽",
       "icon": {
-        "path": "icons/1f43d.png"
+        "path": "icons/1f43d.svg"
       }
     },
     {
@@ -6105,7 +6105,7 @@ function run() {
       "match": "paw prints #4 : feet, paw, paws, print, prints",
       "arg": "🐾",
       "icon": {
-        "path": "icons/1f43e.png"
+        "path": "icons/1f43e.svg"
       }
     },
     {
@@ -6114,7 +6114,7 @@ function run() {
       "match": "chipmunk #4",
       "arg": "🐿️",
       "icon": {
-        "path": "icons/1f43f-fe0f.png"
+        "path": "icons/1f43f-fe0f.svg"
       }
     },
     {
@@ -6124,7 +6124,7 @@ function run() {
       "match": "lion face #4 : alpha, animal, face, leo, mane, order, rawr, roar, safari, strong, zodiac",
       "arg": "🦁",
       "icon": {
-        "path": "icons/1f981.png"
+        "path": "icons/1f981.svg"
       }
     },
     {
@@ -6134,7 +6134,7 @@ function run() {
       "match": "unicorn face #4 : face",
       "arg": "🦄",
       "icon": {
-        "path": "icons/1f984.png"
+        "path": "icons/1f984.svg"
       }
     },
     {
@@ -6144,7 +6144,7 @@ function run() {
       "match": "bat #4 : animal, vampire",
       "arg": "🦇",
       "icon": {
-        "path": "icons/1f987.png"
+        "path": "icons/1f987.svg"
       }
     },
     {
@@ -6154,7 +6154,7 @@ function run() {
       "match": "fox face #4 : animal, face",
       "arg": "🦊",
       "icon": {
-        "path": "icons/1f98a.png"
+        "path": "icons/1f98a.svg"
       }
     },
     {
@@ -6164,7 +6164,7 @@ function run() {
       "match": "deer #4 : animal",
       "arg": "🦌",
       "icon": {
-        "path": "icons/1f98c.png"
+        "path": "icons/1f98c.svg"
       }
     },
     {
@@ -6174,7 +6174,7 @@ function run() {
       "match": "gorilla #4 : animal",
       "arg": "🦍",
       "icon": {
-        "path": "icons/1f98d.png"
+        "path": "icons/1f98d.svg"
       }
     },
     {
@@ -6184,7 +6184,7 @@ function run() {
       "match": "rhinoceros #4 : animal",
       "arg": "🦏",
       "icon": {
-        "path": "icons/1f98f.png"
+        "path": "icons/1f98f.svg"
       }
     },
     {
@@ -6194,7 +6194,7 @@ function run() {
       "match": "giraffe face #4 : animal, spots",
       "arg": "🦒",
       "icon": {
-        "path": "icons/1f992.png"
+        "path": "icons/1f992.svg"
       }
     },
     {
@@ -6204,7 +6204,7 @@ function run() {
       "match": "zebra face #4 : animal, stripe",
       "arg": "🦓",
       "icon": {
-        "path": "icons/1f993.png"
+        "path": "icons/1f993.svg"
       }
     },
     {
@@ -6214,7 +6214,7 @@ function run() {
       "match": "hedgehog #4 : animal, spiny",
       "arg": "🦔",
       "icon": {
-        "path": "icons/1f994.png"
+        "path": "icons/1f994.svg"
       }
     },
     {
@@ -6224,7 +6224,7 @@ function run() {
       "match": "kangaroo #4 : animal, joey, jump, marsupial",
       "arg": "🦘",
       "icon": {
-        "path": "icons/1f998.png"
+        "path": "icons/1f998.svg"
       }
     },
     {
@@ -6234,7 +6234,7 @@ function run() {
       "match": "llama #4 : alpaca, animal, guanaco, vicuña, wool",
       "arg": "🦙",
       "icon": {
-        "path": "icons/1f999.png"
+        "path": "icons/1f999.svg"
       }
     },
     {
@@ -6244,7 +6244,7 @@ function run() {
       "match": "hippopotamus #4 : animal, hippo",
       "arg": "🦛",
       "icon": {
-        "path": "icons/1f99b.png"
+        "path": "icons/1f99b.svg"
       }
     },
     {
@@ -6254,7 +6254,7 @@ function run() {
       "match": "raccoon #4 : animal, curious, sly",
       "arg": "🦝",
       "icon": {
-        "path": "icons/1f99d.png"
+        "path": "icons/1f99d.svg"
       }
     },
     {
@@ -6264,7 +6264,7 @@ function run() {
       "match": "badger #4 : animal, honey, pester",
       "arg": "🦡",
       "icon": {
-        "path": "icons/1f9a1.png"
+        "path": "icons/1f9a1.svg"
       }
     },
     {
@@ -6274,7 +6274,7 @@ function run() {
       "match": "mammoth #4 : animal, extinction, large, tusk, wooly",
       "arg": "🦣",
       "icon": {
-        "path": "icons/1f9a3.png"
+        "path": "icons/1f9a3.svg"
       }
     },
     {
@@ -6284,7 +6284,7 @@ function run() {
       "match": "sloth #4 : lazy, slow",
       "arg": "🦥",
       "icon": {
-        "path": "icons/1f9a5.png"
+        "path": "icons/1f9a5.svg"
       }
     },
     {
@@ -6294,7 +6294,7 @@ function run() {
       "match": "otter #4 : animal, fishing, playful",
       "arg": "🦦",
       "icon": {
-        "path": "icons/1f9a6.png"
+        "path": "icons/1f9a6.svg"
       }
     },
     {
@@ -6304,7 +6304,7 @@ function run() {
       "match": "orangutan #4 : animal, ape, monkey",
       "arg": "🦧",
       "icon": {
-        "path": "icons/1f9a7.png"
+        "path": "icons/1f9a7.svg"
       }
     },
     {
@@ -6314,7 +6314,7 @@ function run() {
       "match": "skunk #4 : animal, stink",
       "arg": "🦨",
       "icon": {
-        "path": "icons/1f9a8.png"
+        "path": "icons/1f9a8.svg"
       }
     },
     {
@@ -6324,7 +6324,7 @@ function run() {
       "match": "beaver #4 : animal, dam, teeth",
       "arg": "🦫",
       "icon": {
-        "path": "icons/1f9ab.png"
+        "path": "icons/1f9ab.svg"
       }
     },
     {
@@ -6334,7 +6334,7 @@ function run() {
       "match": "bison #4 : animal, buffalo, herd, wisent",
       "arg": "🦬",
       "icon": {
-        "path": "icons/1f9ac.png"
+        "path": "icons/1f9ac.svg"
       }
     },
     {
@@ -6344,7 +6344,7 @@ function run() {
       "match": "guide dog #4 : accessibility, animal, blind, dog, guide",
       "arg": "🦮",
       "icon": {
-        "path": "icons/1f9ae.png"
+        "path": "icons/1f9ae.svg"
       }
     },
     {
@@ -6354,7 +6354,7 @@ function run() {
       "match": "moose #4 : alces, animal, antlers, elk, mammal",
       "arg": "🫎",
       "icon": {
-        "path": "icons/1face.png"
+        "path": "icons/1face.svg"
       }
     },
     {
@@ -6364,7 +6364,7 @@ function run() {
       "match": "donkey #4 : animal, ass, burro, hinny, mammal, mule, stubborn",
       "arg": "🫏",
       "icon": {
-        "path": "icons/1facf.png"
+        "path": "icons/1facf.svg"
       }
     },
     {
@@ -6374,7 +6374,7 @@ function run() {
       "match": "rooster #4 : animal, bird, ornithology",
       "arg": "🐓",
       "icon": {
-        "path": "icons/1f413.png"
+        "path": "icons/1f413.svg"
       }
     },
     {
@@ -6384,7 +6384,7 @@ function run() {
       "match": "chicken #4 : animal, bird, ornithology",
       "arg": "🐔",
       "icon": {
-        "path": "icons/1f414.png"
+        "path": "icons/1f414.svg"
       }
     },
     {
@@ -6394,7 +6394,7 @@ function run() {
       "match": "hatching chick #4 : animal, baby, bird, chick, egg, hatching",
       "arg": "🐣",
       "icon": {
-        "path": "icons/1f423.png"
+        "path": "icons/1f423.svg"
       }
     },
     {
@@ -6404,7 +6404,7 @@ function run() {
       "match": "baby chick #4 : animal, baby, bird, chick, ornithology",
       "arg": "🐤",
       "icon": {
-        "path": "icons/1f424.png"
+        "path": "icons/1f424.svg"
       }
     },
     {
@@ -6414,7 +6414,7 @@ function run() {
       "match": "front-facing baby chick #4 : animal, baby, bird, chick, front-facing, newborn, ornithology",
       "arg": "🐥",
       "icon": {
-        "path": "icons/1f425.png"
+        "path": "icons/1f425.svg"
       }
     },
     {
@@ -6424,7 +6424,7 @@ function run() {
       "match": "phoenix #4 : ascend, ascension, emerge, fantasy, firebird, glory, immortal, rebirth, reincarnation, reinvent, renewal, revival, revive, rise, transform",
       "arg": "🐦‍🔥",
       "icon": {
-        "path": "icons/1f426-200d-1f525.png"
+        "path": "icons/1f426-200d-1f525.svg"
       }
     },
     {
@@ -6434,7 +6434,7 @@ function run() {
       "match": "black bird #4 : animal, beak, bird, black, caw, corvid, crow, ornithology, raven, rook",
       "arg": "🐦‍⬛",
       "icon": {
-        "path": "icons/1f426-200d-2b1b.png"
+        "path": "icons/1f426-200d-2b1b.svg"
       }
     },
     {
@@ -6444,7 +6444,7 @@ function run() {
       "match": "bird #4 : animal, ornithology",
       "arg": "🐦",
       "icon": {
-        "path": "icons/1f426.png"
+        "path": "icons/1f426.svg"
       }
     },
     {
@@ -6454,7 +6454,7 @@ function run() {
       "match": "penguin #4 : animal, antarctica, bird, ornithology",
       "arg": "🐧",
       "icon": {
-        "path": "icons/1f427.png"
+        "path": "icons/1f427.svg"
       }
     },
     {
@@ -6463,7 +6463,7 @@ function run() {
       "match": "dove #4",
       "arg": "🕊️",
       "icon": {
-        "path": "icons/1f54a-fe0f.png"
+        "path": "icons/1f54a-fe0f.svg"
       }
     },
     {
@@ -6473,7 +6473,7 @@ function run() {
       "match": "turkey #4 : bird, gobble, thanksgiving",
       "arg": "🦃",
       "icon": {
-        "path": "icons/1f983.png"
+        "path": "icons/1f983.svg"
       }
     },
     {
@@ -6483,7 +6483,7 @@ function run() {
       "match": "eagle #4 : animal, bird, ornithology",
       "arg": "🦅",
       "icon": {
-        "path": "icons/1f985.png"
+        "path": "icons/1f985.svg"
       }
     },
     {
@@ -6493,7 +6493,7 @@ function run() {
       "match": "duck #4 : animal, bird, ornithology",
       "arg": "🦆",
       "icon": {
-        "path": "icons/1f986.png"
+        "path": "icons/1f986.svg"
       }
     },
     {
@@ -6503,7 +6503,7 @@ function run() {
       "match": "owl #4 : animal, bird, ornithology, wise",
       "arg": "🦉",
       "icon": {
-        "path": "icons/1f989.png"
+        "path": "icons/1f989.svg"
       }
     },
     {
@@ -6513,7 +6513,7 @@ function run() {
       "match": "peacock #4 : animal, bird, colorful, ornithology, ostentatious, peahen, pretty, proud",
       "arg": "🦚",
       "icon": {
-        "path": "icons/1f99a.png"
+        "path": "icons/1f99a.svg"
       }
     },
     {
@@ -6523,7 +6523,7 @@ function run() {
       "match": "parrot #4 : animal, bird, ornithology, pirate, talk",
       "arg": "🦜",
       "icon": {
-        "path": "icons/1f99c.png"
+        "path": "icons/1f99c.svg"
       }
     },
     {
@@ -6533,7 +6533,7 @@ function run() {
       "match": "swan #4 : animal, bird, cygnet, duckling, ornithology, ugly",
       "arg": "🦢",
       "icon": {
-        "path": "icons/1f9a2.png"
+        "path": "icons/1f9a2.svg"
       }
     },
     {
@@ -6543,7 +6543,7 @@ function run() {
       "match": "dodo #4 : animal, bird, extinction, large, ornithology",
       "arg": "🦤",
       "icon": {
-        "path": "icons/1f9a4.png"
+        "path": "icons/1f9a4.svg"
       }
     },
     {
@@ -6553,7 +6553,7 @@ function run() {
       "match": "flamingo #4 : animal, bird, flamboyant, ornithology, tropical",
       "arg": "🦩",
       "icon": {
-        "path": "icons/1f9a9.png"
+        "path": "icons/1f9a9.svg"
       }
     },
     {
@@ -6563,7 +6563,7 @@ function run() {
       "match": "feather #4 : bird, flight, light, plumage",
       "arg": "🪶",
       "icon": {
-        "path": "icons/1fab6.png"
+        "path": "icons/1fab6.svg"
       }
     },
     {
@@ -6573,7 +6573,7 @@ function run() {
       "match": "wing #4 : angelic, ascend, aviation, bird, fly, flying, heavenly, mythology, soar",
       "arg": "🪽",
       "icon": {
-        "path": "icons/1fabd.png"
+        "path": "icons/1fabd.svg"
       }
     },
     {
@@ -6583,7 +6583,7 @@ function run() {
       "match": "goose #4 : animal, bird, duck, flock, fowl, gaggle, gander, geese, honk, ornithology, silly",
       "arg": "🪿",
       "icon": {
-        "path": "icons/1fabf.png"
+        "path": "icons/1fabf.svg"
       }
     },
     {
@@ -6593,7 +6593,7 @@ function run() {
       "match": "frog face #4 : animal, face",
       "arg": "🐸",
       "icon": {
-        "path": "icons/1f438.png"
+        "path": "icons/1f438.svg"
       }
     },
     {
@@ -6603,7 +6603,7 @@ function run() {
       "match": "dragon #4 : animal, fairy, fairytale, knights, tale",
       "arg": "🐉",
       "icon": {
-        "path": "icons/1f409.png"
+        "path": "icons/1f409.svg"
       }
     },
     {
@@ -6613,7 +6613,7 @@ function run() {
       "match": "crocodile #4 : animal, zoo",
       "arg": "🐊",
       "icon": {
-        "path": "icons/1f40a.png"
+        "path": "icons/1f40a.svg"
       }
     },
     {
@@ -6623,7 +6623,7 @@ function run() {
       "match": "snake #4 : animal, bearer, ophiuchus, serpent, zodiac",
       "arg": "🐍",
       "icon": {
-        "path": "icons/1f40d.png"
+        "path": "icons/1f40d.svg"
       }
     },
     {
@@ -6633,7 +6633,7 @@ function run() {
       "match": "turtle #4 : animal, terrapin, tortoise",
       "arg": "🐢",
       "icon": {
-        "path": "icons/1f422.png"
+        "path": "icons/1f422.svg"
       }
     },
     {
@@ -6643,7 +6643,7 @@ function run() {
       "match": "dragon face #4 : animal, dragon, face, fairy, fairytale, tale",
       "arg": "🐲",
       "icon": {
-        "path": "icons/1f432.png"
+        "path": "icons/1f432.svg"
       }
     },
     {
@@ -6653,7 +6653,7 @@ function run() {
       "match": "lizard #4 : animal, reptile",
       "arg": "🦎",
       "icon": {
-        "path": "icons/1f98e.png"
+        "path": "icons/1f98e.svg"
       }
     },
     {
@@ -6663,7 +6663,7 @@ function run() {
       "match": "sauropod #4 : brachiosaurus, brontosaurus, dinosaur, diplodocus",
       "arg": "🦕",
       "icon": {
-        "path": "icons/1f995.png"
+        "path": "icons/1f995.svg"
       }
     },
     {
@@ -6673,7 +6673,7 @@ function run() {
       "match": "t-rex #4 : dinosaur, rex, t, t-rex, tyrannosaurus",
       "arg": "🦖",
       "icon": {
-        "path": "icons/1f996.png"
+        "path": "icons/1f996.svg"
       }
     },
     {
@@ -6683,7 +6683,7 @@ function run() {
       "match": "whale #4 : animal, beach, ocean",
       "arg": "🐋",
       "icon": {
-        "path": "icons/1f40b.png"
+        "path": "icons/1f40b.svg"
       }
     },
     {
@@ -6693,7 +6693,7 @@ function run() {
       "match": "octopus #4 : animal, creature, ocean",
       "arg": "🐙",
       "icon": {
-        "path": "icons/1f419.png"
+        "path": "icons/1f419.svg"
       }
     },
     {
@@ -6703,7 +6703,7 @@ function run() {
       "match": "spiral shell #4 : animal, beach, conch, sea, shell, spiral",
       "arg": "🐚",
       "icon": {
-        "path": "icons/1f41a.png"
+        "path": "icons/1f41a.svg"
       }
     },
     {
@@ -6713,7 +6713,7 @@ function run() {
       "match": "fish #4 : animal, dinner, fishes, fishing, pisces, zodiac",
       "arg": "🐟",
       "icon": {
-        "path": "icons/1f41f.png"
+        "path": "icons/1f41f.svg"
       }
     },
     {
@@ -6723,7 +6723,7 @@ function run() {
       "match": "tropical fish #4 : animal, fish, fishes, tropical",
       "arg": "🐠",
       "icon": {
-        "path": "icons/1f420.png"
+        "path": "icons/1f420.svg"
       }
     },
     {
@@ -6733,7 +6733,7 @@ function run() {
       "match": "blowfish #4 : animal, fish",
       "arg": "🐡",
       "icon": {
-        "path": "icons/1f421.png"
+        "path": "icons/1f421.svg"
       }
     },
     {
@@ -6743,7 +6743,7 @@ function run() {
       "match": "dolphin #4 : animal, beach, flipper, ocean",
       "arg": "🐬",
       "icon": {
-        "path": "icons/1f42c.png"
+        "path": "icons/1f42c.svg"
       }
     },
     {
@@ -6753,7 +6753,7 @@ function run() {
       "match": "spouting whale #4 : animal, beach, face, ocean, spouting, whale",
       "arg": "🐳",
       "icon": {
-        "path": "icons/1f433.png"
+        "path": "icons/1f433.svg"
       }
     },
     {
@@ -6763,7 +6763,7 @@ function run() {
       "match": "crab #4 : cancer, zodiac",
       "arg": "🦀",
       "icon": {
-        "path": "icons/1f980.png"
+        "path": "icons/1f980.svg"
       }
     },
     {
@@ -6773,7 +6773,7 @@ function run() {
       "match": "shark #4 : animal, fish",
       "arg": "🦈",
       "icon": {
-        "path": "icons/1f988.png"
+        "path": "icons/1f988.svg"
       }
     },
     {
@@ -6783,7 +6783,7 @@ function run() {
       "match": "shrimp #4 : food, shellfish, small",
       "arg": "🦐",
       "icon": {
-        "path": "icons/1f990.png"
+        "path": "icons/1f990.svg"
       }
     },
     {
@@ -6793,7 +6793,7 @@ function run() {
       "match": "squid #4 : animal, food, mollusk",
       "arg": "🦑",
       "icon": {
-        "path": "icons/1f991.png"
+        "path": "icons/1f991.svg"
       }
     },
     {
@@ -6803,7 +6803,7 @@ function run() {
       "match": "lobster #4 : animal, bisque, claws, seafood",
       "arg": "🦞",
       "icon": {
-        "path": "icons/1f99e.png"
+        "path": "icons/1f99e.svg"
       }
     },
     {
@@ -6813,7 +6813,7 @@ function run() {
       "match": "oyster #4 : diving, pearl",
       "arg": "🦪",
       "icon": {
-        "path": "icons/1f9aa.png"
+        "path": "icons/1f9aa.svg"
       }
     },
     {
@@ -6823,7 +6823,7 @@ function run() {
       "match": "seal #4 : animal, lion, ocean, sea",
       "arg": "🦭",
       "icon": {
-        "path": "icons/1f9ad.png"
+        "path": "icons/1f9ad.svg"
       }
     },
     {
@@ -6833,7 +6833,7 @@ function run() {
       "match": "coral #4 : change, climate, ocean, reef, sea",
       "arg": "🪸",
       "icon": {
-        "path": "icons/1fab8.png"
+        "path": "icons/1fab8.svg"
       }
     },
     {
@@ -6843,7 +6843,7 @@ function run() {
       "match": "jellyfish #4 : animal, aquarium, burn, invertebrate, jelly, life, marine, ocean, ouch, plankton, sea, sting, stinger, tentacles",
       "arg": "🪼",
       "icon": {
-        "path": "icons/1fabc.png"
+        "path": "icons/1fabc.svg"
       }
     },
     {
@@ -6853,7 +6853,7 @@ function run() {
       "match": "orca #4 : marine, ocean, whale",
       "arg": "🫍",
       "icon": {
-        "path": "icons/1facd.png"
+        "path": "icons/1facd.svg"
       }
     },
     {
@@ -6863,7 +6863,7 @@ function run() {
       "match": "snail #4 : animal, escargot, garden, nature, slug",
       "arg": "🐌",
       "icon": {
-        "path": "icons/1f40c.png"
+        "path": "icons/1f40c.svg"
       }
     },
     {
@@ -6873,7 +6873,7 @@ function run() {
       "match": "bug #4 : animal, garden, insect",
       "arg": "🐛",
       "icon": {
-        "path": "icons/1f41b.png"
+        "path": "icons/1f41b.svg"
       }
     },
     {
@@ -6883,7 +6883,7 @@ function run() {
       "match": "ant #4 : animal, garden, insect",
       "arg": "🐜",
       "icon": {
-        "path": "icons/1f41c.png"
+        "path": "icons/1f41c.svg"
       }
     },
     {
@@ -6893,7 +6893,7 @@ function run() {
       "match": "honeybee #4 : animal, bee, bumblebee, honey, insect, nature, spring",
       "arg": "🐝",
       "icon": {
-        "path": "icons/1f41d.png"
+        "path": "icons/1f41d.svg"
       }
     },
     {
@@ -6903,7 +6903,7 @@ function run() {
       "match": "lady beetle #4 : animal, beetle, garden, insect, lady, ladybird, ladybug, nature",
       "arg": "🐞",
       "icon": {
-        "path": "icons/1f41e.png"
+        "path": "icons/1f41e.svg"
       }
     },
     {
@@ -6912,7 +6912,7 @@ function run() {
       "match": "spider #4",
       "arg": "🕷️",
       "icon": {
-        "path": "icons/1f577-fe0f.png"
+        "path": "icons/1f577-fe0f.svg"
       }
     },
     {
@@ -6921,7 +6921,7 @@ function run() {
       "match": "spider web #4",
       "arg": "🕸️",
       "icon": {
-        "path": "icons/1f578-fe0f.png"
+        "path": "icons/1f578-fe0f.svg"
       }
     },
     {
@@ -6931,7 +6931,7 @@ function run() {
       "match": "scorpion #4 : scorpio, scorpius, zodiac",
       "arg": "🦂",
       "icon": {
-        "path": "icons/1f982.png"
+        "path": "icons/1f982.svg"
       }
     },
     {
@@ -6941,7 +6941,7 @@ function run() {
       "match": "butterfly #4 : insect, pretty",
       "arg": "🦋",
       "icon": {
-        "path": "icons/1f98b.png"
+        "path": "icons/1f98b.svg"
       }
     },
     {
@@ -6951,7 +6951,7 @@ function run() {
       "match": "cricket #4 : animal, bug, grasshopper, insect, orthoptera",
       "arg": "🦗",
       "icon": {
-        "path": "icons/1f997.png"
+        "path": "icons/1f997.svg"
       }
     },
     {
@@ -6961,7 +6961,7 @@ function run() {
       "match": "mosquito #4 : bite, disease, fever, insect, malaria, pest, virus",
       "arg": "🦟",
       "icon": {
-        "path": "icons/1f99f.png"
+        "path": "icons/1f99f.svg"
       }
     },
     {
@@ -6971,7 +6971,7 @@ function run() {
       "match": "microbe #4 : amoeba, bacteria, science, virus",
       "arg": "🦠",
       "icon": {
-        "path": "icons/1f9a0.png"
+        "path": "icons/1f9a0.svg"
       }
     },
     {
@@ -6981,7 +6981,7 @@ function run() {
       "match": "fly #4 : animal, disease, insect, maggot, pest, rotting",
       "arg": "🪰",
       "icon": {
-        "path": "icons/1fab0.png"
+        "path": "icons/1fab0.svg"
       }
     },
     {
@@ -6991,7 +6991,7 @@ function run() {
       "match": "worm #4 : animal, annelid, earthworm, parasite",
       "arg": "🪱",
       "icon": {
-        "path": "icons/1fab1.png"
+        "path": "icons/1fab1.svg"
       }
     },
     {
@@ -7001,7 +7001,7 @@ function run() {
       "match": "beetle #4 : animal, bug, insect",
       "arg": "🪲",
       "icon": {
-        "path": "icons/1fab2.png"
+        "path": "icons/1fab2.svg"
       }
     },
     {
@@ -7011,7 +7011,7 @@ function run() {
       "match": "cockroach #4 : animal, insect, pest, roach",
       "arg": "🪳",
       "icon": {
-        "path": "icons/1fab3.png"
+        "path": "icons/1fab3.svg"
       }
     },
     {
@@ -7021,7 +7021,7 @@ function run() {
       "match": "tulip #4 : blossom, flower, growth, plant",
       "arg": "🌷",
       "icon": {
-        "path": "icons/1f337.png"
+        "path": "icons/1f337.svg"
       }
     },
     {
@@ -7031,7 +7031,7 @@ function run() {
       "match": "cherry blossom #4 : blossom, cherry, flower, plant, spring, springtime",
       "arg": "🌸",
       "icon": {
-        "path": "icons/1f338.png"
+        "path": "icons/1f338.svg"
       }
     },
     {
@@ -7041,7 +7041,7 @@ function run() {
       "match": "rose #4 : beauty, elegant, flower, love, plant, red, valentine",
       "arg": "🌹",
       "icon": {
-        "path": "icons/1f339.png"
+        "path": "icons/1f339.svg"
       }
     },
     {
@@ -7051,7 +7051,7 @@ function run() {
       "match": "hibiscus #4 : flower, plant",
       "arg": "🌺",
       "icon": {
-        "path": "icons/1f33a.png"
+        "path": "icons/1f33a.svg"
       }
     },
     {
@@ -7061,7 +7061,7 @@ function run() {
       "match": "sunflower #4 : flower, outdoors, plant, sun",
       "arg": "🌻",
       "icon": {
-        "path": "icons/1f33b.png"
+        "path": "icons/1f33b.svg"
       }
     },
     {
@@ -7071,7 +7071,7 @@ function run() {
       "match": "blossom #4 : buttercup, dandelion, flower, plant",
       "arg": "🌼",
       "icon": {
-        "path": "icons/1f33c.png"
+        "path": "icons/1f33c.svg"
       }
     },
     {
@@ -7080,7 +7080,7 @@ function run() {
       "match": "rosette #4",
       "arg": "🏵️",
       "icon": {
-        "path": "icons/1f3f5-fe0f.png"
+        "path": "icons/1f3f5-fe0f.svg"
       }
     },
     {
@@ -7090,7 +7090,7 @@ function run() {
       "match": "bouquet #4 : anniversary, birthday, date, flower, love, plant, romance",
       "arg": "💐",
       "icon": {
-        "path": "icons/1f490.png"
+        "path": "icons/1f490.svg"
       }
     },
     {
@@ -7100,7 +7100,7 @@ function run() {
       "match": "white flower #4 : flower, white",
       "arg": "💮",
       "icon": {
-        "path": "icons/1f4ae.png"
+        "path": "icons/1f4ae.svg"
       }
     },
     {
@@ -7110,7 +7110,7 @@ function run() {
       "match": "wilted flower #4 : dying, flower, wilted",
       "arg": "🥀",
       "icon": {
-        "path": "icons/1f940.png"
+        "path": "icons/1f940.svg"
       }
     },
     {
@@ -7120,7 +7120,7 @@ function run() {
       "match": "lotus #4 : beauty, buddhism, calm, flower, hinduism, peace, purity, serenity",
       "arg": "🪷",
       "icon": {
-        "path": "icons/1fab7.png"
+        "path": "icons/1fab7.svg"
       }
     },
     {
@@ -7130,7 +7130,7 @@ function run() {
       "match": "hyacinth #4 : bloom, bluebonnet, flower, indigo, lavender, lilac, lupine, plant, purple, shrub, snapdragon, spring, violet",
       "arg": "🪻",
       "icon": {
-        "path": "icons/1fabb.png"
+        "path": "icons/1fabb.svg"
       }
     },
     {
@@ -7140,7 +7140,7 @@ function run() {
       "match": "seedling #4 : plant, sapling, sprout, young",
       "arg": "🌱",
       "icon": {
-        "path": "icons/1f331.png"
+        "path": "icons/1f331.svg"
       }
     },
     {
@@ -7150,7 +7150,7 @@ function run() {
       "match": "evergreen tree #4 : christmas, evergreen, forest, pine, tree",
       "arg": "🌲",
       "icon": {
-        "path": "icons/1f332.png"
+        "path": "icons/1f332.svg"
       }
     },
     {
@@ -7160,7 +7160,7 @@ function run() {
       "match": "deciduous tree #4 : deciduous, forest, green, habitat, shedding, tree",
       "arg": "🌳",
       "icon": {
-        "path": "icons/1f333.png"
+        "path": "icons/1f333.svg"
       }
     },
     {
@@ -7170,7 +7170,7 @@ function run() {
       "match": "palm tree #4 : beach, palm, plant, tree, tropical",
       "arg": "🌴",
       "icon": {
-        "path": "icons/1f334.png"
+        "path": "icons/1f334.svg"
       }
     },
     {
@@ -7180,7 +7180,7 @@ function run() {
       "match": "cactus #4 : desert, drought, nature, plant",
       "arg": "🌵",
       "icon": {
-        "path": "icons/1f335.png"
+        "path": "icons/1f335.svg"
       }
     },
     {
@@ -7190,7 +7190,7 @@ function run() {
       "match": "ear of rice #4 : ear, grain, grains, plant, rice, sheaf",
       "arg": "🌾",
       "icon": {
-        "path": "icons/1f33e.png"
+        "path": "icons/1f33e.svg"
       }
     },
     {
@@ -7200,7 +7200,7 @@ function run() {
       "match": "herb #4 : leaf, plant",
       "arg": "🌿",
       "icon": {
-        "path": "icons/1f33f.png"
+        "path": "icons/1f33f.svg"
       }
     },
     {
@@ -7210,7 +7210,7 @@ function run() {
       "match": "four leaf clover #4 : 4, clover, four, four-leaf, irish, leaf, lucky, plant",
       "arg": "🍀",
       "icon": {
-        "path": "icons/1f340.png"
+        "path": "icons/1f340.svg"
       }
     },
     {
@@ -7220,7 +7220,7 @@ function run() {
       "match": "maple leaf #4 : falling, leaf, maple",
       "arg": "🍁",
       "icon": {
-        "path": "icons/1f341.png"
+        "path": "icons/1f341.svg"
       }
     },
     {
@@ -7230,7 +7230,7 @@ function run() {
       "match": "fallen leaf #4 : autumn, fall, fallen, falling, leaf",
       "arg": "🍂",
       "icon": {
-        "path": "icons/1f342.png"
+        "path": "icons/1f342.svg"
       }
     },
     {
@@ -7240,7 +7240,7 @@ function run() {
       "match": "leaf fluttering in wind #4 : blow, flutter, fluttering, leaf, wind",
       "arg": "🍃",
       "icon": {
-        "path": "icons/1f343.png"
+        "path": "icons/1f343.svg"
       }
     },
     {
@@ -7250,7 +7250,7 @@ function run() {
       "match": "mushroom #4 : fungus, toadstool",
       "arg": "🍄",
       "icon": {
-        "path": "icons/1f344.png"
+        "path": "icons/1f344.svg"
       }
     },
     {
@@ -7260,7 +7260,7 @@ function run() {
       "match": "potted plant #4 : decor, grow, house, nurturing, plant, pot, potted",
       "arg": "🪴",
       "icon": {
-        "path": "icons/1fab4.png"
+        "path": "icons/1fab4.svg"
       }
     },
     {
@@ -7270,7 +7270,7 @@ function run() {
       "match": "empty nest #4 : branch, empty, home, nest, nesting",
       "arg": "🪹",
       "icon": {
-        "path": "icons/1fab9.png"
+        "path": "icons/1fab9.svg"
       }
     },
     {
@@ -7280,7 +7280,7 @@ function run() {
       "match": "nest with eggs #4 : bird, branch, egg, eggs, nest, nesting",
       "arg": "🪺",
       "icon": {
-        "path": "icons/1faba.png"
+        "path": "icons/1faba.svg"
       }
     },
     {
@@ -7290,7 +7290,7 @@ function run() {
       "match": "leafless tree #4 : bare, barren, branches, dead, drought, leafless, tree, trunk, winter, wood",
       "arg": "🪾",
       "icon": {
-        "path": "icons/1fabe.png"
+        "path": "icons/1fabe.svg"
       }
     },
     {
@@ -7299,7 +7299,7 @@ function run() {
       "match": "shamrock #4",
       "arg": "☘️",
       "icon": {
-        "path": "icons/2618-fe0f.png"
+        "path": "icons/2618-fe0f.svg"
       }
     },
     {
@@ -7309,7 +7309,7 @@ function run() {
       "match": "tomato #5 : food, fruit, vegetable",
       "arg": "🍅",
       "icon": {
-        "path": "icons/1f345.png"
+        "path": "icons/1f345.svg"
       }
     },
     {
@@ -7319,7 +7319,7 @@ function run() {
       "match": "grapes #5 : dionysus, fruit, grape",
       "arg": "🍇",
       "icon": {
-        "path": "icons/1f347.png"
+        "path": "icons/1f347.svg"
       }
     },
     {
@@ -7329,7 +7329,7 @@ function run() {
       "match": "melon #5 : cantaloupe, fruit",
       "arg": "🍈",
       "icon": {
-        "path": "icons/1f348.png"
+        "path": "icons/1f348.svg"
       }
     },
     {
@@ -7339,7 +7339,7 @@ function run() {
       "match": "watermelon #5 : fruit",
       "arg": "🍉",
       "icon": {
-        "path": "icons/1f349.png"
+        "path": "icons/1f349.svg"
       }
     },
     {
@@ -7349,7 +7349,7 @@ function run() {
       "match": "tangerine #5 : c, citrus, fruit, nectarine, orange, vitamin",
       "arg": "🍊",
       "icon": {
-        "path": "icons/1f34a.png"
+        "path": "icons/1f34a.svg"
       }
     },
     {
@@ -7359,7 +7359,7 @@ function run() {
       "match": "lime #5 : acidity, citrus, cocktail, fruit, garnish, key, margarita, mojito, refreshing, salsa, sour, tangy, tequila, tropical, zest",
       "arg": "🍋‍🟩",
       "icon": {
-        "path": "icons/1f34b-200d-1f7e9.png"
+        "path": "icons/1f34b-200d-1f7e9.svg"
       }
     },
     {
@@ -7369,7 +7369,7 @@ function run() {
       "match": "lemon #5 : citrus, fruit, sour",
       "arg": "🍋",
       "icon": {
-        "path": "icons/1f34b.png"
+        "path": "icons/1f34b.svg"
       }
     },
     {
@@ -7379,7 +7379,7 @@ function run() {
       "match": "banana #5 : fruit, potassium",
       "arg": "🍌",
       "icon": {
-        "path": "icons/1f34c.png"
+        "path": "icons/1f34c.svg"
       }
     },
     {
@@ -7389,7 +7389,7 @@ function run() {
       "match": "pineapple #5 : colada, fruit, pina, tropical",
       "arg": "🍍",
       "icon": {
-        "path": "icons/1f34d.png"
+        "path": "icons/1f34d.svg"
       }
     },
     {
@@ -7399,7 +7399,7 @@ function run() {
       "match": "red apple #5 : apple, diet, food, fruit, health, red, ripe",
       "arg": "🍎",
       "icon": {
-        "path": "icons/1f34e.png"
+        "path": "icons/1f34e.svg"
       }
     },
     {
@@ -7409,7 +7409,7 @@ function run() {
       "match": "green apple #5 : apple, fruit, green",
       "arg": "🍏",
       "icon": {
-        "path": "icons/1f34f.png"
+        "path": "icons/1f34f.svg"
       }
     },
     {
@@ -7419,7 +7419,7 @@ function run() {
       "match": "pear #5 : fruit",
       "arg": "🍐",
       "icon": {
-        "path": "icons/1f350.png"
+        "path": "icons/1f350.svg"
       }
     },
     {
@@ -7429,7 +7429,7 @@ function run() {
       "match": "peach #5 : fruit",
       "arg": "🍑",
       "icon": {
-        "path": "icons/1f351.png"
+        "path": "icons/1f351.svg"
       }
     },
     {
@@ -7439,7 +7439,7 @@ function run() {
       "match": "cherries #5 : berries, cherry, fruit, red",
       "arg": "🍒",
       "icon": {
-        "path": "icons/1f352.png"
+        "path": "icons/1f352.svg"
       }
     },
     {
@@ -7449,7 +7449,7 @@ function run() {
       "match": "strawberry #5 : berry, fruit",
       "arg": "🍓",
       "icon": {
-        "path": "icons/1f353.png"
+        "path": "icons/1f353.svg"
       }
     },
     {
@@ -7459,7 +7459,7 @@ function run() {
       "match": "kiwifruit #5 : food, fruit, kiwi",
       "arg": "🥝",
       "icon": {
-        "path": "icons/1f95d.png"
+        "path": "icons/1f95d.svg"
       }
     },
     {
@@ -7469,7 +7469,7 @@ function run() {
       "match": "coconut #5 : colada, palm, piña",
       "arg": "🥥",
       "icon": {
-        "path": "icons/1f965.png"
+        "path": "icons/1f965.svg"
       }
     },
     {
@@ -7479,7 +7479,7 @@ function run() {
       "match": "mango #5 : food, fruit, tropical",
       "arg": "🥭",
       "icon": {
-        "path": "icons/1f96d.png"
+        "path": "icons/1f96d.svg"
       }
     },
     {
@@ -7489,7 +7489,7 @@ function run() {
       "match": "blueberries #5 : berries, berry, bilberry, blue, blueberry, food, fruit",
       "arg": "🫐",
       "icon": {
-        "path": "icons/1fad0.png"
+        "path": "icons/1fad0.svg"
       }
     },
     {
@@ -7499,7 +7499,7 @@ function run() {
       "match": "olive #5 : food",
       "arg": "🫒",
       "icon": {
-        "path": "icons/1fad2.png"
+        "path": "icons/1fad2.svg"
       }
     },
     {
@@ -7509,7 +7509,7 @@ function run() {
       "match": "chestnut #5 : almond, plant",
       "arg": "🌰",
       "icon": {
-        "path": "icons/1f330.png"
+        "path": "icons/1f330.svg"
       }
     },
     {
@@ -7518,7 +7518,7 @@ function run() {
       "match": "hot pepper #5",
       "arg": "🌶️",
       "icon": {
-        "path": "icons/1f336-fe0f.png"
+        "path": "icons/1f336-fe0f.svg"
       }
     },
     {
@@ -7528,7 +7528,7 @@ function run() {
       "match": "ear of maize #5 : corn, crops, ear, farm, maize, maze",
       "arg": "🌽",
       "icon": {
-        "path": "icons/1f33d.png"
+        "path": "icons/1f33d.svg"
       }
     },
     {
@@ -7538,7 +7538,7 @@ function run() {
       "match": "brown mushroom #5 : food, fungi, fungus, mushroom, nature, pizza, portobello, shiitake, shroom, spore, sprout, toppings, truffle, vegetable, vegetarian, veggie",
       "arg": "🍄‍🟫",
       "icon": {
-        "path": "icons/1f344-200d-1f7eb.png"
+        "path": "icons/1f344-200d-1f7eb.svg"
       }
     },
     {
@@ -7548,7 +7548,7 @@ function run() {
       "match": "aubergine #5 : aubergine, vegetable",
       "arg": "🍆",
       "icon": {
-        "path": "icons/1f346.png"
+        "path": "icons/1f346.svg"
       }
     },
     {
@@ -7558,7 +7558,7 @@ function run() {
       "match": "avocado #5 : food, fruit",
       "arg": "🥑",
       "icon": {
-        "path": "icons/1f951.png"
+        "path": "icons/1f951.svg"
       }
     },
     {
@@ -7568,7 +7568,7 @@ function run() {
       "match": "cucumber #5 : food, pickle, vegetable",
       "arg": "🥒",
       "icon": {
-        "path": "icons/1f952.png"
+        "path": "icons/1f952.svg"
       }
     },
     {
@@ -7578,7 +7578,7 @@ function run() {
       "match": "potato #5 : food, vegetable",
       "arg": "🥔",
       "icon": {
-        "path": "icons/1f954.png"
+        "path": "icons/1f954.svg"
       }
     },
     {
@@ -7588,7 +7588,7 @@ function run() {
       "match": "carrot #5 : food, vegetable",
       "arg": "🥕",
       "icon": {
-        "path": "icons/1f955.png"
+        "path": "icons/1f955.svg"
       }
     },
     {
@@ -7598,7 +7598,7 @@ function run() {
       "match": "peanuts #5 : food, nut, peanut, vegetable",
       "arg": "🥜",
       "icon": {
-        "path": "icons/1f95c.png"
+        "path": "icons/1f95c.svg"
       }
     },
     {
@@ -7608,7 +7608,7 @@ function run() {
       "match": "broccoli #5 : cabbage, wild",
       "arg": "🥦",
       "icon": {
-        "path": "icons/1f966.png"
+        "path": "icons/1f966.svg"
       }
     },
     {
@@ -7618,7 +7618,7 @@ function run() {
       "match": "leafy green #5 : bok, burgers, cabbage, choy, green, kale, leafy, lettuce, salad",
       "arg": "🥬",
       "icon": {
-        "path": "icons/1f96c.png"
+        "path": "icons/1f96c.svg"
       }
     },
     {
@@ -7628,7 +7628,7 @@ function run() {
       "match": "garlic #5 : flavoring",
       "arg": "🧄",
       "icon": {
-        "path": "icons/1f9c4.png"
+        "path": "icons/1f9c4.svg"
       }
     },
     {
@@ -7638,7 +7638,7 @@ function run() {
       "match": "onion #5 : flavoring",
       "arg": "🧅",
       "icon": {
-        "path": "icons/1f9c5.png"
+        "path": "icons/1f9c5.svg"
       }
     },
     {
@@ -7648,7 +7648,7 @@ function run() {
       "match": "bell pepper #5 : bell, capsicum, food, pepper, vegetable",
       "arg": "🫑",
       "icon": {
-        "path": "icons/1fad1.png"
+        "path": "icons/1fad1.svg"
       }
     },
     {
@@ -7658,7 +7658,7 @@ function run() {
       "match": "beans #5 : food, kidney, legume, small",
       "arg": "🫘",
       "icon": {
-        "path": "icons/1fad8.png"
+        "path": "icons/1fad8.svg"
       }
     },
     {
@@ -7668,7 +7668,7 @@ function run() {
       "match": "ginger root #5 : beer, ginger, health, herb, natural, root, spice",
       "arg": "🫚",
       "icon": {
-        "path": "icons/1fada.png"
+        "path": "icons/1fada.svg"
       }
     },
     {
@@ -7678,7 +7678,7 @@ function run() {
       "match": "pea pod #5 : beans, beanstalk, edamame, legume, pea, pod, soybean, vegetable, veggie",
       "arg": "🫛",
       "icon": {
-        "path": "icons/1fadb.png"
+        "path": "icons/1fadb.svg"
       }
     },
     {
@@ -7688,7 +7688,7 @@ function run() {
       "match": "root vegetable #5 : beet, food, garden, radish, root, salad, turnip, vegetable, vegetarian",
       "arg": "🫜",
       "icon": {
-        "path": "icons/1fadc.png"
+        "path": "icons/1fadc.svg"
       }
     },
     {
@@ -7698,7 +7698,7 @@ function run() {
       "match": "hot dog #5 : dog, frankfurter, hot, hotdog, sausage",
       "arg": "🌭",
       "icon": {
-        "path": "icons/1f32d.png"
+        "path": "icons/1f32d.svg"
       }
     },
     {
@@ -7708,7 +7708,7 @@ function run() {
       "match": "taco #5 : mexican",
       "arg": "🌮",
       "icon": {
-        "path": "icons/1f32e.png"
+        "path": "icons/1f32e.svg"
       }
     },
     {
@@ -7718,7 +7718,7 @@ function run() {
       "match": "burrito #5 : mexican, wrap",
       "arg": "🌯",
       "icon": {
-        "path": "icons/1f32f.png"
+        "path": "icons/1f32f.svg"
       }
     },
     {
@@ -7728,7 +7728,7 @@ function run() {
       "match": "hamburger #5 : burger, eat, fast, food, hungry",
       "arg": "🍔",
       "icon": {
-        "path": "icons/1f354.png"
+        "path": "icons/1f354.svg"
       }
     },
     {
@@ -7738,7 +7738,7 @@ function run() {
       "match": "slice of pizza #5 : cheese, food, hungry, pepperoni, slice",
       "arg": "🍕",
       "icon": {
-        "path": "icons/1f355.png"
+        "path": "icons/1f355.svg"
       }
     },
     {
@@ -7748,7 +7748,7 @@ function run() {
       "match": "meat on bone #5 : bone, meat",
       "arg": "🍖",
       "icon": {
-        "path": "icons/1f356.png"
+        "path": "icons/1f356.svg"
       }
     },
     {
@@ -7758,7 +7758,7 @@ function run() {
       "match": "poultry leg #5 : bone, chicken, drumstick, hungry, leg, poultry, turkey",
       "arg": "🍗",
       "icon": {
-        "path": "icons/1f357.png"
+        "path": "icons/1f357.svg"
       }
     },
     {
@@ -7768,7 +7768,7 @@ function run() {
       "match": "bread #5 : carbs, food, grain, loaf, restaurant, toast, wheat",
       "arg": "🍞",
       "icon": {
-        "path": "icons/1f35e.png"
+        "path": "icons/1f35e.svg"
       }
     },
     {
@@ -7778,7 +7778,7 @@ function run() {
       "match": "french fries #5 : fast, food, french, fries",
       "arg": "🍟",
       "icon": {
-        "path": "icons/1f35f.png"
+        "path": "icons/1f35f.svg"
       }
     },
     {
@@ -7788,7 +7788,7 @@ function run() {
       "match": "pot of food #5 : food, pot, soup, stew",
       "arg": "🍲",
       "icon": {
-        "path": "icons/1f372.png"
+        "path": "icons/1f372.svg"
       }
     },
     {
@@ -7798,7 +7798,7 @@ function run() {
       "match": "cooking #5 : breakfast, easy, egg, fry, frying, over, pan, restaurant, side, sunny, up",
       "arg": "🍳",
       "icon": {
-        "path": "icons/1f373.png"
+        "path": "icons/1f373.svg"
       }
     },
     {
@@ -7808,7 +7808,7 @@ function run() {
       "match": "popcorn #5 : corn, movie, pop",
       "arg": "🍿",
       "icon": {
-        "path": "icons/1f37f.png"
+        "path": "icons/1f37f.svg"
       }
     },
     {
@@ -7818,7 +7818,7 @@ function run() {
       "match": "croissant #5 : bread, breakfast, crescent, food, french, roll",
       "arg": "🥐",
       "icon": {
-        "path": "icons/1f950.png"
+        "path": "icons/1f950.svg"
       }
     },
     {
@@ -7828,7 +7828,7 @@ function run() {
       "match": "bacon #5 : breakfast, food, meat",
       "arg": "🥓",
       "icon": {
-        "path": "icons/1f953.png"
+        "path": "icons/1f953.svg"
       }
     },
     {
@@ -7838,7 +7838,7 @@ function run() {
       "match": "baguette bread #5 : baguette, bread, food, french",
       "arg": "🥖",
       "icon": {
-        "path": "icons/1f956.png"
+        "path": "icons/1f956.svg"
       }
     },
     {
@@ -7848,7 +7848,7 @@ function run() {
       "match": "green salad #5 : food, green, salad",
       "arg": "🥗",
       "icon": {
-        "path": "icons/1f957.png"
+        "path": "icons/1f957.svg"
       }
     },
     {
@@ -7858,7 +7858,7 @@ function run() {
       "match": "shallow pan of food #5 : casserole, food, paella, pan, shallow",
       "arg": "🥘",
       "icon": {
-        "path": "icons/1f958.png"
+        "path": "icons/1f958.svg"
       }
     },
     {
@@ -7868,7 +7868,7 @@ function run() {
       "match": "stuffed flatbread #5 : falafel, flatbread, food, gyro, kebab, stuffed",
       "arg": "🥙",
       "icon": {
-        "path": "icons/1f959.png"
+        "path": "icons/1f959.svg"
       }
     },
     {
@@ -7878,7 +7878,7 @@ function run() {
       "match": "egg #5 : breakfast, food",
       "arg": "🥚",
       "icon": {
-        "path": "icons/1f95a.png"
+        "path": "icons/1f95a.svg"
       }
     },
     {
@@ -7888,7 +7888,7 @@ function run() {
       "match": "pancakes #5 : breakfast, crêpe, food, hotcake, pancake",
       "arg": "🥞",
       "icon": {
-        "path": "icons/1f95e.png"
+        "path": "icons/1f95e.svg"
       }
     },
     {
@@ -7898,7 +7898,7 @@ function run() {
       "match": "bowl with spoon #5 : bowl, breakfast, cereal, congee, oatmeal, porridge, spoon",
       "arg": "🥣",
       "icon": {
-        "path": "icons/1f963.png"
+        "path": "icons/1f963.svg"
       }
     },
     {
@@ -7908,7 +7908,7 @@ function run() {
       "match": "pretzel #5 : convoluted, twisted",
       "arg": "🥨",
       "icon": {
-        "path": "icons/1f968.png"
+        "path": "icons/1f968.svg"
       }
     },
     {
@@ -7918,7 +7918,7 @@ function run() {
       "match": "cut of meat #5 : chop, cut, lambchop, meat, porkchop, red, steak",
       "arg": "🥩",
       "icon": {
-        "path": "icons/1f969.png"
+        "path": "icons/1f969.svg"
       }
     },
     {
@@ -7928,7 +7928,7 @@ function run() {
       "match": "sandwich #5 : bread",
       "arg": "🥪",
       "icon": {
-        "path": "icons/1f96a.png"
+        "path": "icons/1f96a.svg"
       }
     },
     {
@@ -7938,7 +7938,7 @@ function run() {
       "match": "canned food #5 : can, canned, food",
       "arg": "🥫",
       "icon": {
-        "path": "icons/1f96b.png"
+        "path": "icons/1f96b.svg"
       }
     },
     {
@@ -7948,7 +7948,7 @@ function run() {
       "match": "bagel #5 : bakery, bread, breakfast, schmear",
       "arg": "🥯",
       "icon": {
-        "path": "icons/1f96f.png"
+        "path": "icons/1f96f.svg"
       }
     },
     {
@@ -7958,7 +7958,7 @@ function run() {
       "match": "cheese wedge #5 : cheese, wedge",
       "arg": "🧀",
       "icon": {
-        "path": "icons/1f9c0.png"
+        "path": "icons/1f9c0.svg"
       }
     },
     {
@@ -7968,7 +7968,7 @@ function run() {
       "match": "salt shaker #5 : condiment, flavor, mad, salty, shaker, taste, upset",
       "arg": "🧂",
       "icon": {
-        "path": "icons/1f9c2.png"
+        "path": "icons/1f9c2.svg"
       }
     },
     {
@@ -7978,7 +7978,7 @@ function run() {
       "match": "falafel #5 : chickpea, meatball",
       "arg": "🧆",
       "icon": {
-        "path": "icons/1f9c6.png"
+        "path": "icons/1f9c6.svg"
       }
     },
     {
@@ -7988,7 +7988,7 @@ function run() {
       "match": "waffle #5 : breakfast, indecisive, iron",
       "arg": "🧇",
       "icon": {
-        "path": "icons/1f9c7.png"
+        "path": "icons/1f9c7.svg"
       }
     },
     {
@@ -7998,7 +7998,7 @@ function run() {
       "match": "butter #5 : dairy",
       "arg": "🧈",
       "icon": {
-        "path": "icons/1f9c8.png"
+        "path": "icons/1f9c8.svg"
       }
     },
     {
@@ -8008,7 +8008,7 @@ function run() {
       "match": "flatbread #5 : arepa, bread, food, gordita, lavash, naan, pita",
       "arg": "🫓",
       "icon": {
-        "path": "icons/1fad3.png"
+        "path": "icons/1fad3.svg"
       }
     },
     {
@@ -8018,7 +8018,7 @@ function run() {
       "match": "tamale #5 : food, mexican, pamonha, wrapped",
       "arg": "🫔",
       "icon": {
-        "path": "icons/1fad4.png"
+        "path": "icons/1fad4.svg"
       }
     },
     {
@@ -8028,7 +8028,7 @@ function run() {
       "match": "fondue #5 : cheese, chocolate, food, melted, pot, ski",
       "arg": "🫕",
       "icon": {
-        "path": "icons/1fad5.png"
+        "path": "icons/1fad5.svg"
       }
     },
     {
@@ -8038,7 +8038,7 @@ function run() {
       "match": "rice cracker #5 : cracker, food, rice",
       "arg": "🍘",
       "icon": {
-        "path": "icons/1f358.png"
+        "path": "icons/1f358.svg"
       }
     },
     {
@@ -8048,7 +8048,7 @@ function run() {
       "match": "rice ball #5 : ball, food, japanese, rice",
       "arg": "🍙",
       "icon": {
-        "path": "icons/1f359.png"
+        "path": "icons/1f359.svg"
       }
     },
     {
@@ -8058,7 +8058,7 @@ function run() {
       "match": "cooked rice #5 : cooked, food, rice",
       "arg": "🍚",
       "icon": {
-        "path": "icons/1f35a.png"
+        "path": "icons/1f35a.svg"
       }
     },
     {
@@ -8068,7 +8068,7 @@ function run() {
       "match": "curry and rice #5 : curry, food, rice",
       "arg": "🍛",
       "icon": {
-        "path": "icons/1f35b.png"
+        "path": "icons/1f35b.svg"
       }
     },
     {
@@ -8078,7 +8078,7 @@ function run() {
       "match": "steaming bowl #5 : bowl, chopsticks, food, noodle, pho, ramen, soup, steaming",
       "arg": "🍜",
       "icon": {
-        "path": "icons/1f35c.png"
+        "path": "icons/1f35c.svg"
       }
     },
     {
@@ -8088,7 +8088,7 @@ function run() {
       "match": "spaghetti #5 : food, meatballs, pasta, restaurant",
       "arg": "🍝",
       "icon": {
-        "path": "icons/1f35d.png"
+        "path": "icons/1f35d.svg"
       }
     },
     {
@@ -8098,7 +8098,7 @@ function run() {
       "match": "roasted sweet potato #5 : food, potato, roasted, sweet",
       "arg": "🍠",
       "icon": {
-        "path": "icons/1f360.png"
+        "path": "icons/1f360.svg"
       }
     },
     {
@@ -8108,7 +8108,7 @@ function run() {
       "match": "dango #5 : dessert, japanese, skewer, stick, sweet",
       "arg": "🍡",
       "icon": {
-        "path": "icons/1f361.png"
+        "path": "icons/1f361.svg"
       }
     },
     {
@@ -8118,7 +8118,7 @@ function run() {
       "match": "oden #5 : food, kebab, restaurant, seafood, skewer, stick",
       "arg": "🍢",
       "icon": {
-        "path": "icons/1f362.png"
+        "path": "icons/1f362.svg"
       }
     },
     {
@@ -8128,7 +8128,7 @@ function run() {
       "match": "sushi #5 : food",
       "arg": "🍣",
       "icon": {
-        "path": "icons/1f363.png"
+        "path": "icons/1f363.svg"
       }
     },
     {
@@ -8138,7 +8138,7 @@ function run() {
       "match": "fried shrimp #5 : fried, prawn, shrimp, tempura",
       "arg": "🍤",
       "icon": {
-        "path": "icons/1f364.png"
+        "path": "icons/1f364.svg"
       }
     },
     {
@@ -8148,7 +8148,7 @@ function run() {
       "match": "fish cake with swirl design #5 : cake, fish, food, pastry, restaurant, swirl",
       "arg": "🍥",
       "icon": {
-        "path": "icons/1f365.png"
+        "path": "icons/1f365.svg"
       }
     },
     {
@@ -8158,7 +8158,7 @@ function run() {
       "match": "bento box #5 : bento, box, food",
       "arg": "🍱",
       "icon": {
-        "path": "icons/1f371.png"
+        "path": "icons/1f371.svg"
       }
     },
     {
@@ -8168,7 +8168,7 @@ function run() {
       "match": "dumpling #5 : empanada, gyōza, jiaozi, pierogi, potsticker",
       "arg": "🥟",
       "icon": {
-        "path": "icons/1f95f.png"
+        "path": "icons/1f95f.svg"
       }
     },
     {
@@ -8178,7 +8178,7 @@ function run() {
       "match": "fortune cookie #5 : cookie, fortune, prophecy",
       "arg": "🥠",
       "icon": {
-        "path": "icons/1f960.png"
+        "path": "icons/1f960.svg"
       }
     },
     {
@@ -8188,7 +8188,7 @@ function run() {
       "match": "takeout box #5 : box, chopsticks, delivery, food, oyster, pail, takeout",
       "arg": "🥡",
       "icon": {
-        "path": "icons/1f961.png"
+        "path": "icons/1f961.svg"
       }
     },
     {
@@ -8198,7 +8198,7 @@ function run() {
       "match": "moon cake #5 : autumn, cake, festival, moon, yuèbǐng",
       "arg": "🥮",
       "icon": {
-        "path": "icons/1f96e.png"
+        "path": "icons/1f96e.svg"
       }
     },
     {
@@ -8208,7 +8208,7 @@ function run() {
       "match": "soft ice cream #5 : cream, dessert, food, ice, icecream, restaurant, serve, soft, sweet",
       "arg": "🍦",
       "icon": {
-        "path": "icons/1f366.png"
+        "path": "icons/1f366.svg"
       }
     },
     {
@@ -8218,7 +8218,7 @@ function run() {
       "match": "shaved ice #5 : dessert, ice, restaurant, shaved, sweet",
       "arg": "🍧",
       "icon": {
-        "path": "icons/1f367.png"
+        "path": "icons/1f367.svg"
       }
     },
     {
@@ -8228,7 +8228,7 @@ function run() {
       "match": "ice cream #5 : cream, dessert, food, ice, restaurant, sweet",
       "arg": "🍨",
       "icon": {
-        "path": "icons/1f368.png"
+        "path": "icons/1f368.svg"
       }
     },
     {
@@ -8238,7 +8238,7 @@ function run() {
       "match": "doughnut #5 : breakfast, dessert, donut, food, sweet",
       "arg": "🍩",
       "icon": {
-        "path": "icons/1f369.png"
+        "path": "icons/1f369.svg"
       }
     },
     {
@@ -8248,7 +8248,7 @@ function run() {
       "match": "cookie #5 : chip, chocolate, dessert, sweet",
       "arg": "🍪",
       "icon": {
-        "path": "icons/1f36a.png"
+        "path": "icons/1f36a.svg"
       }
     },
     {
@@ -8258,7 +8258,7 @@ function run() {
       "match": "chocolate bar #5 : bar, candy, chocolate, dessert, halloween, sweet, tooth",
       "arg": "🍫",
       "icon": {
-        "path": "icons/1f36b.png"
+        "path": "icons/1f36b.svg"
       }
     },
     {
@@ -8268,7 +8268,7 @@ function run() {
       "match": "candy #5 : cavities, dessert, halloween, restaurant, sweet, tooth, wrapper",
       "arg": "🍬",
       "icon": {
-        "path": "icons/1f36c.png"
+        "path": "icons/1f36c.svg"
       }
     },
     {
@@ -8278,7 +8278,7 @@ function run() {
       "match": "lollipop #5 : candy, dessert, food, restaurant, sweet",
       "arg": "🍭",
       "icon": {
-        "path": "icons/1f36d.png"
+        "path": "icons/1f36d.svg"
       }
     },
     {
@@ -8288,7 +8288,7 @@ function run() {
       "match": "custard #5 : dessert, pudding, sweet",
       "arg": "🍮",
       "icon": {
-        "path": "icons/1f36e.png"
+        "path": "icons/1f36e.svg"
       }
     },
     {
@@ -8298,7 +8298,7 @@ function run() {
       "match": "honey pot #5 : barrel, bear, food, honey, honeypot, jar, pot, sweet",
       "arg": "🍯",
       "icon": {
-        "path": "icons/1f36f.png"
+        "path": "icons/1f36f.svg"
       }
     },
     {
@@ -8308,7 +8308,7 @@ function run() {
       "match": "shortcake #5 : cake, dessert, pastry, slice, sweet",
       "arg": "🍰",
       "icon": {
-        "path": "icons/1f370.png"
+        "path": "icons/1f370.svg"
       }
     },
     {
@@ -8318,7 +8318,7 @@ function run() {
       "match": "birthday cake #5 : bday, birthday, cake, celebration, dessert, happy, pastry, sweet",
       "arg": "🎂",
       "icon": {
-        "path": "icons/1f382.png"
+        "path": "icons/1f382.svg"
       }
     },
     {
@@ -8328,7 +8328,7 @@ function run() {
       "match": "pie #5 : apple, filling, fruit, meat, pastry, pumpkin, slice",
       "arg": "🥧",
       "icon": {
-        "path": "icons/1f967.png"
+        "path": "icons/1f967.svg"
       }
     },
     {
@@ -8338,7 +8338,7 @@ function run() {
       "match": "cupcake #5 : bakery, dessert, sprinkles, sugar, sweet, treat",
       "arg": "🧁",
       "icon": {
-        "path": "icons/1f9c1.png"
+        "path": "icons/1f9c1.svg"
       }
     },
     {
@@ -8348,7 +8348,7 @@ function run() {
       "match": "teacup without handle #5 : beverage, cup, drink, handle, oolong, tea, teacup",
       "arg": "🍵",
       "icon": {
-        "path": "icons/1f375.png"
+        "path": "icons/1f375.svg"
       }
     },
     {
@@ -8358,7 +8358,7 @@ function run() {
       "match": "sake bottle and cup #5 : bar, beverage, bottle, cup, drink, restaurant",
       "arg": "🍶",
       "icon": {
-        "path": "icons/1f376.png"
+        "path": "icons/1f376.svg"
       }
     },
     {
@@ -8368,7 +8368,7 @@ function run() {
       "match": "wine glass #5 : alcohol, bar, beverage, booze, club, drink, drinking, drinks, glass, restaurant, wine",
       "arg": "🍷",
       "icon": {
-        "path": "icons/1f377.png"
+        "path": "icons/1f377.svg"
       }
     },
     {
@@ -8378,7 +8378,7 @@ function run() {
       "match": "cocktail glass #5 : alcohol, bar, booze, club, cocktail, drink, drinking, drinks, glass, mad, martini, men",
       "arg": "🍸",
       "icon": {
-        "path": "icons/1f378.png"
+        "path": "icons/1f378.svg"
       }
     },
     {
@@ -8388,7 +8388,7 @@ function run() {
       "match": "tropical drink #5 : alcohol, bar, booze, club, cocktail, drink, drinking, drinks, drunk, mai, party, tai, tropical, tropics",
       "arg": "🍹",
       "icon": {
-        "path": "icons/1f379.png"
+        "path": "icons/1f379.svg"
       }
     },
     {
@@ -8398,7 +8398,7 @@ function run() {
       "match": "beer mug #5 : alcohol, ale, bar, beer, booze, drink, drinking, drinks, mug, octoberfest, oktoberfest, pint, stein, summer",
       "arg": "🍺",
       "icon": {
-        "path": "icons/1f37a.png"
+        "path": "icons/1f37a.svg"
       }
     },
     {
@@ -8408,7 +8408,7 @@ function run() {
       "match": "clinking beer mugs #5 : alcohol, bar, beer, booze, bottoms, cheers, clink, clinking, drinking, drinks, mugs",
       "arg": "🍻",
       "icon": {
-        "path": "icons/1f37b.png"
+        "path": "icons/1f37b.svg"
       }
     },
     {
@@ -8418,7 +8418,7 @@ function run() {
       "match": "baby bottle #5 : babies, baby, birth, born, bottle, drink, infant, milk, newborn",
       "arg": "🍼",
       "icon": {
-        "path": "icons/1f37c.png"
+        "path": "icons/1f37c.svg"
       }
     },
     {
@@ -8428,7 +8428,7 @@ function run() {
       "match": "bottle with popping cork #5 : bar, bottle, cork, drink, popping",
       "arg": "🍾",
       "icon": {
-        "path": "icons/1f37e.png"
+        "path": "icons/1f37e.svg"
       }
     },
     {
@@ -8438,7 +8438,7 @@ function run() {
       "match": "clinking glasses #5 : celebrate, clink, clinking, drink, glass, glasses",
       "arg": "🥂",
       "icon": {
-        "path": "icons/1f942.png"
+        "path": "icons/1f942.svg"
       }
     },
     {
@@ -8448,7 +8448,7 @@ function run() {
       "match": "tumbler glass #5 : glass, liquor, scotch, shot, tumbler, whiskey, whisky",
       "arg": "🥃",
       "icon": {
-        "path": "icons/1f943.png"
+        "path": "icons/1f943.svg"
       }
     },
     {
@@ -8458,7 +8458,7 @@ function run() {
       "match": "glass of milk #5 : drink, glass, milk",
       "arg": "🥛",
       "icon": {
-        "path": "icons/1f95b.png"
+        "path": "icons/1f95b.svg"
       }
     },
     {
@@ -8468,7 +8468,7 @@ function run() {
       "match": "cup with straw #5 : cup, drink, juice, malt, soda, soft, straw, water",
       "arg": "🥤",
       "icon": {
-        "path": "icons/1f964.png"
+        "path": "icons/1f964.svg"
       }
     },
     {
@@ -8478,7 +8478,7 @@ function run() {
       "match": "beverage box #5 : beverage, box, juice, straw, sweet",
       "arg": "🧃",
       "icon": {
-        "path": "icons/1f9c3.png"
+        "path": "icons/1f9c3.svg"
       }
     },
     {
@@ -8488,7 +8488,7 @@ function run() {
       "match": "mate drink #5 : drink",
       "arg": "🧉",
       "icon": {
-        "path": "icons/1f9c9.png"
+        "path": "icons/1f9c9.svg"
       }
     },
     {
@@ -8498,7 +8498,7 @@ function run() {
       "match": "ice cube #5 : cold, cube, iceberg",
       "arg": "🧊",
       "icon": {
-        "path": "icons/1f9ca.png"
+        "path": "icons/1f9ca.svg"
       }
     },
     {
@@ -8508,7 +8508,7 @@ function run() {
       "match": "bubble tea #5 : boba, bubble, food, milk, pearl, tea",
       "arg": "🧋",
       "icon": {
-        "path": "icons/1f9cb.png"
+        "path": "icons/1f9cb.svg"
       }
     },
     {
@@ -8518,7 +8518,7 @@ function run() {
       "match": "teapot #5 : brew, drink, food, pot, tea",
       "arg": "🫖",
       "icon": {
-        "path": "icons/1fad6.png"
+        "path": "icons/1fad6.svg"
       }
     },
     {
@@ -8528,7 +8528,7 @@ function run() {
       "match": "pouring liquid #5 : accident, drink, empty, glass, liquid, oops, pour, pouring, spill, water",
       "arg": "🫗",
       "icon": {
-        "path": "icons/1fad7.png"
+        "path": "icons/1fad7.svg"
       }
     },
     {
@@ -8538,7 +8538,7 @@ function run() {
       "match": "hot beverage #5 : beverage, cafe, caffeine, chai, coffee, drink, hot, morning, steaming, tea",
       "arg": "☕",
       "icon": {
-        "path": "icons/2615.png"
+        "path": "icons/2615.svg"
       }
     },
     {
@@ -8548,7 +8548,7 @@ function run() {
       "match": "fork and knife #5 : breakfast, breaky, cooking, cutlery, delicious, dinner, eat, feed, food, fork, hungry, knife, lunch, restaurant, yum, yummy",
       "arg": "🍴",
       "icon": {
-        "path": "icons/1f374.png"
+        "path": "icons/1f374.svg"
       }
     },
     {
@@ -8557,7 +8557,7 @@ function run() {
       "match": "fork and knife with plate #5",
       "arg": "🍽️",
       "icon": {
-        "path": "icons/1f37d-fe0f.png"
+        "path": "icons/1f37d-fe0f.svg"
       }
     },
     {
@@ -8567,7 +8567,7 @@ function run() {
       "match": "amphora #5 : aquarius, cooking, drink, jug, tool, weapon, zodiac",
       "arg": "🏺",
       "icon": {
-        "path": "icons/1f3fa.png"
+        "path": "icons/1f3fa.svg"
       }
     },
     {
@@ -8577,7 +8577,7 @@ function run() {
       "match": "hocho #5 : chef, cooking, hocho, kitchen, knife, tool, weapon",
       "arg": "🔪",
       "icon": {
-        "path": "icons/1f52a.png"
+        "path": "icons/1f52a.svg"
       }
     },
     {
@@ -8587,7 +8587,7 @@ function run() {
       "match": "spoon #5 : eat, tableware",
       "arg": "🥄",
       "icon": {
-        "path": "icons/1f944.png"
+        "path": "icons/1f944.svg"
       }
     },
     {
@@ -8597,7 +8597,7 @@ function run() {
       "match": "chopsticks #5 : hashi, jeotgarak, kuaizi",
       "arg": "🥢",
       "icon": {
-        "path": "icons/1f962.png"
+        "path": "icons/1f962.svg"
       }
     },
     {
@@ -8607,7 +8607,7 @@ function run() {
       "match": "jar #5 : condiment, container, empty, nothing, sauce, store",
       "arg": "🫙",
       "icon": {
-        "path": "icons/1fad9.png"
+        "path": "icons/1fad9.svg"
       }
     },
     {
@@ -8617,7 +8617,7 @@ function run() {
       "match": "ribbon #6 : celebration",
       "arg": "🎀",
       "icon": {
-        "path": "icons/1f380.png"
+        "path": "icons/1f380.svg"
       }
     },
     {
@@ -8627,7 +8627,7 @@ function run() {
       "match": "wrapped present #6 : birthday, bow, box, celebration, christmas, gift, present, surprise, wrapped",
       "arg": "🎁",
       "icon": {
-        "path": "icons/1f381.png"
+        "path": "icons/1f381.svg"
       }
     },
     {
@@ -8637,7 +8637,7 @@ function run() {
       "match": "jack-o-lantern #6 : celebration, halloween, jack, lantern, pumpkin",
       "arg": "🎃",
       "icon": {
-        "path": "icons/1f383.png"
+        "path": "icons/1f383.svg"
       }
     },
     {
@@ -8647,7 +8647,7 @@ function run() {
       "match": "christmas tree #6 : celebration, christmas, tree",
       "arg": "🎄",
       "icon": {
-        "path": "icons/1f384.png"
+        "path": "icons/1f384.svg"
       }
     },
     {
@@ -8657,7 +8657,7 @@ function run() {
       "match": "fireworks #6 : boom, celebration, entertainment, yolo",
       "arg": "🎆",
       "icon": {
-        "path": "icons/1f386.png"
+        "path": "icons/1f386.svg"
       }
     },
     {
@@ -8667,7 +8667,7 @@ function run() {
       "match": "firework sparkler #6 : boom, celebration, fireworks, sparkle",
       "arg": "🎇",
       "icon": {
-        "path": "icons/1f387.png"
+        "path": "icons/1f387.svg"
       }
     },
     {
@@ -8677,7 +8677,7 @@ function run() {
       "match": "balloon #6 : birthday, celebrate, celebration",
       "arg": "🎈",
       "icon": {
-        "path": "icons/1f388.png"
+        "path": "icons/1f388.svg"
       }
     },
     {
@@ -8687,7 +8687,7 @@ function run() {
       "match": "party popper #6 : awesome, birthday, celebrate, celebration, excited, hooray, party, popper, tada, woohoo",
       "arg": "🎉",
       "icon": {
-        "path": "icons/1f389.png"
+        "path": "icons/1f389.svg"
       }
     },
     {
@@ -8697,7 +8697,7 @@ function run() {
       "match": "confetti ball #6 : ball, celebrate, celebration, confetti, party, woohoo",
       "arg": "🎊",
       "icon": {
-        "path": "icons/1f38a.png"
+        "path": "icons/1f38a.svg"
       }
     },
     {
@@ -8707,7 +8707,7 @@ function run() {
       "match": "tanabata tree #6 : banner, celebration, japanese, tanabata, tree",
       "arg": "🎋",
       "icon": {
-        "path": "icons/1f38b.png"
+        "path": "icons/1f38b.svg"
       }
     },
     {
@@ -8717,7 +8717,7 @@ function run() {
       "match": "pine decoration #6 : bamboo, celebration, decoration, japanese, pine, plant",
       "arg": "🎍",
       "icon": {
-        "path": "icons/1f38d.png"
+        "path": "icons/1f38d.svg"
       }
     },
     {
@@ -8727,7 +8727,7 @@ function run() {
       "match": "japanese dolls #6 : celebration, doll, dolls, festival, japanese",
       "arg": "🎎",
       "icon": {
-        "path": "icons/1f38e.png"
+        "path": "icons/1f38e.svg"
       }
     },
     {
@@ -8737,7 +8737,7 @@ function run() {
       "match": "carp streamer #6 : carp, celebration, streamer",
       "arg": "🎏",
       "icon": {
-        "path": "icons/1f38f.png"
+        "path": "icons/1f38f.svg"
       }
     },
     {
@@ -8747,7 +8747,7 @@ function run() {
       "match": "wind chime #6 : bell, celebration, chime, wind",
       "arg": "🎐",
       "icon": {
-        "path": "icons/1f390.png"
+        "path": "icons/1f390.svg"
       }
     },
     {
@@ -8757,7 +8757,7 @@ function run() {
       "match": "moon viewing ceremony #6 : celebration, ceremony, moon, viewing",
       "arg": "🎑",
       "icon": {
-        "path": "icons/1f391.png"
+        "path": "icons/1f391.svg"
       }
     },
     {
@@ -8766,7 +8766,7 @@ function run() {
       "match": "reminder ribbon #6",
       "arg": "🎗️",
       "icon": {
-        "path": "icons/1f397-fe0f.png"
+        "path": "icons/1f397-fe0f.svg"
       }
     },
     {
@@ -8775,7 +8775,7 @@ function run() {
       "match": "admission tickets #6",
       "arg": "🎟️",
       "icon": {
-        "path": "icons/1f39f-fe0f.png"
+        "path": "icons/1f39f-fe0f.svg"
       }
     },
     {
@@ -8785,7 +8785,7 @@ function run() {
       "match": "ticket #6 : admission, stub",
       "arg": "🎫",
       "icon": {
-        "path": "icons/1f3ab.png"
+        "path": "icons/1f3ab.svg"
       }
     },
     {
@@ -8795,7 +8795,7 @@ function run() {
       "match": "red gift envelope #6 : envelope, gift, good, hóngbāo, lai, luck, money, red, see",
       "arg": "🧧",
       "icon": {
-        "path": "icons/1f9e7.png"
+        "path": "icons/1f9e7.svg"
       }
     },
     {
@@ -8805,7 +8805,7 @@ function run() {
       "match": "firecracker #6 : dynamite, explosive, fire, fireworks, light, pop, popping, spark",
       "arg": "🧨",
       "icon": {
-        "path": "icons/1f9e8.png"
+        "path": "icons/1f9e8.svg"
       }
     },
     {
@@ -8815,7 +8815,7 @@ function run() {
       "match": "sparkles #6 : *, magic, sparkle, star",
       "arg": "✨",
       "icon": {
-        "path": "icons/2728.png"
+        "path": "icons/2728.svg"
       }
     },
     {
@@ -8824,7 +8824,7 @@ function run() {
       "match": "military medal #6",
       "arg": "🎖️",
       "icon": {
-        "path": "icons/1f396-fe0f.png"
+        "path": "icons/1f396-fe0f.svg"
       }
     },
     {
@@ -8834,7 +8834,7 @@ function run() {
       "match": "sports medal #6 : award, gold, medal, sports, winner",
       "arg": "🏅",
       "icon": {
-        "path": "icons/1f3c5.png"
+        "path": "icons/1f3c5.svg"
       }
     },
     {
@@ -8844,7 +8844,7 @@ function run() {
       "match": "trophy #6 : champion, champs, prize, slay, sport, victory, win, winning",
       "arg": "🏆",
       "icon": {
-        "path": "icons/1f3c6.png"
+        "path": "icons/1f3c6.svg"
       }
     },
     {
@@ -8854,7 +8854,7 @@ function run() {
       "match": "first place medal #6 : 1st, first, gold, medal, place",
       "arg": "🥇",
       "icon": {
-        "path": "icons/1f947.png"
+        "path": "icons/1f947.svg"
       }
     },
     {
@@ -8864,7 +8864,7 @@ function run() {
       "match": "second place medal #6 : 2nd, medal, place, second, silver",
       "arg": "🥈",
       "icon": {
-        "path": "icons/1f948.png"
+        "path": "icons/1f948.svg"
       }
     },
     {
@@ -8874,7 +8874,7 @@ function run() {
       "match": "third place medal #6 : 3rd, bronze, medal, place, third",
       "arg": "🥉",
       "icon": {
-        "path": "icons/1f949.png"
+        "path": "icons/1f949.svg"
       }
     },
     {
@@ -8884,7 +8884,7 @@ function run() {
       "match": "fishing pole and fish #6 : entertainment, fish, fishing, pole, sport",
       "arg": "🎣",
       "icon": {
-        "path": "icons/1f3a3.png"
+        "path": "icons/1f3a3.svg"
       }
     },
     {
@@ -8894,7 +8894,7 @@ function run() {
       "match": "bowling #6 : ball, game, sport, strike",
       "arg": "🎳",
       "icon": {
-        "path": "icons/1f3b3.png"
+        "path": "icons/1f3b3.svg"
       }
     },
     {
@@ -8904,7 +8904,7 @@ function run() {
       "match": "running shirt with sash #6 : athletics, running, sash, shirt",
       "arg": "🎽",
       "icon": {
-        "path": "icons/1f3bd.png"
+        "path": "icons/1f3bd.svg"
       }
     },
     {
@@ -8914,7 +8914,7 @@ function run() {
       "match": "tennis racquet and ball #6 : ball, racquet, sport",
       "arg": "🎾",
       "icon": {
-        "path": "icons/1f3be.png"
+        "path": "icons/1f3be.svg"
       }
     },
     {
@@ -8924,7 +8924,7 @@ function run() {
       "match": "ski and ski boot #6 : ski, snow, sport",
       "arg": "🎿",
       "icon": {
-        "path": "icons/1f3bf.png"
+        "path": "icons/1f3bf.svg"
       }
     },
     {
@@ -8934,7 +8934,7 @@ function run() {
       "match": "basketball and hoop #6 : ball, hoop, sport",
       "arg": "🏀",
       "icon": {
-        "path": "icons/1f3c0.png"
+        "path": "icons/1f3c0.svg"
       }
     },
     {
@@ -8944,7 +8944,7 @@ function run() {
       "match": "american football #6 : american, ball, bowl, football, sport, super",
       "arg": "🏈",
       "icon": {
-        "path": "icons/1f3c8.png"
+        "path": "icons/1f3c8.svg"
       }
     },
     {
@@ -8954,7 +8954,7 @@ function run() {
       "match": "rugby football #6 : ball, football, rugby, sport",
       "arg": "🏉",
       "icon": {
-        "path": "icons/1f3c9.png"
+        "path": "icons/1f3c9.svg"
       }
     },
     {
@@ -8964,7 +8964,7 @@ function run() {
       "match": "cricket bat and ball #6 : ball, bat, cricket, game",
       "arg": "🏏",
       "icon": {
-        "path": "icons/1f3cf.png"
+        "path": "icons/1f3cf.svg"
       }
     },
     {
@@ -8974,7 +8974,7 @@ function run() {
       "match": "volleyball #6 : ball, game",
       "arg": "🏐",
       "icon": {
-        "path": "icons/1f3d0.png"
+        "path": "icons/1f3d0.svg"
       }
     },
     {
@@ -8984,7 +8984,7 @@ function run() {
       "match": "field hockey stick and ball #6 : ball, field, game, hockey, stick",
       "arg": "🏑",
       "icon": {
-        "path": "icons/1f3d1.png"
+        "path": "icons/1f3d1.svg"
       }
     },
     {
@@ -8994,7 +8994,7 @@ function run() {
       "match": "ice hockey stick and puck #6 : game, hockey, ice, puck, stick",
       "arg": "🏒",
       "icon": {
-        "path": "icons/1f3d2.png"
+        "path": "icons/1f3d2.svg"
       }
     },
     {
@@ -9004,7 +9004,7 @@ function run() {
       "match": "table tennis paddle and ball #6 : ball, bat, game, paddle, ping, pingpong, pong, table, tennis",
       "arg": "🏓",
       "icon": {
-        "path": "icons/1f3d3.png"
+        "path": "icons/1f3d3.svg"
       }
     },
     {
@@ -9014,7 +9014,7 @@ function run() {
       "match": "badminton racquet and shuttlecock #6 : birdie, game, racquet, shuttlecock",
       "arg": "🏸",
       "icon": {
-        "path": "icons/1f3f8.png"
+        "path": "icons/1f3f8.svg"
       }
     },
     {
@@ -9024,7 +9024,7 @@ function run() {
       "match": "sled #6 : luge, sledge, sleigh, snow, toboggan",
       "arg": "🛷",
       "icon": {
-        "path": "icons/1f6f7.png"
+        "path": "icons/1f6f7.svg"
       }
     },
     {
@@ -9034,7 +9034,7 @@ function run() {
       "match": "diving mask #6 : diving, mask, scuba, snorkeling",
       "arg": "🤿",
       "icon": {
-        "path": "icons/1f93f.png"
+        "path": "icons/1f93f.svg"
       }
     },
     {
@@ -9044,7 +9044,7 @@ function run() {
       "match": "goal net #6 : goal, net",
       "arg": "🥅",
       "icon": {
-        "path": "icons/1f945.png"
+        "path": "icons/1f945.svg"
       }
     },
     {
@@ -9054,7 +9054,7 @@ function run() {
       "match": "boxing glove #6 : boxing, glove",
       "arg": "🥊",
       "icon": {
-        "path": "icons/1f94a.png"
+        "path": "icons/1f94a.svg"
       }
     },
     {
@@ -9064,7 +9064,7 @@ function run() {
       "match": "martial arts uniform #6 : arts, judo, karate, martial, taekwondo, uniform",
       "arg": "🥋",
       "icon": {
-        "path": "icons/1f94b.png"
+        "path": "icons/1f94b.svg"
       }
     },
     {
@@ -9074,7 +9074,7 @@ function run() {
       "match": "curling stone #6 : curling, game, rock, stone",
       "arg": "🥌",
       "icon": {
-        "path": "icons/1f94c.png"
+        "path": "icons/1f94c.svg"
       }
     },
     {
@@ -9084,7 +9084,7 @@ function run() {
       "match": "lacrosse stick and ball #6 : ball, goal, sports, stick",
       "arg": "🥍",
       "icon": {
-        "path": "icons/1f94d.png"
+        "path": "icons/1f94d.svg"
       }
     },
     {
@@ -9094,7 +9094,7 @@ function run() {
       "match": "softball #6 : ball, glove, sports, underarm",
       "arg": "🥎",
       "icon": {
-        "path": "icons/1f94e.png"
+        "path": "icons/1f94e.svg"
       }
     },
     {
@@ -9104,7 +9104,7 @@ function run() {
       "match": "flying disc #6 : disc, flying, ultimate",
       "arg": "🥏",
       "icon": {
-        "path": "icons/1f94f.png"
+        "path": "icons/1f94f.svg"
       }
     },
     {
@@ -9114,7 +9114,7 @@ function run() {
       "match": "soccer ball #6 : ball, football, futbol, soccer, sport",
       "arg": "⚽",
       "icon": {
-        "path": "icons/26bd.png"
+        "path": "icons/26bd.svg"
       }
     },
     {
@@ -9124,7 +9124,7 @@ function run() {
       "match": "baseball #6 : ball, sport",
       "arg": "⚾",
       "icon": {
-        "path": "icons/26be.png"
+        "path": "icons/26be.svg"
       }
     },
     {
@@ -9134,7 +9134,7 @@ function run() {
       "match": "flag in hole #6 : flag, golf, hole, sport",
       "arg": "⛳",
       "icon": {
-        "path": "icons/26f3.png"
+        "path": "icons/26f3.svg"
       }
     },
     {
@@ -9143,7 +9143,7 @@ function run() {
       "match": "ice skate #6",
       "arg": "⛸️",
       "icon": {
-        "path": "icons/26f8-fe0f.png"
+        "path": "icons/26f8-fe0f.svg"
       }
     },
     {
@@ -9153,7 +9153,7 @@ function run() {
       "match": "mahjong tile red dragon #6 : dragon, game, mahjong, red",
       "arg": "🀄",
       "icon": {
-        "path": "icons/1f004.png"
+        "path": "icons/1f004.svg"
       }
     },
     {
@@ -9163,7 +9163,7 @@ function run() {
       "match": "playing card black joker #6 : card, game, wildcard",
       "arg": "🃏",
       "icon": {
-        "path": "icons/1f0cf.png"
+        "path": "icons/1f0cf.svg"
       }
     },
     {
@@ -9173,7 +9173,7 @@ function run() {
       "match": "video game #6 : controller, entertainment, game, video",
       "arg": "🎮",
       "icon": {
-        "path": "icons/1f3ae.png"
+        "path": "icons/1f3ae.svg"
       }
     },
     {
@@ -9183,7 +9183,7 @@ function run() {
       "match": "direct hit #6 : bull, dart, direct, entertainment, game, hit, target",
       "arg": "🎯",
       "icon": {
-        "path": "icons/1f3af.png"
+        "path": "icons/1f3af.svg"
       }
     },
     {
@@ -9193,7 +9193,7 @@ function run() {
       "match": "slot machine #6 : casino, gamble, gambling, game, machine, slot, slots",
       "arg": "🎰",
       "icon": {
-        "path": "icons/1f3b0.png"
+        "path": "icons/1f3b0.svg"
       }
     },
     {
@@ -9203,7 +9203,7 @@ function run() {
       "match": "billiards #6 : 8, 8ball, ball, billiard, eight, game, pool",
       "arg": "🎱",
       "icon": {
-        "path": "icons/1f3b1.png"
+        "path": "icons/1f3b1.svg"
       }
     },
     {
@@ -9213,7 +9213,7 @@ function run() {
       "match": "game die #6 : dice, die, entertainment, game",
       "arg": "🎲",
       "icon": {
-        "path": "icons/1f3b2.png"
+        "path": "icons/1f3b2.svg"
       }
     },
     {
@@ -9223,7 +9223,7 @@ function run() {
       "match": "flower playing cards #6 : card, cards, flower, game, japanese, playing",
       "arg": "🎴",
       "icon": {
-        "path": "icons/1f3b4.png"
+        "path": "icons/1f3b4.svg"
       }
     },
     {
@@ -9233,7 +9233,7 @@ function run() {
       "match": "pistol #6 : gun, handgun, pistol, revolver, tool, water, weapon",
       "arg": "🔫",
       "icon": {
-        "path": "icons/1f52b.png"
+        "path": "icons/1f52b.svg"
       }
     },
     {
@@ -9243,7 +9243,7 @@ function run() {
       "match": "crystal ball #6 : ball, crystal, fairy, fairytale, fantasy, fortune, future, magic, tale, tool",
       "arg": "🔮",
       "icon": {
-        "path": "icons/1f52e.png"
+        "path": "icons/1f52e.svg"
       }
     },
     {
@@ -9252,7 +9252,7 @@ function run() {
       "match": "joystick #6",
       "arg": "🕹️",
       "icon": {
-        "path": "icons/1f579-fe0f.png"
+        "path": "icons/1f579-fe0f.svg"
       }
     },
     {
@@ -9262,7 +9262,7 @@ function run() {
       "match": "jigsaw puzzle piece #6 : clue, interlocking, jigsaw, piece, puzzle",
       "arg": "🧩",
       "icon": {
-        "path": "icons/1f9e9.png"
+        "path": "icons/1f9e9.svg"
       }
     },
     {
@@ -9272,7 +9272,7 @@ function run() {
       "match": "teddy bear #6 : bear, plaything, plush, stuffed, teddy, toy",
       "arg": "🧸",
       "icon": {
-        "path": "icons/1f9f8.png"
+        "path": "icons/1f9f8.svg"
       }
     },
     {
@@ -9282,7 +9282,7 @@ function run() {
       "match": "yo-yo #6 : fluctuate, toy",
       "arg": "🪀",
       "icon": {
-        "path": "icons/1fa80.png"
+        "path": "icons/1fa80.svg"
       }
     },
     {
@@ -9292,7 +9292,7 @@ function run() {
       "match": "kite #6 : fly, soar",
       "arg": "🪁",
       "icon": {
-        "path": "icons/1fa81.png"
+        "path": "icons/1fa81.svg"
       }
     },
     {
@@ -9302,7 +9302,7 @@ function run() {
       "match": "magic wand #6 : magic, magician, wand, witch, wizard",
       "arg": "🪄",
       "icon": {
-        "path": "icons/1fa84.png"
+        "path": "icons/1fa84.svg"
       }
     },
     {
@@ -9312,7 +9312,7 @@ function run() {
       "match": "pinata #6 : candy, celebrate, celebration, cinco, de, festive, mayo, party, pinada, pinata",
       "arg": "🪅",
       "icon": {
-        "path": "icons/1fa85.png"
+        "path": "icons/1fa85.svg"
       }
     },
     {
@@ -9322,7 +9322,7 @@ function run() {
       "match": "nesting dolls #6 : babooshka, baboushka, babushka, doll, dolls, matryoshka, nesting, russia",
       "arg": "🪆",
       "icon": {
-        "path": "icons/1fa86.png"
+        "path": "icons/1fa86.svg"
       }
     },
     {
@@ -9332,7 +9332,7 @@ function run() {
       "match": "mirror ball #6 : ball, dance, disco, glitter, mirror, party",
       "arg": "🪩",
       "icon": {
-        "path": "icons/1faa9.png"
+        "path": "icons/1faa9.svg"
       }
     },
     {
@@ -9341,7 +9341,7 @@ function run() {
       "match": "chess pawn #6",
       "arg": "♟️",
       "icon": {
-        "path": "icons/265f-fe0f.png"
+        "path": "icons/265f-fe0f.svg"
       }
     },
     {
@@ -9350,7 +9350,7 @@ function run() {
       "match": "black spade suit #6",
       "arg": "♠️",
       "icon": {
-        "path": "icons/2660-fe0f.png"
+        "path": "icons/2660-fe0f.svg"
       }
     },
     {
@@ -9359,7 +9359,7 @@ function run() {
       "match": "black club suit #6",
       "arg": "♣️",
       "icon": {
-        "path": "icons/2663-fe0f.png"
+        "path": "icons/2663-fe0f.svg"
       }
     },
     {
@@ -9368,7 +9368,7 @@ function run() {
       "match": "black heart suit #6",
       "arg": "♥️",
       "icon": {
-        "path": "icons/2665-fe0f.png"
+        "path": "icons/2665-fe0f.svg"
       }
     },
     {
@@ -9377,7 +9377,7 @@ function run() {
       "match": "black diamond suit #6",
       "arg": "♦️",
       "icon": {
-        "path": "icons/2666-fe0f.png"
+        "path": "icons/2666-fe0f.svg"
       }
     },
     {
@@ -9387,7 +9387,7 @@ function run() {
       "match": "artist palette #6 : art, artist, artsy, arty, colorful, creative, entertainment, museum, painter, painting, palette",
       "arg": "🎨",
       "icon": {
-        "path": "icons/1f3a8.png"
+        "path": "icons/1f3a8.svg"
       }
     },
     {
@@ -9397,7 +9397,7 @@ function run() {
       "match": "performing arts #6 : actor, actress, art, arts, entertainment, mask, performing, theater, theatre, thespian",
       "arg": "🎭",
       "icon": {
-        "path": "icons/1f3ad.png"
+        "path": "icons/1f3ad.svg"
       }
     },
     {
@@ -9406,7 +9406,7 @@ function run() {
       "match": "framed picture #6",
       "arg": "🖼️",
       "icon": {
-        "path": "icons/1f5bc-fe0f.png"
+        "path": "icons/1f5bc-fe0f.svg"
       }
     },
     {
@@ -9416,7 +9416,7 @@ function run() {
       "match": "spool of thread #6 : needle, sewing, spool, string",
       "arg": "🧵",
       "icon": {
-        "path": "icons/1f9f5.png"
+        "path": "icons/1f9f5.svg"
       }
     },
     {
@@ -9426,7 +9426,7 @@ function run() {
       "match": "ball of yarn #6 : ball, crochet, knit",
       "arg": "🧶",
       "icon": {
-        "path": "icons/1f9f6.png"
+        "path": "icons/1f9f6.svg"
       }
     },
     {
@@ -9436,7 +9436,7 @@ function run() {
       "match": "sewing needle #6 : embroidery, needle, sew, sewing, stitches, sutures, tailoring, thread",
       "arg": "🪡",
       "icon": {
-        "path": "icons/1faa1.png"
+        "path": "icons/1faa1.svg"
       }
     },
     {
@@ -9446,7 +9446,7 @@ function run() {
       "match": "knot #6 : cord, rope, tangled, tie, twine, twist",
       "arg": "🪢",
       "icon": {
-        "path": "icons/1faa2.png"
+        "path": "icons/1faa2.svg"
       }
     },
     {
@@ -9456,7 +9456,7 @@ function run() {
       "match": "earth globe europe-africa #7 : africa, earth, europe, europe-africa, globe, showing, world",
       "arg": "🌍",
       "icon": {
-        "path": "icons/1f30d.png"
+        "path": "icons/1f30d.svg"
       }
     },
     {
@@ -9466,7 +9466,7 @@ function run() {
       "match": "earth globe americas #7 : americas, earth, globe, showing, world",
       "arg": "🌎",
       "icon": {
-        "path": "icons/1f30e.png"
+        "path": "icons/1f30e.svg"
       }
     },
     {
@@ -9476,7 +9476,7 @@ function run() {
       "match": "earth globe asia-australia #7 : asia, asia-australia, australia, earth, globe, showing, world",
       "arg": "🌏",
       "icon": {
-        "path": "icons/1f30f.png"
+        "path": "icons/1f30f.svg"
       }
     },
     {
@@ -9486,7 +9486,7 @@ function run() {
       "match": "globe with meridians #7 : earth, globe, internet, meridians, web, world, worldwide",
       "arg": "🌐",
       "icon": {
-        "path": "icons/1f310.png"
+        "path": "icons/1f310.svg"
       }
     },
     {
@@ -9495,7 +9495,7 @@ function run() {
       "match": "world map #7",
       "arg": "🗺️",
       "icon": {
-        "path": "icons/1f5fa-fe0f.png"
+        "path": "icons/1f5fa-fe0f.svg"
       }
     },
     {
@@ -9505,7 +9505,7 @@ function run() {
       "match": "silhouette of japan #7 : japan, map",
       "arg": "🗾",
       "icon": {
-        "path": "icons/1f5fe.png"
+        "path": "icons/1f5fe.svg"
       }
     },
     {
@@ -9515,7 +9515,7 @@ function run() {
       "match": "compass #7 : direction, magnetic, navigation, orienteering",
       "arg": "🧭",
       "icon": {
-        "path": "icons/1f9ed.png"
+        "path": "icons/1f9ed.svg"
       }
     },
     {
@@ -9525,7 +9525,7 @@ function run() {
       "match": "volcano #7 : eruption, mountain, nature",
       "arg": "🌋",
       "icon": {
-        "path": "icons/1f30b.png"
+        "path": "icons/1f30b.svg"
       }
     },
     {
@@ -9534,7 +9534,7 @@ function run() {
       "match": "snow-capped mountain #7",
       "arg": "🏔️",
       "icon": {
-        "path": "icons/1f3d4-fe0f.png"
+        "path": "icons/1f3d4-fe0f.svg"
       }
     },
     {
@@ -9543,7 +9543,7 @@ function run() {
       "match": "camping #7",
       "arg": "🏕️",
       "icon": {
-        "path": "icons/1f3d5-fe0f.png"
+        "path": "icons/1f3d5-fe0f.svg"
       }
     },
     {
@@ -9552,7 +9552,7 @@ function run() {
       "match": "beach with umbrella #7",
       "arg": "🏖️",
       "icon": {
-        "path": "icons/1f3d6-fe0f.png"
+        "path": "icons/1f3d6-fe0f.svg"
       }
     },
     {
@@ -9561,7 +9561,7 @@ function run() {
       "match": "desert #7",
       "arg": "🏜️",
       "icon": {
-        "path": "icons/1f3dc-fe0f.png"
+        "path": "icons/1f3dc-fe0f.svg"
       }
     },
     {
@@ -9570,7 +9570,7 @@ function run() {
       "match": "desert island #7",
       "arg": "🏝️",
       "icon": {
-        "path": "icons/1f3dd-fe0f.png"
+        "path": "icons/1f3dd-fe0f.svg"
       }
     },
     {
@@ -9579,7 +9579,7 @@ function run() {
       "match": "national park #7",
       "arg": "🏞️",
       "icon": {
-        "path": "icons/1f3de-fe0f.png"
+        "path": "icons/1f3de-fe0f.svg"
       }
     },
     {
@@ -9589,7 +9589,7 @@ function run() {
       "match": "mount fuji #7 : fuji, mount, mountain, nature",
       "arg": "🗻",
       "icon": {
-        "path": "icons/1f5fb.png"
+        "path": "icons/1f5fb.svg"
       }
     },
     {
@@ -9599,7 +9599,7 @@ function run() {
       "match": "landslide #7 : avalanche, danger, disaster, earthquake, mountain, mudslide, rocks",
       "arg": "🛘",
       "icon": {
-        "path": "icons/1f6d8.png"
+        "path": "icons/1f6d8.svg"
       }
     },
     {
@@ -9608,7 +9608,7 @@ function run() {
       "match": "mountain #7",
       "arg": "⛰️",
       "icon": {
-        "path": "icons/26f0-fe0f.png"
+        "path": "icons/26f0-fe0f.svg"
       }
     },
     {
@@ -9617,7 +9617,7 @@ function run() {
       "match": "building construction #7",
       "arg": "🏗️",
       "icon": {
-        "path": "icons/1f3d7-fe0f.png"
+        "path": "icons/1f3d7-fe0f.svg"
       }
     },
     {
@@ -9626,7 +9626,7 @@ function run() {
       "match": "houses #7",
       "arg": "🏘️",
       "icon": {
-        "path": "icons/1f3d8-fe0f.png"
+        "path": "icons/1f3d8-fe0f.svg"
       }
     },
     {
@@ -9635,7 +9635,7 @@ function run() {
       "match": "derelict house #7",
       "arg": "🏚️",
       "icon": {
-        "path": "icons/1f3da-fe0f.png"
+        "path": "icons/1f3da-fe0f.svg"
       }
     },
     {
@@ -9644,7 +9644,7 @@ function run() {
       "match": "classical building #7",
       "arg": "🏛️",
       "icon": {
-        "path": "icons/1f3db-fe0f.png"
+        "path": "icons/1f3db-fe0f.svg"
       }
     },
     {
@@ -9653,7 +9653,7 @@ function run() {
       "match": "stadium #7",
       "arg": "🏟️",
       "icon": {
-        "path": "icons/1f3df-fe0f.png"
+        "path": "icons/1f3df-fe0f.svg"
       }
     },
     {
@@ -9663,7 +9663,7 @@ function run() {
       "match": "house building #7 : building, country, heart, home, ranch, settle, simple, suburban, suburbia, where",
       "arg": "🏠",
       "icon": {
-        "path": "icons/1f3e0.png"
+        "path": "icons/1f3e0.svg"
       }
     },
     {
@@ -9673,7 +9673,7 @@ function run() {
       "match": "house with garden #7 : building, country, garden, heart, home, house, ranch, settle, simple, suburban, suburbia, where",
       "arg": "🏡",
       "icon": {
-        "path": "icons/1f3e1.png"
+        "path": "icons/1f3e1.svg"
       }
     },
     {
@@ -9683,7 +9683,7 @@ function run() {
       "match": "office building #7 : building, city, cubical, job, office",
       "arg": "🏢",
       "icon": {
-        "path": "icons/1f3e2.png"
+        "path": "icons/1f3e2.svg"
       }
     },
     {
@@ -9693,7 +9693,7 @@ function run() {
       "match": "japanese post office #7 : building, japanese, office, post",
       "arg": "🏣",
       "icon": {
-        "path": "icons/1f3e3.png"
+        "path": "icons/1f3e3.svg"
       }
     },
     {
@@ -9703,7 +9703,7 @@ function run() {
       "match": "european post office #7 : building, european, office, post",
       "arg": "🏤",
       "icon": {
-        "path": "icons/1f3e4.png"
+        "path": "icons/1f3e4.svg"
       }
     },
     {
@@ -9713,7 +9713,7 @@ function run() {
       "match": "hospital #7 : building, doctor, medicine",
       "arg": "🏥",
       "icon": {
-        "path": "icons/1f3e5.png"
+        "path": "icons/1f3e5.svg"
       }
     },
     {
@@ -9723,7 +9723,7 @@ function run() {
       "match": "bank #7 : building",
       "arg": "🏦",
       "icon": {
-        "path": "icons/1f3e6.png"
+        "path": "icons/1f3e6.svg"
       }
     },
     {
@@ -9733,7 +9733,7 @@ function run() {
       "match": "hotel #7 : building",
       "arg": "🏨",
       "icon": {
-        "path": "icons/1f3e8.png"
+        "path": "icons/1f3e8.svg"
       }
     },
     {
@@ -9743,7 +9743,7 @@ function run() {
       "match": "love hotel #7 : building, hotel, love",
       "arg": "🏩",
       "icon": {
-        "path": "icons/1f3e9.png"
+        "path": "icons/1f3e9.svg"
       }
     },
     {
@@ -9753,7 +9753,7 @@ function run() {
       "match": "convenience store #7 : 24, building, convenience, hours, store",
       "arg": "🏪",
       "icon": {
-        "path": "icons/1f3ea.png"
+        "path": "icons/1f3ea.svg"
       }
     },
     {
@@ -9763,7 +9763,7 @@ function run() {
       "match": "school #7 : building",
       "arg": "🏫",
       "icon": {
-        "path": "icons/1f3eb.png"
+        "path": "icons/1f3eb.svg"
       }
     },
     {
@@ -9773,7 +9773,7 @@ function run() {
       "match": "department store #7 : building, department, store",
       "arg": "🏬",
       "icon": {
-        "path": "icons/1f3ec.png"
+        "path": "icons/1f3ec.svg"
       }
     },
     {
@@ -9783,7 +9783,7 @@ function run() {
       "match": "factory #7 : building",
       "arg": "🏭",
       "icon": {
-        "path": "icons/1f3ed.png"
+        "path": "icons/1f3ed.svg"
       }
     },
     {
@@ -9793,7 +9793,7 @@ function run() {
       "match": "japanese castle #7 : building, castle, japanese",
       "arg": "🏯",
       "icon": {
-        "path": "icons/1f3ef.png"
+        "path": "icons/1f3ef.svg"
       }
     },
     {
@@ -9803,7 +9803,7 @@ function run() {
       "match": "european castle #7 : building, european",
       "arg": "🏰",
       "icon": {
-        "path": "icons/1f3f0.png"
+        "path": "icons/1f3f0.svg"
       }
     },
     {
@@ -9813,7 +9813,7 @@ function run() {
       "match": "wedding #7 : chapel, hitched, nuptials, romance",
       "arg": "💒",
       "icon": {
-        "path": "icons/1f492.png"
+        "path": "icons/1f492.svg"
       }
     },
     {
@@ -9823,7 +9823,7 @@ function run() {
       "match": "tokyo tower #7 : tokyo, tower",
       "arg": "🗼",
       "icon": {
-        "path": "icons/1f5fc.png"
+        "path": "icons/1f5fc.svg"
       }
     },
     {
@@ -9833,7 +9833,7 @@ function run() {
       "match": "statue of liberty #7 : liberty, new, ny, nyc, statue, york",
       "arg": "🗽",
       "icon": {
-        "path": "icons/1f5fd.png"
+        "path": "icons/1f5fd.svg"
       }
     },
     {
@@ -9843,7 +9843,7 @@ function run() {
       "match": "hut #7 : home, house, roundhouse, shelter, yurt",
       "arg": "🛖",
       "icon": {
-        "path": "icons/1f6d6.png"
+        "path": "icons/1f6d6.svg"
       }
     },
     {
@@ -9853,7 +9853,7 @@ function run() {
       "match": "brick #7 : bricks, clay, mortar, wall",
       "arg": "🧱",
       "icon": {
-        "path": "icons/1f9f1.png"
+        "path": "icons/1f9f1.svg"
       }
     },
     {
@@ -9863,7 +9863,7 @@ function run() {
       "match": "rock #7 : boulder, heavy, solid, stone, tough",
       "arg": "🪨",
       "icon": {
-        "path": "icons/1faa8.png"
+        "path": "icons/1faa8.svg"
       }
     },
     {
@@ -9873,7 +9873,7 @@ function run() {
       "match": "wood #7 : log, lumber, timber",
       "arg": "🪵",
       "icon": {
-        "path": "icons/1fab5.png"
+        "path": "icons/1fab5.svg"
       }
     },
     {
@@ -9883,7 +9883,7 @@ function run() {
       "match": "kaaba #7 : hajj, islam, muslim, religion, umrah",
       "arg": "🕋",
       "icon": {
-        "path": "icons/1f54b.png"
+        "path": "icons/1f54b.svg"
       }
     },
     {
@@ -9893,7 +9893,7 @@ function run() {
       "match": "mosque #7 : islam, masjid, muslim, religion",
       "arg": "🕌",
       "icon": {
-        "path": "icons/1f54c.png"
+        "path": "icons/1f54c.svg"
       }
     },
     {
@@ -9903,7 +9903,7 @@ function run() {
       "match": "synagogue #7 : jew, jewish, judaism, religion, temple",
       "arg": "🕍",
       "icon": {
-        "path": "icons/1f54d.png"
+        "path": "icons/1f54d.svg"
       }
     },
     {
@@ -9913,7 +9913,7 @@ function run() {
       "match": "hindu temple #7 : hindu, temple",
       "arg": "🛕",
       "icon": {
-        "path": "icons/1f6d5.png"
+        "path": "icons/1f6d5.svg"
       }
     },
     {
@@ -9922,7 +9922,7 @@ function run() {
       "match": "shinto shrine #7",
       "arg": "⛩️",
       "icon": {
-        "path": "icons/26e9-fe0f.png"
+        "path": "icons/26e9-fe0f.svg"
       }
     },
     {
@@ -9932,7 +9932,7 @@ function run() {
       "match": "church #7 : bless, chapel, christian, cross, religion",
       "arg": "⛪",
       "icon": {
-        "path": "icons/26ea.png"
+        "path": "icons/26ea.svg"
       }
     },
     {
@@ -9942,7 +9942,7 @@ function run() {
       "match": "foggy #7 : fog",
       "arg": "🌁",
       "icon": {
-        "path": "icons/1f301.png"
+        "path": "icons/1f301.svg"
       }
     },
     {
@@ -9952,7 +9952,7 @@ function run() {
       "match": "night with stars #7 : night, star, stars",
       "arg": "🌃",
       "icon": {
-        "path": "icons/1f303.png"
+        "path": "icons/1f303.svg"
       }
     },
     {
@@ -9962,7 +9962,7 @@ function run() {
       "match": "sunrise over mountains #7 : morning, mountains, over, sun, sunrise",
       "arg": "🌄",
       "icon": {
-        "path": "icons/1f304.png"
+        "path": "icons/1f304.svg"
       }
     },
     {
@@ -9972,7 +9972,7 @@ function run() {
       "match": "sunrise #7 : morning, nature, sun",
       "arg": "🌅",
       "icon": {
-        "path": "icons/1f305.png"
+        "path": "icons/1f305.svg"
       }
     },
     {
@@ -9982,7 +9982,7 @@ function run() {
       "match": "cityscape at dusk #7 : at, building, city, cityscape, dusk, evening, landscape, sun, sunset",
       "arg": "🌆",
       "icon": {
-        "path": "icons/1f306.png"
+        "path": "icons/1f306.svg"
       }
     },
     {
@@ -9992,7 +9992,7 @@ function run() {
       "match": "sunset over buildings #7 : building, dusk, sun",
       "arg": "🌇",
       "icon": {
-        "path": "icons/1f307.png"
+        "path": "icons/1f307.svg"
       }
     },
     {
@@ -10002,7 +10002,7 @@ function run() {
       "match": "bridge at night #7 : at, bridge, night",
       "arg": "🌉",
       "icon": {
-        "path": "icons/1f309.png"
+        "path": "icons/1f309.svg"
       }
     },
     {
@@ -10012,7 +10012,7 @@ function run() {
       "match": "carousel horse #7 : carousel, entertainment, horse",
       "arg": "🎠",
       "icon": {
-        "path": "icons/1f3a0.png"
+        "path": "icons/1f3a0.svg"
       }
     },
     {
@@ -10022,7 +10022,7 @@ function run() {
       "match": "ferris wheel #7 : amusement, ferris, park, theme, wheel",
       "arg": "🎡",
       "icon": {
-        "path": "icons/1f3a1.png"
+        "path": "icons/1f3a1.svg"
       }
     },
     {
@@ -10032,7 +10032,7 @@ function run() {
       "match": "roller coaster #7 : amusement, coaster, park, roller, theme",
       "arg": "🎢",
       "icon": {
-        "path": "icons/1f3a2.png"
+        "path": "icons/1f3a2.svg"
       }
     },
     {
@@ -10042,7 +10042,7 @@ function run() {
       "match": "circus tent #7 : circus, tent",
       "arg": "🎪",
       "icon": {
-        "path": "icons/1f3aa.png"
+        "path": "icons/1f3aa.svg"
       }
     },
     {
@@ -10051,7 +10051,7 @@ function run() {
       "match": "cityscape #7",
       "arg": "🏙️",
       "icon": {
-        "path": "icons/1f3d9-fe0f.png"
+        "path": "icons/1f3d9-fe0f.svg"
       }
     },
     {
@@ -10061,7 +10061,7 @@ function run() {
       "match": "barber pole #7 : barber, cut, fresh, haircut, pole, shave",
       "arg": "💈",
       "icon": {
-        "path": "icons/1f488.png"
+        "path": "icons/1f488.svg"
       }
     },
     {
@@ -10071,7 +10071,7 @@ function run() {
       "match": "playground slide #7 : amusement, park, play, playground, playing, slide, sliding, theme",
       "arg": "🛝",
       "icon": {
-        "path": "icons/1f6dd.png"
+        "path": "icons/1f6dd.svg"
       }
     },
     {
@@ -10080,7 +10080,7 @@ function run() {
       "match": "hot springs #7",
       "arg": "♨️",
       "icon": {
-        "path": "icons/2668-fe0f.png"
+        "path": "icons/2668-fe0f.svg"
       }
     },
     {
@@ -10090,7 +10090,7 @@ function run() {
       "match": "fountain #7 : fountain",
       "arg": "⛲",
       "icon": {
-        "path": "icons/26f2.png"
+        "path": "icons/26f2.svg"
       }
     },
     {
@@ -10100,7 +10100,7 @@ function run() {
       "match": "tent #7 : camping",
       "arg": "⛺",
       "icon": {
-        "path": "icons/26fa.png"
+        "path": "icons/26fa.svg"
       }
     },
     {
@@ -10109,7 +10109,7 @@ function run() {
       "match": "motorcycle #7",
       "arg": "🏍️",
       "icon": {
-        "path": "icons/1f3cd-fe0f.png"
+        "path": "icons/1f3cd-fe0f.svg"
       }
     },
     {
@@ -10118,7 +10118,7 @@ function run() {
       "match": "racing car #7",
       "arg": "🏎️",
       "icon": {
-        "path": "icons/1f3ce-fe0f.png"
+        "path": "icons/1f3ce-fe0f.svg"
       }
     },
     {
@@ -10128,7 +10128,7 @@ function run() {
       "match": "steam locomotive #7 : caboose, engine, railway, steam, train, trains, travel",
       "arg": "🚂",
       "icon": {
-        "path": "icons/1f682.png"
+        "path": "icons/1f682.svg"
       }
     },
     {
@@ -10138,7 +10138,7 @@ function run() {
       "match": "railway car #7 : car, electric, railway, train, tram, travel, trolleybus",
       "arg": "🚃",
       "icon": {
-        "path": "icons/1f683.png"
+        "path": "icons/1f683.svg"
       }
     },
     {
@@ -10148,7 +10148,7 @@ function run() {
       "match": "high-speed train #7 : high-speed, railway, shinkansen, speed, train",
       "arg": "🚄",
       "icon": {
-        "path": "icons/1f684.png"
+        "path": "icons/1f684.svg"
       }
     },
     {
@@ -10158,7 +10158,7 @@ function run() {
       "match": "high-speed train with bullet nose #7 : bullet, high-speed, nose, railway, shinkansen, speed, train, travel",
       "arg": "🚅",
       "icon": {
-        "path": "icons/1f685.png"
+        "path": "icons/1f685.svg"
       }
     },
     {
@@ -10168,7 +10168,7 @@ function run() {
       "match": "train #7 : arrived, choo, railway",
       "arg": "🚆",
       "icon": {
-        "path": "icons/1f686.png"
+        "path": "icons/1f686.svg"
       }
     },
     {
@@ -10178,7 +10178,7 @@ function run() {
       "match": "metro #7 : subway, travel",
       "arg": "🚇",
       "icon": {
-        "path": "icons/1f687.png"
+        "path": "icons/1f687.svg"
       }
     },
     {
@@ -10188,7 +10188,7 @@ function run() {
       "match": "light rail #7 : arrived, light, monorail, rail, railway",
       "arg": "🚈",
       "icon": {
-        "path": "icons/1f688.png"
+        "path": "icons/1f688.svg"
       }
     },
     {
@@ -10198,7 +10198,7 @@ function run() {
       "match": "station #7 : railway, train",
       "arg": "🚉",
       "icon": {
-        "path": "icons/1f689.png"
+        "path": "icons/1f689.svg"
       }
     },
     {
@@ -10208,7 +10208,7 @@ function run() {
       "match": "tram #7 : trolleybus",
       "arg": "🚊",
       "icon": {
-        "path": "icons/1f68a.png"
+        "path": "icons/1f68a.svg"
       }
     },
     {
@@ -10218,7 +10218,7 @@ function run() {
       "match": "tram car #7 : bus, car, tram, trolley, trolleybus",
       "arg": "🚋",
       "icon": {
-        "path": "icons/1f68b.png"
+        "path": "icons/1f68b.svg"
       }
     },
     {
@@ -10228,7 +10228,7 @@ function run() {
       "match": "bus #7 : school, vehicle",
       "arg": "🚌",
       "icon": {
-        "path": "icons/1f68c.png"
+        "path": "icons/1f68c.svg"
       }
     },
     {
@@ -10238,7 +10238,7 @@ function run() {
       "match": "oncoming bus #7 : bus, cars, oncoming",
       "arg": "🚍",
       "icon": {
-        "path": "icons/1f68d.png"
+        "path": "icons/1f68d.svg"
       }
     },
     {
@@ -10248,7 +10248,7 @@ function run() {
       "match": "trolleybus #7 : bus, tram, trolley",
       "arg": "🚎",
       "icon": {
-        "path": "icons/1f68e.png"
+        "path": "icons/1f68e.svg"
       }
     },
     {
@@ -10258,7 +10258,7 @@ function run() {
       "match": "bus stop #7 : bus, busstop, stop",
       "arg": "🚏",
       "icon": {
-        "path": "icons/1f68f.png"
+        "path": "icons/1f68f.svg"
       }
     },
     {
@@ -10268,7 +10268,7 @@ function run() {
       "match": "minibus #7 : bus, drive, van, vehicle",
       "arg": "🚐",
       "icon": {
-        "path": "icons/1f690.png"
+        "path": "icons/1f690.svg"
       }
     },
     {
@@ -10278,7 +10278,7 @@ function run() {
       "match": "ambulance #7 : emergency, vehicle",
       "arg": "🚑",
       "icon": {
-        "path": "icons/1f691.png"
+        "path": "icons/1f691.svg"
       }
     },
     {
@@ -10288,7 +10288,7 @@ function run() {
       "match": "fire engine #7 : engine, fire, truck",
       "arg": "🚒",
       "icon": {
-        "path": "icons/1f692.png"
+        "path": "icons/1f692.svg"
       }
     },
     {
@@ -10298,7 +10298,7 @@ function run() {
       "match": "police car #7 : 5–0, car, cops, patrol, police",
       "arg": "🚓",
       "icon": {
-        "path": "icons/1f693.png"
+        "path": "icons/1f693.svg"
       }
     },
     {
@@ -10308,7 +10308,7 @@ function run() {
       "match": "oncoming police car #7 : car, oncoming, police",
       "arg": "🚔",
       "icon": {
-        "path": "icons/1f694.png"
+        "path": "icons/1f694.svg"
       }
     },
     {
@@ -10318,7 +10318,7 @@ function run() {
       "match": "taxi #7 : cab, cabbie, car, drive, vehicle, yellow",
       "arg": "🚕",
       "icon": {
-        "path": "icons/1f695.png"
+        "path": "icons/1f695.svg"
       }
     },
     {
@@ -10328,7 +10328,7 @@ function run() {
       "match": "oncoming taxi #7 : cab, cabbie, cars, drove, hail, oncoming, taxi, yellow",
       "arg": "🚖",
       "icon": {
-        "path": "icons/1f696.png"
+        "path": "icons/1f696.svg"
       }
     },
     {
@@ -10338,7 +10338,7 @@ function run() {
       "match": "automobile #7 : car, driving, vehicle",
       "arg": "🚗",
       "icon": {
-        "path": "icons/1f697.png"
+        "path": "icons/1f697.svg"
       }
     },
     {
@@ -10348,7 +10348,7 @@ function run() {
       "match": "oncoming automobile #7 : automobile, car, cars, drove, oncoming, vehicle",
       "arg": "🚘",
       "icon": {
-        "path": "icons/1f698.png"
+        "path": "icons/1f698.svg"
       }
     },
     {
@@ -10358,7 +10358,7 @@ function run() {
       "match": "recreational vehicle #7 : car, drive, recreational, sport, sportutility, utility, vehicle",
       "arg": "🚙",
       "icon": {
-        "path": "icons/1f699.png"
+        "path": "icons/1f699.svg"
       }
     },
     {
@@ -10368,7 +10368,7 @@ function run() {
       "match": "delivery truck #7 : car, delivery, drive, truck, vehicle",
       "arg": "🚚",
       "icon": {
-        "path": "icons/1f69a.png"
+        "path": "icons/1f69a.svg"
       }
     },
     {
@@ -10378,7 +10378,7 @@ function run() {
       "match": "articulated lorry #7 : articulated, car, drive, lorry, move, semi, truck, vehicle",
       "arg": "🚛",
       "icon": {
-        "path": "icons/1f69b.png"
+        "path": "icons/1f69b.svg"
       }
     },
     {
@@ -10388,7 +10388,7 @@ function run() {
       "match": "tractor #7 : vehicle",
       "arg": "🚜",
       "icon": {
-        "path": "icons/1f69c.png"
+        "path": "icons/1f69c.svg"
       }
     },
     {
@@ -10398,7 +10398,7 @@ function run() {
       "match": "monorail #7 : vehicle",
       "arg": "🚝",
       "icon": {
-        "path": "icons/1f69d.png"
+        "path": "icons/1f69d.svg"
       }
     },
     {
@@ -10408,7 +10408,7 @@ function run() {
       "match": "mountain railway #7 : car, mountain, railway, trip",
       "arg": "🚞",
       "icon": {
-        "path": "icons/1f69e.png"
+        "path": "icons/1f69e.svg"
       }
     },
     {
@@ -10418,7 +10418,7 @@ function run() {
       "match": "horizontal traffic light #7 : horizontal, intersection, light, signal, stop, stoplight, traffic",
       "arg": "🚥",
       "icon": {
-        "path": "icons/1f6a5.png"
+        "path": "icons/1f6a5.svg"
       }
     },
     {
@@ -10428,7 +10428,7 @@ function run() {
       "match": "vertical traffic light #7 : drove, intersection, light, signal, stop, stoplight, traffic, vertical",
       "arg": "🚦",
       "icon": {
-        "path": "icons/1f6a6.png"
+        "path": "icons/1f6a6.svg"
       }
     },
     {
@@ -10438,7 +10438,7 @@ function run() {
       "match": "construction sign #7 : barrier",
       "arg": "🚧",
       "icon": {
-        "path": "icons/1f6a7.png"
+        "path": "icons/1f6a7.svg"
       }
     },
     {
@@ -10448,7 +10448,7 @@ function run() {
       "match": "police cars revolving light #7 : alarm, alert, beacon, car, emergency, light, police, revolving, siren",
       "arg": "🚨",
       "icon": {
-        "path": "icons/1f6a8.png"
+        "path": "icons/1f6a8.svg"
       }
     },
     {
@@ -10458,7 +10458,7 @@ function run() {
       "match": "bicycle #7 : bike, class, cycle, cycling, cyclist, gang, ride, spin, spinning",
       "arg": "🚲",
       "icon": {
-        "path": "icons/1f6b2.png"
+        "path": "icons/1f6b2.svg"
       }
     },
     {
@@ -10468,7 +10468,7 @@ function run() {
       "match": "octagonal sign #7 : octagonal, sign, stop",
       "arg": "🛑",
       "icon": {
-        "path": "icons/1f6d1.png"
+        "path": "icons/1f6d1.svg"
       }
     },
     {
@@ -10478,7 +10478,7 @@ function run() {
       "match": "wheel #7 : car, circle, tire, turn, vehicle",
       "arg": "🛞",
       "icon": {
-        "path": "icons/1f6de.png"
+        "path": "icons/1f6de.svg"
       }
     },
     {
@@ -10487,7 +10487,7 @@ function run() {
       "match": "oil drum #7",
       "arg": "🛢️",
       "icon": {
-        "path": "icons/1f6e2-fe0f.png"
+        "path": "icons/1f6e2-fe0f.svg"
       }
     },
     {
@@ -10496,7 +10496,7 @@ function run() {
       "match": "motorway #7",
       "arg": "🛣️",
       "icon": {
-        "path": "icons/1f6e3-fe0f.png"
+        "path": "icons/1f6e3-fe0f.svg"
       }
     },
     {
@@ -10505,7 +10505,7 @@ function run() {
       "match": "railway track #7",
       "arg": "🛤️",
       "icon": {
-        "path": "icons/1f6e4-fe0f.png"
+        "path": "icons/1f6e4-fe0f.svg"
       }
     },
     {
@@ -10515,7 +10515,7 @@ function run() {
       "match": "scooter #7 : kick, scooter",
       "arg": "🛴",
       "icon": {
-        "path": "icons/1f6f4.png"
+        "path": "icons/1f6f4.svg"
       }
     },
     {
@@ -10525,7 +10525,7 @@ function run() {
       "match": "motor scooter #7 : motor, scooter",
       "arg": "🛵",
       "icon": {
-        "path": "icons/1f6f5.png"
+        "path": "icons/1f6f5.svg"
       }
     },
     {
@@ -10535,7 +10535,7 @@ function run() {
       "match": "skateboard #7 : board, skate, skater, wheels",
       "arg": "🛹",
       "icon": {
-        "path": "icons/1f6f9.png"
+        "path": "icons/1f6f9.svg"
       }
     },
     {
@@ -10545,7 +10545,7 @@ function run() {
       "match": "auto rickshaw #7 : auto, rickshaw, tuk",
       "arg": "🛺",
       "icon": {
-        "path": "icons/1f6fa.png"
+        "path": "icons/1f6fa.svg"
       }
     },
     {
@@ -10555,7 +10555,7 @@ function run() {
       "match": "pickup truck #7 : automobile, car, flatbed, pick-up, pickup, transportation, truck",
       "arg": "🛻",
       "icon": {
-        "path": "icons/1f6fb.png"
+        "path": "icons/1f6fb.svg"
       }
     },
     {
@@ -10565,7 +10565,7 @@ function run() {
       "match": "roller skate #7 : blades, roller, skate, skates, sport",
       "arg": "🛼",
       "icon": {
-        "path": "icons/1f6fc.png"
+        "path": "icons/1f6fc.svg"
       }
     },
     {
@@ -10575,7 +10575,7 @@ function run() {
       "match": "motorized wheelchair #7 : accessibility, motorized, wheelchair",
       "arg": "🦼",
       "icon": {
-        "path": "icons/1f9bc.png"
+        "path": "icons/1f9bc.svg"
       }
     },
     {
@@ -10585,7 +10585,7 @@ function run() {
       "match": "manual wheelchair #7 : accessibility, manual, wheelchair",
       "arg": "🦽",
       "icon": {
-        "path": "icons/1f9bd.png"
+        "path": "icons/1f9bd.svg"
       }
     },
     {
@@ -10595,7 +10595,7 @@ function run() {
       "match": "fuel pump #7 : diesel, fuel, fuelpump, gas, gasoline, pump, station",
       "arg": "⛽",
       "icon": {
-        "path": "icons/26fd.png"
+        "path": "icons/26fd.svg"
       }
     },
     {
@@ -10605,7 +10605,7 @@ function run() {
       "match": "ship #7 : boat, passenger, travel",
       "arg": "🚢",
       "icon": {
-        "path": "icons/1f6a2.png"
+        "path": "icons/1f6a2.svg"
       }
     },
     {
@@ -10615,7 +10615,7 @@ function run() {
       "match": "speedboat #7 : billionaire, boat, lake, luxury, millionaire, summer, travel",
       "arg": "🚤",
       "icon": {
-        "path": "icons/1f6a4.png"
+        "path": "icons/1f6a4.svg"
       }
     },
     {
@@ -10625,7 +10625,7 @@ function run() {
       "match": "ring buoy #7 : buoy, float, life, lifesaver, preserver, rescue, ring, safety, save, saver, swim",
       "arg": "🛟",
       "icon": {
-        "path": "icons/1f6df.png"
+        "path": "icons/1f6df.svg"
       }
     },
     {
@@ -10634,7 +10634,7 @@ function run() {
       "match": "motor boat #7",
       "arg": "🛥️",
       "icon": {
-        "path": "icons/1f6e5-fe0f.png"
+        "path": "icons/1f6e5-fe0f.svg"
       }
     },
     {
@@ -10643,7 +10643,7 @@ function run() {
       "match": "passenger ship #7",
       "arg": "🛳️",
       "icon": {
-        "path": "icons/1f6f3-fe0f.png"
+        "path": "icons/1f6f3-fe0f.svg"
       }
     },
     {
@@ -10653,7 +10653,7 @@ function run() {
       "match": "canoe #7 : boat",
       "arg": "🛶",
       "icon": {
-        "path": "icons/1f6f6.png"
+        "path": "icons/1f6f6.svg"
       }
     },
     {
@@ -10663,7 +10663,7 @@ function run() {
       "match": "anchor #7 : ship, tool",
       "arg": "⚓",
       "icon": {
-        "path": "icons/2693.png"
+        "path": "icons/2693.svg"
       }
     },
     {
@@ -10672,7 +10672,7 @@ function run() {
       "match": "ferry #7",
       "arg": "⛴️",
       "icon": {
-        "path": "icons/26f4-fe0f.png"
+        "path": "icons/26f4-fe0f.svg"
       }
     },
     {
@@ -10682,7 +10682,7 @@ function run() {
       "match": "sailboat #7 : boat, resort, sailing, sea, yacht",
       "arg": "⛵",
       "icon": {
-        "path": "icons/26f5.png"
+        "path": "icons/26f5.svg"
       }
     },
     {
@@ -10692,7 +10692,7 @@ function run() {
       "match": "seat #7 : chair",
       "arg": "💺",
       "icon": {
-        "path": "icons/1f4ba.png"
+        "path": "icons/1f4ba.svg"
       }
     },
     {
@@ -10702,7 +10702,7 @@ function run() {
       "match": "rocket #7 : launch, rockets, space, travel",
       "arg": "🚀",
       "icon": {
-        "path": "icons/1f680.png"
+        "path": "icons/1f680.svg"
       }
     },
     {
@@ -10712,7 +10712,7 @@ function run() {
       "match": "helicopter #7 : copter, roflcopter, travel, vehicle",
       "arg": "🚁",
       "icon": {
-        "path": "icons/1f681.png"
+        "path": "icons/1f681.svg"
       }
     },
     {
@@ -10722,7 +10722,7 @@ function run() {
       "match": "suspension railway #7 : railway, suspension",
       "arg": "🚟",
       "icon": {
-        "path": "icons/1f69f.png"
+        "path": "icons/1f69f.svg"
       }
     },
     {
@@ -10732,7 +10732,7 @@ function run() {
       "match": "mountain cableway #7 : cable, cableway, gondola, lift, mountain, ski",
       "arg": "🚠",
       "icon": {
-        "path": "icons/1f6a0.png"
+        "path": "icons/1f6a0.svg"
       }
     },
     {
@@ -10742,7 +10742,7 @@ function run() {
       "match": "aerial tramway #7 : aerial, cable, car, gondola, ropeway, tramway",
       "arg": "🚡",
       "icon": {
-        "path": "icons/1f6a1.png"
+        "path": "icons/1f6a1.svg"
       }
     },
     {
@@ -10751,7 +10751,7 @@ function run() {
       "match": "small airplane #7",
       "arg": "🛩️",
       "icon": {
-        "path": "icons/1f6e9-fe0f.png"
+        "path": "icons/1f6e9-fe0f.svg"
       }
     },
     {
@@ -10761,7 +10761,7 @@ function run() {
       "match": "airplane departure #7 : aeroplane, airplane, check-in, departure, departures, plane",
       "arg": "🛫",
       "icon": {
-        "path": "icons/1f6eb.png"
+        "path": "icons/1f6eb.svg"
       }
     },
     {
@@ -10771,7 +10771,7 @@ function run() {
       "match": "airplane arriving #7 : aeroplane, airplane, arrival, arrivals, arriving, landing, plane",
       "arg": "🛬",
       "icon": {
-        "path": "icons/1f6ec.png"
+        "path": "icons/1f6ec.svg"
       }
     },
     {
@@ -10780,7 +10780,7 @@ function run() {
       "match": "satellite #7",
       "arg": "🛰️",
       "icon": {
-        "path": "icons/1f6f0-fe0f.png"
+        "path": "icons/1f6f0-fe0f.svg"
       }
     },
     {
@@ -10790,7 +10790,7 @@ function run() {
       "match": "flying saucer #7 : aliens, extra, flying, saucer, terrestrial, ufo",
       "arg": "🛸",
       "icon": {
-        "path": "icons/1f6f8.png"
+        "path": "icons/1f6f8.svg"
       }
     },
     {
@@ -10800,7 +10800,7 @@ function run() {
       "match": "parachute #7 : hang-glide, parasail, skydive",
       "arg": "🪂",
       "icon": {
-        "path": "icons/1fa82.png"
+        "path": "icons/1fa82.svg"
       }
     },
     {
@@ -10809,7 +10809,7 @@ function run() {
       "match": "airplane #7",
       "arg": "✈️",
       "icon": {
-        "path": "icons/2708-fe0f.png"
+        "path": "icons/2708-fe0f.svg"
       }
     },
     {
@@ -10818,7 +10818,7 @@ function run() {
       "match": "bellhop bell #7",
       "arg": "🛎️",
       "icon": {
-        "path": "icons/1f6ce-fe0f.png"
+        "path": "icons/1f6ce-fe0f.svg"
       }
     },
     {
@@ -10828,7 +10828,7 @@ function run() {
       "match": "luggage #7 : bag, packing, roller, suitcase, travel",
       "arg": "🧳",
       "icon": {
-        "path": "icons/1f9f3.png"
+        "path": "icons/1f9f3.svg"
       }
     },
     {
@@ -10838,7 +10838,7 @@ function run() {
       "match": "clock face one oclock #7 : 1, 1:00, clock, one, o’clock, time",
       "arg": "🕐",
       "icon": {
-        "path": "icons/1f550.png"
+        "path": "icons/1f550.svg"
       }
     },
     {
@@ -10848,7 +10848,7 @@ function run() {
       "match": "clock face two oclock #7 : 2, 2:00, clock, o’clock, time, two",
       "arg": "🕑",
       "icon": {
-        "path": "icons/1f551.png"
+        "path": "icons/1f551.svg"
       }
     },
     {
@@ -10858,7 +10858,7 @@ function run() {
       "match": "clock face three oclock #7 : 3, 3:00, clock, o’clock, three, time",
       "arg": "🕒",
       "icon": {
-        "path": "icons/1f552.png"
+        "path": "icons/1f552.svg"
       }
     },
     {
@@ -10868,7 +10868,7 @@ function run() {
       "match": "clock face four oclock #7 : 4, 4:00, clock, four, o’clock, time",
       "arg": "🕓",
       "icon": {
-        "path": "icons/1f553.png"
+        "path": "icons/1f553.svg"
       }
     },
     {
@@ -10878,7 +10878,7 @@ function run() {
       "match": "clock face five oclock #7 : 5, 5:00, clock, five, o’clock, time",
       "arg": "🕔",
       "icon": {
-        "path": "icons/1f554.png"
+        "path": "icons/1f554.svg"
       }
     },
     {
@@ -10888,7 +10888,7 @@ function run() {
       "match": "clock face six oclock #7 : 6, 6:00, clock, o’clock, six, time",
       "arg": "🕕",
       "icon": {
-        "path": "icons/1f555.png"
+        "path": "icons/1f555.svg"
       }
     },
     {
@@ -10898,7 +10898,7 @@ function run() {
       "match": "clock face seven oclock #7 : 0, 7, 7:00, clock, o’clock, seven",
       "arg": "🕖",
       "icon": {
-        "path": "icons/1f556.png"
+        "path": "icons/1f556.svg"
       }
     },
     {
@@ -10908,7 +10908,7 @@ function run() {
       "match": "clock face eight oclock #7 : 8, 8:00, clock, eight, o’clock, time",
       "arg": "🕗",
       "icon": {
-        "path": "icons/1f557.png"
+        "path": "icons/1f557.svg"
       }
     },
     {
@@ -10918,7 +10918,7 @@ function run() {
       "match": "clock face nine oclock #7 : 9, 9:00, clock, nine, o’clock, time",
       "arg": "🕘",
       "icon": {
-        "path": "icons/1f558.png"
+        "path": "icons/1f558.svg"
       }
     },
     {
@@ -10928,7 +10928,7 @@ function run() {
       "match": "clock face ten oclock #7 : 0, 10, 10:00, clock, o’clock, ten",
       "arg": "🕙",
       "icon": {
-        "path": "icons/1f559.png"
+        "path": "icons/1f559.svg"
       }
     },
     {
@@ -10938,7 +10938,7 @@ function run() {
       "match": "clock face eleven oclock #7 : 11, 11:00, clock, eleven, o’clock, time",
       "arg": "🕚",
       "icon": {
-        "path": "icons/1f55a.png"
+        "path": "icons/1f55a.svg"
       }
     },
     {
@@ -10948,7 +10948,7 @@ function run() {
       "match": "clock face twelve oclock #7 : 12, 12:00, clock, o’clock, time, twelve",
       "arg": "🕛",
       "icon": {
-        "path": "icons/1f55b.png"
+        "path": "icons/1f55b.svg"
       }
     },
     {
@@ -10958,7 +10958,7 @@ function run() {
       "match": "clock face one-thirty #7 : 1, 1:30, 30, clock, one, thirty, time",
       "arg": "🕜",
       "icon": {
-        "path": "icons/1f55c.png"
+        "path": "icons/1f55c.svg"
       }
     },
     {
@@ -10968,7 +10968,7 @@ function run() {
       "match": "clock face two-thirty #7 : 2, 2:30, 30, clock, thirty, time, two",
       "arg": "🕝",
       "icon": {
-        "path": "icons/1f55d.png"
+        "path": "icons/1f55d.svg"
       }
     },
     {
@@ -10978,7 +10978,7 @@ function run() {
       "match": "clock face three-thirty #7 : 3, 30, 3:30, clock, thirty, three, time",
       "arg": "🕞",
       "icon": {
-        "path": "icons/1f55e.png"
+        "path": "icons/1f55e.svg"
       }
     },
     {
@@ -10988,7 +10988,7 @@ function run() {
       "match": "clock face four-thirty #7 : 30, 4, 4:30, clock, four, thirty, time",
       "arg": "🕟",
       "icon": {
-        "path": "icons/1f55f.png"
+        "path": "icons/1f55f.svg"
       }
     },
     {
@@ -10998,7 +10998,7 @@ function run() {
       "match": "clock face five-thirty #7 : 30, 5, 5:30, clock, five, thirty, time",
       "arg": "🕠",
       "icon": {
-        "path": "icons/1f560.png"
+        "path": "icons/1f560.svg"
       }
     },
     {
@@ -11008,7 +11008,7 @@ function run() {
       "match": "clock face six-thirty #7 : 30, 6, 6:30, clock, six, thirty",
       "arg": "🕡",
       "icon": {
-        "path": "icons/1f561.png"
+        "path": "icons/1f561.svg"
       }
     },
     {
@@ -11018,7 +11018,7 @@ function run() {
       "match": "clock face seven-thirty #7 : 30, 7, 7:30, clock, seven, thirty",
       "arg": "🕢",
       "icon": {
-        "path": "icons/1f562.png"
+        "path": "icons/1f562.svg"
       }
     },
     {
@@ -11028,7 +11028,7 @@ function run() {
       "match": "clock face eight-thirty #7 : 30, 8, 8:30, clock, eight, thirty, time",
       "arg": "🕣",
       "icon": {
-        "path": "icons/1f563.png"
+        "path": "icons/1f563.svg"
       }
     },
     {
@@ -11038,7 +11038,7 @@ function run() {
       "match": "clock face nine-thirty #7 : 30, 9, 9:30, clock, nine, thirty, time",
       "arg": "🕤",
       "icon": {
-        "path": "icons/1f564.png"
+        "path": "icons/1f564.svg"
       }
     },
     {
@@ -11048,7 +11048,7 @@ function run() {
       "match": "clock face ten-thirty #7 : 10, 10:30, 30, clock, ten, thirty, time",
       "arg": "🕥",
       "icon": {
-        "path": "icons/1f565.png"
+        "path": "icons/1f565.svg"
       }
     },
     {
@@ -11058,7 +11058,7 @@ function run() {
       "match": "clock face eleven-thirty #7 : 11, 11:30, 30, clock, eleven, thirty, time",
       "arg": "🕦",
       "icon": {
-        "path": "icons/1f566.png"
+        "path": "icons/1f566.svg"
       }
     },
     {
@@ -11068,7 +11068,7 @@ function run() {
       "match": "clock face twelve-thirty #7 : 12, 12:30, 30, clock, thirty, time, twelve",
       "arg": "🕧",
       "icon": {
-        "path": "icons/1f567.png"
+        "path": "icons/1f567.svg"
       }
     },
     {
@@ -11077,7 +11077,7 @@ function run() {
       "match": "mantelpiece clock #7",
       "arg": "🕰️",
       "icon": {
-        "path": "icons/1f570-fe0f.png"
+        "path": "icons/1f570-fe0f.svg"
       }
     },
     {
@@ -11087,7 +11087,7 @@ function run() {
       "match": "watch #7 : clock, time",
       "arg": "⌚",
       "icon": {
-        "path": "icons/231a.png"
+        "path": "icons/231a.svg"
       }
     },
     {
@@ -11097,7 +11097,7 @@ function run() {
       "match": "hourglass #7 : done, hourglass, sand, time, timer",
       "arg": "⌛",
       "icon": {
-        "path": "icons/231b.png"
+        "path": "icons/231b.svg"
       }
     },
     {
@@ -11107,7 +11107,7 @@ function run() {
       "match": "alarm clock #7 : alarm, clock, hours, hrs, late, time, waiting",
       "arg": "⏰",
       "icon": {
-        "path": "icons/23f0.png"
+        "path": "icons/23f0.svg"
       }
     },
     {
@@ -11116,7 +11116,7 @@ function run() {
       "match": "stopwatch #7",
       "arg": "⏱️",
       "icon": {
-        "path": "icons/23f1-fe0f.png"
+        "path": "icons/23f1-fe0f.svg"
       }
     },
     {
@@ -11125,7 +11125,7 @@ function run() {
       "match": "timer clock #7",
       "arg": "⏲️",
       "icon": {
-        "path": "icons/23f2-fe0f.png"
+        "path": "icons/23f2-fe0f.svg"
       }
     },
     {
@@ -11135,7 +11135,7 @@ function run() {
       "match": "hourglass with flowing sand #7 : done, flowing, hourglass, hours, not, sand, timer, waiting, yolo",
       "arg": "⏳",
       "icon": {
-        "path": "icons/23f3.png"
+        "path": "icons/23f3.svg"
       }
     },
     {
@@ -11145,7 +11145,7 @@ function run() {
       "match": "cyclone #7 : dizzy, hurricane, twister, typhoon, weather",
       "arg": "🌀",
       "icon": {
-        "path": "icons/1f300.png"
+        "path": "icons/1f300.svg"
       }
     },
     {
@@ -11155,7 +11155,7 @@ function run() {
       "match": "closed umbrella #7 : closed, clothing, rain, umbrella",
       "arg": "🌂",
       "icon": {
-        "path": "icons/1f302.png"
+        "path": "icons/1f302.svg"
       }
     },
     {
@@ -11165,7 +11165,7 @@ function run() {
       "match": "rainbow #7 : gay, genderqueer, glbt, glbtq, lesbian, lgbt, lgbtq, lgbtqia, nature, pride, queer, rain, trans, transgender, weather",
       "arg": "🌈",
       "icon": {
-        "path": "icons/1f308.png"
+        "path": "icons/1f308.svg"
       }
     },
     {
@@ -11175,7 +11175,7 @@ function run() {
       "match": "water wave #7 : nature, ocean, surf, surfer, surfing, water, wave",
       "arg": "🌊",
       "icon": {
-        "path": "icons/1f30a.png"
+        "path": "icons/1f30a.svg"
       }
     },
     {
@@ -11185,7 +11185,7 @@ function run() {
       "match": "milky way #7 : milky, space, way",
       "arg": "🌌",
       "icon": {
-        "path": "icons/1f30c.png"
+        "path": "icons/1f30c.svg"
       }
     },
     {
@@ -11195,7 +11195,7 @@ function run() {
       "match": "new moon symbol #7 : dark, moon, new, space",
       "arg": "🌑",
       "icon": {
-        "path": "icons/1f311.png"
+        "path": "icons/1f311.svg"
       }
     },
     {
@@ -11205,7 +11205,7 @@ function run() {
       "match": "waxing crescent moon symbol #7 : crescent, dreams, moon, space, waxing",
       "arg": "🌒",
       "icon": {
-        "path": "icons/1f312.png"
+        "path": "icons/1f312.svg"
       }
     },
     {
@@ -11215,7 +11215,7 @@ function run() {
       "match": "first quarter moon symbol #7 : first, moon, quarter, space",
       "arg": "🌓",
       "icon": {
-        "path": "icons/1f313.png"
+        "path": "icons/1f313.svg"
       }
     },
     {
@@ -11225,7 +11225,7 @@ function run() {
       "match": "waxing gibbous moon symbol #7 : gibbous, moon, space, waxing",
       "arg": "🌔",
       "icon": {
-        "path": "icons/1f314.png"
+        "path": "icons/1f314.svg"
       }
     },
     {
@@ -11235,7 +11235,7 @@ function run() {
       "match": "full moon symbol #7 : full, moon, space",
       "arg": "🌕",
       "icon": {
-        "path": "icons/1f315.png"
+        "path": "icons/1f315.svg"
       }
     },
     {
@@ -11245,7 +11245,7 @@ function run() {
       "match": "waning gibbous moon symbol #7 : gibbous, moon, space, waning",
       "arg": "🌖",
       "icon": {
-        "path": "icons/1f316.png"
+        "path": "icons/1f316.svg"
       }
     },
     {
@@ -11255,7 +11255,7 @@ function run() {
       "match": "last quarter moon symbol #7 : last, moon, quarter, space",
       "arg": "🌗",
       "icon": {
-        "path": "icons/1f317.png"
+        "path": "icons/1f317.svg"
       }
     },
     {
@@ -11265,7 +11265,7 @@ function run() {
       "match": "waning crescent moon symbol #7 : crescent, moon, space, waning",
       "arg": "🌘",
       "icon": {
-        "path": "icons/1f318.png"
+        "path": "icons/1f318.svg"
       }
     },
     {
@@ -11275,7 +11275,7 @@ function run() {
       "match": "crescent moon #7 : crescent, moon, ramadan, space",
       "arg": "🌙",
       "icon": {
-        "path": "icons/1f319.png"
+        "path": "icons/1f319.svg"
       }
     },
     {
@@ -11285,7 +11285,7 @@ function run() {
       "match": "new moon with face #7 : face, moon, new, space",
       "arg": "🌚",
       "icon": {
-        "path": "icons/1f31a.png"
+        "path": "icons/1f31a.svg"
       }
     },
     {
@@ -11295,7 +11295,7 @@ function run() {
       "match": "first quarter moon with face #7 : face, first, moon, quarter, space",
       "arg": "🌛",
       "icon": {
-        "path": "icons/1f31b.png"
+        "path": "icons/1f31b.svg"
       }
     },
     {
@@ -11305,7 +11305,7 @@ function run() {
       "match": "last quarter moon with face #7 : dreams, face, last, moon, quarter",
       "arg": "🌜",
       "icon": {
-        "path": "icons/1f31c.png"
+        "path": "icons/1f31c.svg"
       }
     },
     {
@@ -11315,7 +11315,7 @@ function run() {
       "match": "full moon with face #7 : bright, face, full, moon",
       "arg": "🌝",
       "icon": {
-        "path": "icons/1f31d.png"
+        "path": "icons/1f31d.svg"
       }
     },
     {
@@ -11325,7 +11325,7 @@ function run() {
       "match": "sun with face #7 : beach, bright, day, face, heat, shine, sun, sunny, sunshine, weather",
       "arg": "🌞",
       "icon": {
-        "path": "icons/1f31e.png"
+        "path": "icons/1f31e.svg"
       }
     },
     {
@@ -11335,7 +11335,7 @@ function run() {
       "match": "glowing star #7 : glittery, glow, glowing, night, shining, sparkle, star, win",
       "arg": "🌟",
       "icon": {
-        "path": "icons/1f31f.png"
+        "path": "icons/1f31f.svg"
       }
     },
     {
@@ -11345,7 +11345,7 @@ function run() {
       "match": "shooting star #7 : falling, night, shooting, space, star",
       "arg": "🌠",
       "icon": {
-        "path": "icons/1f320.png"
+        "path": "icons/1f320.svg"
       }
     },
     {
@@ -11354,7 +11354,7 @@ function run() {
       "match": "thermometer #7",
       "arg": "🌡️",
       "icon": {
-        "path": "icons/1f321-fe0f.png"
+        "path": "icons/1f321-fe0f.svg"
       }
     },
     {
@@ -11363,7 +11363,7 @@ function run() {
       "match": "sun behind small cloud #7",
       "arg": "🌤️",
       "icon": {
-        "path": "icons/1f324-fe0f.png"
+        "path": "icons/1f324-fe0f.svg"
       }
     },
     {
@@ -11372,7 +11372,7 @@ function run() {
       "match": "sun behind large cloud #7",
       "arg": "🌥️",
       "icon": {
-        "path": "icons/1f325-fe0f.png"
+        "path": "icons/1f325-fe0f.svg"
       }
     },
     {
@@ -11381,7 +11381,7 @@ function run() {
       "match": "sun behind rain cloud #7",
       "arg": "🌦️",
       "icon": {
-        "path": "icons/1f326-fe0f.png"
+        "path": "icons/1f326-fe0f.svg"
       }
     },
     {
@@ -11390,7 +11390,7 @@ function run() {
       "match": "cloud with rain #7",
       "arg": "🌧️",
       "icon": {
-        "path": "icons/1f327-fe0f.png"
+        "path": "icons/1f327-fe0f.svg"
       }
     },
     {
@@ -11399,7 +11399,7 @@ function run() {
       "match": "cloud with snow #7",
       "arg": "🌨️",
       "icon": {
-        "path": "icons/1f328-fe0f.png"
+        "path": "icons/1f328-fe0f.svg"
       }
     },
     {
@@ -11408,7 +11408,7 @@ function run() {
       "match": "cloud with lightning #7",
       "arg": "🌩️",
       "icon": {
-        "path": "icons/1f329-fe0f.png"
+        "path": "icons/1f329-fe0f.svg"
       }
     },
     {
@@ -11417,7 +11417,7 @@ function run() {
       "match": "tornado #7",
       "arg": "🌪️",
       "icon": {
-        "path": "icons/1f32a-fe0f.png"
+        "path": "icons/1f32a-fe0f.svg"
       }
     },
     {
@@ -11426,7 +11426,7 @@ function run() {
       "match": "fog #7",
       "arg": "🌫️",
       "icon": {
-        "path": "icons/1f32b-fe0f.png"
+        "path": "icons/1f32b-fe0f.svg"
       }
     },
     {
@@ -11435,7 +11435,7 @@ function run() {
       "match": "wind face #7",
       "arg": "🌬️",
       "icon": {
-        "path": "icons/1f32c-fe0f.png"
+        "path": "icons/1f32c-fe0f.svg"
       }
     },
     {
@@ -11445,7 +11445,7 @@ function run() {
       "match": "droplet #7 : cold, comic, drop, nature, sad, sweat, tear, water, weather",
       "arg": "💧",
       "icon": {
-        "path": "icons/1f4a7.png"
+        "path": "icons/1f4a7.svg"
       }
     },
     {
@@ -11455,7 +11455,7 @@ function run() {
       "match": "fire #7 : af, burn, flame, hot, lit, litaf, tool",
       "arg": "🔥",
       "icon": {
-        "path": "icons/1f525.png"
+        "path": "icons/1f525.svg"
       }
     },
     {
@@ -11465,7 +11465,7 @@ function run() {
       "match": "ringed planet #7 : planet, ringed, saturn, saturnine",
       "arg": "🪐",
       "icon": {
-        "path": "icons/1fa90.png"
+        "path": "icons/1fa90.svg"
       }
     },
     {
@@ -11474,7 +11474,7 @@ function run() {
       "match": "black sun with rays #7",
       "arg": "☀️",
       "icon": {
-        "path": "icons/2600-fe0f.png"
+        "path": "icons/2600-fe0f.svg"
       }
     },
     {
@@ -11483,7 +11483,7 @@ function run() {
       "match": "cloud #7",
       "arg": "☁️",
       "icon": {
-        "path": "icons/2601-fe0f.png"
+        "path": "icons/2601-fe0f.svg"
       }
     },
     {
@@ -11492,7 +11492,7 @@ function run() {
       "match": "umbrella #7",
       "arg": "☂️",
       "icon": {
-        "path": "icons/2602-fe0f.png"
+        "path": "icons/2602-fe0f.svg"
       }
     },
     {
@@ -11501,7 +11501,7 @@ function run() {
       "match": "snowman #7",
       "arg": "☃️",
       "icon": {
-        "path": "icons/2603-fe0f.png"
+        "path": "icons/2603-fe0f.svg"
       }
     },
     {
@@ -11510,7 +11510,7 @@ function run() {
       "match": "comet #7",
       "arg": "☄️",
       "icon": {
-        "path": "icons/2604-fe0f.png"
+        "path": "icons/2604-fe0f.svg"
       }
     },
     {
@@ -11520,7 +11520,7 @@ function run() {
       "match": "umbrella with rain drops #7 : clothing, drop, drops, rain, umbrella, weather",
       "arg": "☔",
       "icon": {
-        "path": "icons/2614.png"
+        "path": "icons/2614.svg"
       }
     },
     {
@@ -11530,7 +11530,7 @@ function run() {
       "match": "high voltage sign #7 : danger, electric, electricity, high, lightning, nature, thunder, thunderbolt, voltage, zap",
       "arg": "⚡",
       "icon": {
-        "path": "icons/26a1.png"
+        "path": "icons/26a1.svg"
       }
     },
     {
@@ -11540,7 +11540,7 @@ function run() {
       "match": "snowman without snow #7 : cold, man, snow, snowman",
       "arg": "⛄",
       "icon": {
-        "path": "icons/26c4.png"
+        "path": "icons/26c4.svg"
       }
     },
     {
@@ -11550,7 +11550,7 @@ function run() {
       "match": "sun behind cloud #7 : behind, cloud, cloudy, sun, weather",
       "arg": "⛅",
       "icon": {
-        "path": "icons/26c5.png"
+        "path": "icons/26c5.svg"
       }
     },
     {
@@ -11559,7 +11559,7 @@ function run() {
       "match": "cloud with lightning and rain #7",
       "arg": "⛈️",
       "icon": {
-        "path": "icons/26c8-fe0f.png"
+        "path": "icons/26c8-fe0f.svg"
       }
     },
     {
@@ -11568,7 +11568,7 @@ function run() {
       "match": "umbrella on ground #7",
       "arg": "⛱️",
       "icon": {
-        "path": "icons/26f1-fe0f.png"
+        "path": "icons/26f1-fe0f.svg"
       }
     },
     {
@@ -11577,7 +11577,7 @@ function run() {
       "match": "snowflake #7",
       "arg": "❄️",
       "icon": {
-        "path": "icons/2744-fe0f.png"
+        "path": "icons/2744-fe0f.svg"
       }
     },
     {
@@ -11587,7 +11587,7 @@ function run() {
       "match": "white medium star #7 : astronomy, medium, stars, white",
       "arg": "⭐",
       "icon": {
-        "path": "icons/2b50.png"
+        "path": "icons/2b50.svg"
       }
     },
     {
@@ -11597,7 +11597,7 @@ function run() {
       "match": "school satchel #8 : backpacking, bag, bookbag, education, rucksack, satchel, school",
       "arg": "🎒",
       "icon": {
-        "path": "icons/1f392.png"
+        "path": "icons/1f392.svg"
       }
     },
     {
@@ -11607,7 +11607,7 @@ function run() {
       "match": "graduation cap #8 : cap, celebration, clothing, education, graduation, hat, scholar",
       "arg": "🎓",
       "icon": {
-        "path": "icons/1f393.png"
+        "path": "icons/1f393.svg"
       }
     },
     {
@@ -11617,7 +11617,7 @@ function run() {
       "match": "top hat #8 : clothes, clothing, fancy, formal, hat, magic, top, tophat",
       "arg": "🎩",
       "icon": {
-        "path": "icons/1f3a9.png"
+        "path": "icons/1f3a9.svg"
       }
     },
     {
@@ -11627,7 +11627,7 @@ function run() {
       "match": "crown #8 : clothing, family, king, medieval, queen, royal, royalty, win",
       "arg": "👑",
       "icon": {
-        "path": "icons/1f451.png"
+        "path": "icons/1f451.svg"
       }
     },
     {
@@ -11637,7 +11637,7 @@ function run() {
       "match": "womans hat #8 : clothes, clothing, garden, hat, hats, party, woman, woman’s",
       "arg": "👒",
       "icon": {
-        "path": "icons/1f452.png"
+        "path": "icons/1f452.svg"
       }
     },
     {
@@ -11647,7 +11647,7 @@ function run() {
       "match": "eyeglasses #8 : clothing, eye, eyeglasses, eyewear",
       "arg": "👓",
       "icon": {
-        "path": "icons/1f453.png"
+        "path": "icons/1f453.svg"
       }
     },
     {
@@ -11657,7 +11657,7 @@ function run() {
       "match": "necktie #8 : clothing, employed, serious, shirt, tie",
       "arg": "👔",
       "icon": {
-        "path": "icons/1f454.png"
+        "path": "icons/1f454.svg"
       }
     },
     {
@@ -11667,7 +11667,7 @@ function run() {
       "match": "t-shirt #8 : blue, casual, clothes, clothing, collar, dressed, shirt, shopping, tshirt, weekend",
       "arg": "👕",
       "icon": {
-        "path": "icons/1f455.png"
+        "path": "icons/1f455.svg"
       }
     },
     {
@@ -11677,7 +11677,7 @@ function run() {
       "match": "jeans #8 : blue, casual, clothes, clothing, denim, dressed, pants, shopping, trousers, weekend",
       "arg": "👖",
       "icon": {
-        "path": "icons/1f456.png"
+        "path": "icons/1f456.svg"
       }
     },
     {
@@ -11687,7 +11687,7 @@ function run() {
       "match": "dress #8 : clothes, clothing, dressed, fancy, shopping",
       "arg": "👗",
       "icon": {
-        "path": "icons/1f457.png"
+        "path": "icons/1f457.svg"
       }
     },
     {
@@ -11697,7 +11697,7 @@ function run() {
       "match": "kimono #8 : clothing, comfortable",
       "arg": "👘",
       "icon": {
-        "path": "icons/1f458.png"
+        "path": "icons/1f458.svg"
       }
     },
     {
@@ -11707,7 +11707,7 @@ function run() {
       "match": "bikini #8 : bathing, beach, clothing, pool, suit, swim",
       "arg": "👙",
       "icon": {
-        "path": "icons/1f459.png"
+        "path": "icons/1f459.svg"
       }
     },
     {
@@ -11717,7 +11717,7 @@ function run() {
       "match": "womans clothes #8 : blouse, clothes, clothing, collar, dress, dressed, lady, shirt, shopping, woman, woman’s",
       "arg": "👚",
       "icon": {
-        "path": "icons/1f45a.png"
+        "path": "icons/1f45a.svg"
       }
     },
     {
@@ -11727,7 +11727,7 @@ function run() {
       "match": "purse #8 : clothes, clothing, coin, dress, fancy, handbag, shopping",
       "arg": "👛",
       "icon": {
-        "path": "icons/1f45b.png"
+        "path": "icons/1f45b.svg"
       }
     },
     {
@@ -11737,7 +11737,7 @@ function run() {
       "match": "handbag #8 : bag, clothes, clothing, dress, lady, purse, shopping",
       "arg": "👜",
       "icon": {
-        "path": "icons/1f45c.png"
+        "path": "icons/1f45c.svg"
       }
     },
     {
@@ -11747,7 +11747,7 @@ function run() {
       "match": "pouch #8 : bag, clothes, clothing, clutch, dress, handbag, pouch, purse",
       "arg": "👝",
       "icon": {
-        "path": "icons/1f45d.png"
+        "path": "icons/1f45d.svg"
       }
     },
     {
@@ -11757,7 +11757,7 @@ function run() {
       "match": "mans shoe #8 : brown, clothes, clothing, feet, foot, kick, man, man’s, shoe, shoes, shopping",
       "arg": "👞",
       "icon": {
-        "path": "icons/1f45e.png"
+        "path": "icons/1f45e.svg"
       }
     },
     {
@@ -11767,7 +11767,7 @@ function run() {
       "match": "athletic shoe #8 : athletic, clothes, clothing, fast, kick, running, shoe, shoes, shopping, sneaker, tennis",
       "arg": "👟",
       "icon": {
-        "path": "icons/1f45f.png"
+        "path": "icons/1f45f.svg"
       }
     },
     {
@@ -11777,7 +11777,7 @@ function run() {
       "match": "high-heeled shoe #8 : clothes, clothing, dress, fashion, heel, heels, high-heeled, shoe, shoes, shopping, stiletto, woman",
       "arg": "👠",
       "icon": {
-        "path": "icons/1f460.png"
+        "path": "icons/1f460.svg"
       }
     },
     {
@@ -11787,7 +11787,7 @@ function run() {
       "match": "womans sandal #8 : clothing, sandal, shoe, woman, woman’s",
       "arg": "👡",
       "icon": {
-        "path": "icons/1f461.png"
+        "path": "icons/1f461.svg"
       }
     },
     {
@@ -11797,7 +11797,7 @@ function run() {
       "match": "womans boots #8 : boot, clothes, clothing, dress, shoe, shoes, shopping, woman, woman’s",
       "arg": "👢",
       "icon": {
-        "path": "icons/1f462.png"
+        "path": "icons/1f462.svg"
       }
     },
     {
@@ -11807,7 +11807,7 @@ function run() {
       "match": "lipstick #8 : cosmetics, date, makeup",
       "arg": "💄",
       "icon": {
-        "path": "icons/1f484.png"
+        "path": "icons/1f484.svg"
       }
     },
     {
@@ -11817,7 +11817,7 @@ function run() {
       "match": "ring #8 : diamond, engaged, engagement, married, romance, shiny, sparkling, wedding",
       "arg": "💍",
       "icon": {
-        "path": "icons/1f48d.png"
+        "path": "icons/1f48d.svg"
       }
     },
     {
@@ -11827,7 +11827,7 @@ function run() {
       "match": "gem stone #8 : diamond, engagement, gem, jewel, money, romance, stone, wedding",
       "arg": "💎",
       "icon": {
-        "path": "icons/1f48e.png"
+        "path": "icons/1f48e.svg"
       }
     },
     {
@@ -11837,7 +11837,7 @@ function run() {
       "match": "prayer beads #8 : beads, clothing, necklace, prayer, religion",
       "arg": "📿",
       "icon": {
-        "path": "icons/1f4ff.png"
+        "path": "icons/1f4ff.svg"
       }
     },
     {
@@ -11846,7 +11846,7 @@ function run() {
       "match": "sunglasses #8",
       "arg": "🕶️",
       "icon": {
-        "path": "icons/1f576-fe0f.png"
+        "path": "icons/1f576-fe0f.svg"
       }
     },
     {
@@ -11855,7 +11855,7 @@ function run() {
       "match": "shopping bags #8",
       "arg": "🛍️",
       "icon": {
-        "path": "icons/1f6cd-fe0f.png"
+        "path": "icons/1f6cd-fe0f.svg"
       }
     },
     {
@@ -11865,7 +11865,7 @@ function run() {
       "match": "sari #8 : clothing, dress",
       "arg": "🥻",
       "icon": {
-        "path": "icons/1f97b.png"
+        "path": "icons/1f97b.svg"
       }
     },
     {
@@ -11875,7 +11875,7 @@ function run() {
       "match": "lab coat #8 : clothes, coat, doctor, dr, experiment, jacket, lab, scientist, white",
       "arg": "🥼",
       "icon": {
-        "path": "icons/1f97c.png"
+        "path": "icons/1f97c.svg"
       }
     },
     {
@@ -11885,7 +11885,7 @@ function run() {
       "match": "goggles #8 : dive, eye, protection, scuba, swimming, welding",
       "arg": "🥽",
       "icon": {
-        "path": "icons/1f97d.png"
+        "path": "icons/1f97d.svg"
       }
     },
     {
@@ -11895,7 +11895,7 @@ function run() {
       "match": "hiking boot #8 : backpacking, boot, brown, camping, hiking, outdoors, shoe",
       "arg": "🥾",
       "icon": {
-        "path": "icons/1f97e.png"
+        "path": "icons/1f97e.svg"
       }
     },
     {
@@ -11905,7 +11905,7 @@ function run() {
       "match": "flat shoe #8 : ballet, comfy, flat, flats, shoe, slip-on, slipper",
       "arg": "🥿",
       "icon": {
-        "path": "icons/1f97f.png"
+        "path": "icons/1f97f.svg"
       }
     },
     {
@@ -11915,7 +11915,7 @@ function run() {
       "match": "safety vest #8 : emergency, safety, vest",
       "arg": "🦺",
       "icon": {
-        "path": "icons/1f9ba.png"
+        "path": "icons/1f9ba.svg"
       }
     },
     {
@@ -11925,7 +11925,7 @@ function run() {
       "match": "billed cap #8 : baseball, bent, billed, cap, dad, hat",
       "arg": "🧢",
       "icon": {
-        "path": "icons/1f9e2.png"
+        "path": "icons/1f9e2.svg"
       }
     },
     {
@@ -11935,7 +11935,7 @@ function run() {
       "match": "scarf #8 : bundle, cold, neck, up",
       "arg": "🧣",
       "icon": {
-        "path": "icons/1f9e3.png"
+        "path": "icons/1f9e3.svg"
       }
     },
     {
@@ -11945,7 +11945,7 @@ function run() {
       "match": "gloves #8 : hand",
       "arg": "🧤",
       "icon": {
-        "path": "icons/1f9e4.png"
+        "path": "icons/1f9e4.svg"
       }
     },
     {
@@ -11955,7 +11955,7 @@ function run() {
       "match": "coat #8 : brr, bundle, cold, jacket, up",
       "arg": "🧥",
       "icon": {
-        "path": "icons/1f9e5.png"
+        "path": "icons/1f9e5.svg"
       }
     },
     {
@@ -11965,7 +11965,7 @@ function run() {
       "match": "socks #8 : stocking",
       "arg": "🧦",
       "icon": {
-        "path": "icons/1f9e6.png"
+        "path": "icons/1f9e6.svg"
       }
     },
     {
@@ -11975,7 +11975,7 @@ function run() {
       "match": "ballet shoes #8 : ballet, dance, shoes",
       "arg": "🩰",
       "icon": {
-        "path": "icons/1fa70.png"
+        "path": "icons/1fa70.svg"
       }
     },
     {
@@ -11985,7 +11985,7 @@ function run() {
       "match": "one-piece swimsuit #8 : bathing, one-piece, suit, swimsuit",
       "arg": "🩱",
       "icon": {
-        "path": "icons/1fa71.png"
+        "path": "icons/1fa71.svg"
       }
     },
     {
@@ -11995,7 +11995,7 @@ function run() {
       "match": "briefs #8 : bathing, one-piece, suit, swimsuit, underwear",
       "arg": "🩲",
       "icon": {
-        "path": "icons/1fa72.png"
+        "path": "icons/1fa72.svg"
       }
     },
     {
@@ -12005,7 +12005,7 @@ function run() {
       "match": "shorts #8 : bathing, pants, suit, swimsuit, underwear",
       "arg": "🩳",
       "icon": {
-        "path": "icons/1fa73.png"
+        "path": "icons/1fa73.svg"
       }
     },
     {
@@ -12015,7 +12015,7 @@ function run() {
       "match": "thong sandal #8 : beach, flip, flop, sandal, sandals, shoe, thong, thongs, zōri",
       "arg": "🩴",
       "icon": {
-        "path": "icons/1fa74.png"
+        "path": "icons/1fa74.svg"
       }
     },
     {
@@ -12025,7 +12025,7 @@ function run() {
       "match": "military helmet #8 : army, helmet, military, soldier, war, warrior",
       "arg": "🪖",
       "icon": {
-        "path": "icons/1fa96.png"
+        "path": "icons/1fa96.svg"
       }
     },
     {
@@ -12035,7 +12035,7 @@ function run() {
       "match": "folding hand fan #8 : clack, clap, cool, cooling, dance, fan, flirt, flutter, folding, hand, hot, shy",
       "arg": "🪭",
       "icon": {
-        "path": "icons/1faad.png"
+        "path": "icons/1faad.svg"
       }
     },
     {
@@ -12045,7 +12045,7 @@ function run() {
       "match": "hair pick #8 : afro, comb, groom, hair, pick",
       "arg": "🪮",
       "icon": {
-        "path": "icons/1faae.png"
+        "path": "icons/1faae.svg"
       }
     },
     {
@@ -12054,7 +12054,7 @@ function run() {
       "match": "rescue worker’s helmet #8",
       "arg": "⛑️",
       "icon": {
-        "path": "icons/26d1-fe0f.png"
+        "path": "icons/26d1-fe0f.svg"
       }
     },
     {
@@ -12064,7 +12064,7 @@ function run() {
       "match": "public address loudspeaker #8 : address, communication, loud, public, sound",
       "arg": "📢",
       "icon": {
-        "path": "icons/1f4e2.png"
+        "path": "icons/1f4e2.svg"
       }
     },
     {
@@ -12074,7 +12074,7 @@ function run() {
       "match": "cheering megaphone #8 : cheering, sound",
       "arg": "📣",
       "icon": {
-        "path": "icons/1f4e3.png"
+        "path": "icons/1f4e3.svg"
       }
     },
     {
@@ -12084,7 +12084,7 @@ function run() {
       "match": "postal horn #8 : horn, post, postal",
       "arg": "📯",
       "icon": {
-        "path": "icons/1f4ef.png"
+        "path": "icons/1f4ef.svg"
       }
     },
     {
@@ -12094,7 +12094,7 @@ function run() {
       "match": "speaker with cancellation stroke #8 : mute, muted, quiet, silent, sound, speaker",
       "arg": "🔇",
       "icon": {
-        "path": "icons/1f507.png"
+        "path": "icons/1f507.svg"
       }
     },
     {
@@ -12104,7 +12104,7 @@ function run() {
       "match": "speaker #8 : low, soft, sound, speaker, volume",
       "arg": "🔈",
       "icon": {
-        "path": "icons/1f508.png"
+        "path": "icons/1f508.svg"
       }
     },
     {
@@ -12114,7 +12114,7 @@ function run() {
       "match": "speaker with one sound wave #8 : medium, sound, speaker, volume",
       "arg": "🔉",
       "icon": {
-        "path": "icons/1f509.png"
+        "path": "icons/1f509.svg"
       }
     },
     {
@@ -12124,7 +12124,7 @@ function run() {
       "match": "speaker with three sound waves #8 : high, loud, music, sound, speaker, volume",
       "arg": "🔊",
       "icon": {
-        "path": "icons/1f50a.png"
+        "path": "icons/1f50a.svg"
       }
     },
     {
@@ -12134,7 +12134,7 @@ function run() {
       "match": "bell #8 : break, church, sound",
       "arg": "🔔",
       "icon": {
-        "path": "icons/1f514.png"
+        "path": "icons/1f514.svg"
       }
     },
     {
@@ -12144,7 +12144,7 @@ function run() {
       "match": "bell with cancellation stroke #8 : bell, forbidden, mute, no, not, prohibited, quiet, silent, slash, sound",
       "arg": "🔕",
       "icon": {
-        "path": "icons/1f515.png"
+        "path": "icons/1f515.svg"
       }
     },
     {
@@ -12153,7 +12153,7 @@ function run() {
       "match": "studio microphone #8",
       "arg": "🎙️",
       "icon": {
-        "path": "icons/1f399-fe0f.png"
+        "path": "icons/1f399-fe0f.svg"
       }
     },
     {
@@ -12162,7 +12162,7 @@ function run() {
       "match": "level slider #8",
       "arg": "🎚️",
       "icon": {
-        "path": "icons/1f39a-fe0f.png"
+        "path": "icons/1f39a-fe0f.svg"
       }
     },
     {
@@ -12171,7 +12171,7 @@ function run() {
       "match": "control knobs #8",
       "arg": "🎛️",
       "icon": {
-        "path": "icons/1f39b-fe0f.png"
+        "path": "icons/1f39b-fe0f.svg"
       }
     },
     {
@@ -12181,7 +12181,7 @@ function run() {
       "match": "microphone #8 : karaoke, mic, music, sing, sound",
       "arg": "🎤",
       "icon": {
-        "path": "icons/1f3a4.png"
+        "path": "icons/1f3a4.svg"
       }
     },
     {
@@ -12191,7 +12191,7 @@ function run() {
       "match": "headphone #8 : earbud, sound",
       "arg": "🎧",
       "icon": {
-        "path": "icons/1f3a7.png"
+        "path": "icons/1f3a7.svg"
       }
     },
     {
@@ -12201,7 +12201,7 @@ function run() {
       "match": "musical note #8 : music, musical, note, sound",
       "arg": "🎵",
       "icon": {
-        "path": "icons/1f3b5.png"
+        "path": "icons/1f3b5.svg"
       }
     },
     {
@@ -12211,7 +12211,7 @@ function run() {
       "match": "multiple musical notes #8 : music, musical, note, notes, sound",
       "arg": "🎶",
       "icon": {
-        "path": "icons/1f3b6.png"
+        "path": "icons/1f3b6.svg"
       }
     },
     {
@@ -12221,7 +12221,7 @@ function run() {
       "match": "musical score #8 : music, musical, note, score",
       "arg": "🎼",
       "icon": {
-        "path": "icons/1f3bc.png"
+        "path": "icons/1f3bc.svg"
       }
     },
     {
@@ -12231,7 +12231,7 @@ function run() {
       "match": "radio #8 : entertainment, tbt, video",
       "arg": "📻",
       "icon": {
-        "path": "icons/1f4fb.png"
+        "path": "icons/1f4fb.svg"
       }
     },
     {
@@ -12241,7 +12241,7 @@ function run() {
       "match": "saxophone #8 : instrument, music, sax",
       "arg": "🎷",
       "icon": {
-        "path": "icons/1f3b7.png"
+        "path": "icons/1f3b7.svg"
       }
     },
     {
@@ -12251,7 +12251,7 @@ function run() {
       "match": "guitar #8 : instrument, music, strat",
       "arg": "🎸",
       "icon": {
-        "path": "icons/1f3b8.png"
+        "path": "icons/1f3b8.svg"
       }
     },
     {
@@ -12261,7 +12261,7 @@ function run() {
       "match": "musical keyboard #8 : instrument, keyboard, music, musical, piano",
       "arg": "🎹",
       "icon": {
-        "path": "icons/1f3b9.png"
+        "path": "icons/1f3b9.svg"
       }
     },
     {
@@ -12271,7 +12271,7 @@ function run() {
       "match": "trumpet #8 : instrument, music",
       "arg": "🎺",
       "icon": {
-        "path": "icons/1f3ba.png"
+        "path": "icons/1f3ba.svg"
       }
     },
     {
@@ -12281,7 +12281,7 @@ function run() {
       "match": "violin #8 : instrument, music",
       "arg": "🎻",
       "icon": {
-        "path": "icons/1f3bb.png"
+        "path": "icons/1f3bb.svg"
       }
     },
     {
@@ -12291,7 +12291,7 @@ function run() {
       "match": "drum with drumsticks #8 : drumsticks, music",
       "arg": "🥁",
       "icon": {
-        "path": "icons/1f941.png"
+        "path": "icons/1f941.svg"
       }
     },
     {
@@ -12301,7 +12301,7 @@ function run() {
       "match": "maracas #8 : cha, dance, instrument, music, party, percussion, rattle, shake, shaker",
       "arg": "🪇",
       "icon": {
-        "path": "icons/1fa87.png"
+        "path": "icons/1fa87.svg"
       }
     },
     {
@@ -12311,7 +12311,7 @@ function run() {
       "match": "flute #8 : band, fife, flautist, instrument, marching, music, orchestra, piccolo, pipe, recorder, woodwind",
       "arg": "🪈",
       "icon": {
-        "path": "icons/1fa88.png"
+        "path": "icons/1fa88.svg"
       }
     },
     {
@@ -12321,7 +12321,7 @@ function run() {
       "match": "harp #8 : cupid, instrument, love, music, orchestra",
       "arg": "🪉",
       "icon": {
-        "path": "icons/1fa89.png"
+        "path": "icons/1fa89.svg"
       }
     },
     {
@@ -12331,7 +12331,7 @@ function run() {
       "match": "trombone #8 : brass, instrument, jazz, music, sad, slide",
       "arg": "🪊",
       "icon": {
-        "path": "icons/1fa8a.png"
+        "path": "icons/1fa8a.svg"
       }
     },
     {
@@ -12341,7 +12341,7 @@ function run() {
       "match": "banjo #8 : music, stringed",
       "arg": "🪕",
       "icon": {
-        "path": "icons/1fa95.png"
+        "path": "icons/1fa95.svg"
       }
     },
     {
@@ -12351,7 +12351,7 @@ function run() {
       "match": "accordion #8 : box, concertina, instrument, music, squeeze, squeezebox",
       "arg": "🪗",
       "icon": {
-        "path": "icons/1fa97.png"
+        "path": "icons/1fa97.svg"
       }
     },
     {
@@ -12361,7 +12361,7 @@ function run() {
       "match": "long drum #8 : beat, conga, drum, instrument, long, rhythm",
       "arg": "🪘",
       "icon": {
-        "path": "icons/1fa98.png"
+        "path": "icons/1fa98.svg"
       }
     },
     {
@@ -12371,7 +12371,7 @@ function run() {
       "match": "telephone receiver #8 : communication, phone, receiver, telephone, voip",
       "arg": "📞",
       "icon": {
-        "path": "icons/1f4de.png"
+        "path": "icons/1f4de.svg"
       }
     },
     {
@@ -12381,7 +12381,7 @@ function run() {
       "match": "pager #8 : communication",
       "arg": "📟",
       "icon": {
-        "path": "icons/1f4df.png"
+        "path": "icons/1f4df.svg"
       }
     },
     {
@@ -12391,7 +12391,7 @@ function run() {
       "match": "fax machine #8 : communication, fax, machine",
       "arg": "📠",
       "icon": {
-        "path": "icons/1f4e0.png"
+        "path": "icons/1f4e0.svg"
       }
     },
     {
@@ -12401,7 +12401,7 @@ function run() {
       "match": "mobile phone #8 : cell, communication, mobile, phone, telephone",
       "arg": "📱",
       "icon": {
-        "path": "icons/1f4f1.png"
+        "path": "icons/1f4f1.svg"
       }
     },
     {
@@ -12411,7 +12411,7 @@ function run() {
       "match": "mobile phone with rightwards arrow at left #8 : arrow, build, call, cell, communication, mobile, phone, receive, telephone",
       "arg": "📲",
       "icon": {
-        "path": "icons/1f4f2.png"
+        "path": "icons/1f4f2.svg"
       }
     },
     {
@@ -12420,7 +12420,7 @@ function run() {
       "match": "black telephone #8",
       "arg": "☎️",
       "icon": {
-        "path": "icons/260e-fe0f.png"
+        "path": "icons/260e-fe0f.svg"
       }
     },
     {
@@ -12430,7 +12430,7 @@ function run() {
       "match": "personal computer #8 : computer, office, pc, personal",
       "arg": "💻",
       "icon": {
-        "path": "icons/1f4bb.png"
+        "path": "icons/1f4bb.svg"
       }
     },
     {
@@ -12440,7 +12440,7 @@ function run() {
       "match": "minidisc #8 : computer, disk, minidisk, optical",
       "arg": "💽",
       "icon": {
-        "path": "icons/1f4bd.png"
+        "path": "icons/1f4bd.svg"
       }
     },
     {
@@ -12450,7 +12450,7 @@ function run() {
       "match": "floppy disk #8 : computer, disk, floppy",
       "arg": "💾",
       "icon": {
-        "path": "icons/1f4be.png"
+        "path": "icons/1f4be.svg"
       }
     },
     {
@@ -12460,7 +12460,7 @@ function run() {
       "match": "optical disc #8 : blu-ray, cd, computer, disk, dvd, optical",
       "arg": "💿",
       "icon": {
-        "path": "icons/1f4bf.png"
+        "path": "icons/1f4bf.svg"
       }
     },
     {
@@ -12470,7 +12470,7 @@ function run() {
       "match": "dvd #8 : blu-ray, cd, computer, disk, optical",
       "arg": "📀",
       "icon": {
-        "path": "icons/1f4c0.png"
+        "path": "icons/1f4c0.svg"
       }
     },
     {
@@ -12480,7 +12480,7 @@ function run() {
       "match": "battery #8 : battery",
       "arg": "🔋",
       "icon": {
-        "path": "icons/1f50b.png"
+        "path": "icons/1f50b.svg"
       }
     },
     {
@@ -12490,7 +12490,7 @@ function run() {
       "match": "electric plug #8 : electric, electricity, plug",
       "arg": "🔌",
       "icon": {
-        "path": "icons/1f50c.png"
+        "path": "icons/1f50c.svg"
       }
     },
     {
@@ -12499,7 +12499,7 @@ function run() {
       "match": "desktop computer #8",
       "arg": "🖥️",
       "icon": {
-        "path": "icons/1f5a5-fe0f.png"
+        "path": "icons/1f5a5-fe0f.svg"
       }
     },
     {
@@ -12508,7 +12508,7 @@ function run() {
       "match": "printer #8",
       "arg": "🖨️",
       "icon": {
-        "path": "icons/1f5a8-fe0f.png"
+        "path": "icons/1f5a8-fe0f.svg"
       }
     },
     {
@@ -12517,7 +12517,7 @@ function run() {
       "match": "computer mouse #8",
       "arg": "🖱️",
       "icon": {
-        "path": "icons/1f5b1-fe0f.png"
+        "path": "icons/1f5b1-fe0f.svg"
       }
     },
     {
@@ -12526,7 +12526,7 @@ function run() {
       "match": "trackball #8",
       "arg": "🖲️",
       "icon": {
-        "path": "icons/1f5b2-fe0f.png"
+        "path": "icons/1f5b2-fe0f.svg"
       }
     },
     {
@@ -12536,7 +12536,7 @@ function run() {
       "match": "abacus #8 : calculation, calculator",
       "arg": "🧮",
       "icon": {
-        "path": "icons/1f9ee.png"
+        "path": "icons/1f9ee.svg"
       }
     },
     {
@@ -12546,7 +12546,7 @@ function run() {
       "match": "low battery #8 : battery, drained, electronic, energy, low, power",
       "arg": "🪫",
       "icon": {
-        "path": "icons/1faab.png"
+        "path": "icons/1faab.svg"
       }
     },
     {
@@ -12555,7 +12555,7 @@ function run() {
       "match": "keyboard #8",
       "arg": "⌨️",
       "icon": {
-        "path": "icons/2328-fe0f.png"
+        "path": "icons/2328-fe0f.svg"
       }
     },
     {
@@ -12564,7 +12564,7 @@ function run() {
       "match": "film frames #8",
       "arg": "🎞️",
       "icon": {
-        "path": "icons/1f39e-fe0f.png"
+        "path": "icons/1f39e-fe0f.svg"
       }
     },
     {
@@ -12574,7 +12574,7 @@ function run() {
       "match": "movie camera #8 : bollywood, camera, cinema, film, hollywood, movie, record",
       "arg": "🎥",
       "icon": {
-        "path": "icons/1f3a5.png"
+        "path": "icons/1f3a5.svg"
       }
     },
     {
@@ -12584,7 +12584,7 @@ function run() {
       "match": "clapper board #8 : action, board, clapper, movie",
       "arg": "🎬",
       "icon": {
-        "path": "icons/1f3ac.png"
+        "path": "icons/1f3ac.svg"
       }
     },
     {
@@ -12594,7 +12594,7 @@ function run() {
       "match": "izakaya lantern #8 : bar, lantern, light, paper, red, restaurant",
       "arg": "🏮",
       "icon": {
-        "path": "icons/1f3ee.png"
+        "path": "icons/1f3ee.svg"
       }
     },
     {
@@ -12604,7 +12604,7 @@ function run() {
       "match": "electric light bulb #8 : bulb, comic, electric, idea, light",
       "arg": "💡",
       "icon": {
-        "path": "icons/1f4a1.png"
+        "path": "icons/1f4a1.svg"
       }
     },
     {
@@ -12614,7 +12614,7 @@ function run() {
       "match": "camera #8 : photo, selfie, snap, tbt, trip, video",
       "arg": "📷",
       "icon": {
-        "path": "icons/1f4f7.png"
+        "path": "icons/1f4f7.svg"
       }
     },
     {
@@ -12624,7 +12624,7 @@ function run() {
       "match": "camera with flash #8 : camera, flash, video",
       "arg": "📸",
       "icon": {
-        "path": "icons/1f4f8.png"
+        "path": "icons/1f4f8.svg"
       }
     },
     {
@@ -12634,7 +12634,7 @@ function run() {
       "match": "video camera #8 : camcorder, camera, tbt, video",
       "arg": "📹",
       "icon": {
-        "path": "icons/1f4f9.png"
+        "path": "icons/1f4f9.svg"
       }
     },
     {
@@ -12644,7 +12644,7 @@ function run() {
       "match": "television #8 : tv, video",
       "arg": "📺",
       "icon": {
-        "path": "icons/1f4fa.png"
+        "path": "icons/1f4fa.svg"
       }
     },
     {
@@ -12654,7 +12654,7 @@ function run() {
       "match": "videocassette #8 : old, school, tape, vcr, vhs, video",
       "arg": "📼",
       "icon": {
-        "path": "icons/1f4fc.png"
+        "path": "icons/1f4fc.svg"
       }
     },
     {
@@ -12663,7 +12663,7 @@ function run() {
       "match": "film projector #8",
       "arg": "📽️",
       "icon": {
-        "path": "icons/1f4fd-fe0f.png"
+        "path": "icons/1f4fd-fe0f.svg"
       }
     },
     {
@@ -12673,7 +12673,7 @@ function run() {
       "match": "left-pointing magnifying glass #8 : glass, lab, left, left-pointing, magnifying, science, search, tilted, tool",
       "arg": "🔍",
       "icon": {
-        "path": "icons/1f50d.png"
+        "path": "icons/1f50d.svg"
       }
     },
     {
@@ -12683,7 +12683,7 @@ function run() {
       "match": "right-pointing magnifying glass #8 : contact, glass, lab, magnifying, right, right-pointing, science, search, tilted, tool",
       "arg": "🔎",
       "icon": {
-        "path": "icons/1f50e.png"
+        "path": "icons/1f50e.svg"
       }
     },
     {
@@ -12693,7 +12693,7 @@ function run() {
       "match": "electric torch #8 : electric, light, tool, torch",
       "arg": "🔦",
       "icon": {
-        "path": "icons/1f526.png"
+        "path": "icons/1f526.svg"
       }
     },
     {
@@ -12702,7 +12702,7 @@ function run() {
       "match": "candle #8",
       "arg": "🕯️",
       "icon": {
-        "path": "icons/1f56f-fe0f.png"
+        "path": "icons/1f56f-fe0f.svg"
       }
     },
     {
@@ -12712,7 +12712,7 @@ function run() {
       "match": "diya lamp #8 : diya, lamp, light, oil",
       "arg": "🪔",
       "icon": {
-        "path": "icons/1fa94.png"
+        "path": "icons/1fa94.svg"
       }
     },
     {
@@ -12721,7 +12721,7 @@ function run() {
       "match": "label #8",
       "arg": "🏷️",
       "icon": {
-        "path": "icons/1f3f7-fe0f.png"
+        "path": "icons/1f3f7-fe0f.svg"
       }
     },
     {
@@ -12731,7 +12731,7 @@ function run() {
       "match": "page with curl #8 : curl, document, page, paper",
       "arg": "📃",
       "icon": {
-        "path": "icons/1f4c3.png"
+        "path": "icons/1f4c3.svg"
       }
     },
     {
@@ -12741,7 +12741,7 @@ function run() {
       "match": "page facing up #8 : document, facing, page, paper, up",
       "arg": "📄",
       "icon": {
-        "path": "icons/1f4c4.png"
+        "path": "icons/1f4c4.svg"
       }
     },
     {
@@ -12751,7 +12751,7 @@ function run() {
       "match": "bookmark tabs #8 : bookmark, mark, marker, tabs",
       "arg": "📑",
       "icon": {
-        "path": "icons/1f4d1.png"
+        "path": "icons/1f4d1.svg"
       }
     },
     {
@@ -12761,7 +12761,7 @@ function run() {
       "match": "ledger #8 : notebook",
       "arg": "📒",
       "icon": {
-        "path": "icons/1f4d2.png"
+        "path": "icons/1f4d2.svg"
       }
     },
     {
@@ -12771,7 +12771,7 @@ function run() {
       "match": "notebook #8 : notebook",
       "arg": "📓",
       "icon": {
-        "path": "icons/1f4d3.png"
+        "path": "icons/1f4d3.svg"
       }
     },
     {
@@ -12781,7 +12781,7 @@ function run() {
       "match": "notebook with decorative cover #8 : book, cover, decorated, decorative, education, notebook, school, writing",
       "arg": "📔",
       "icon": {
-        "path": "icons/1f4d4.png"
+        "path": "icons/1f4d4.svg"
       }
     },
     {
@@ -12791,7 +12791,7 @@ function run() {
       "match": "closed book #8 : book, closed, education",
       "arg": "📕",
       "icon": {
-        "path": "icons/1f4d5.png"
+        "path": "icons/1f4d5.svg"
       }
     },
     {
@@ -12801,7 +12801,7 @@ function run() {
       "match": "open book #8 : book, education, fantasy, knowledge, library, novels, open, reading",
       "arg": "📖",
       "icon": {
-        "path": "icons/1f4d6.png"
+        "path": "icons/1f4d6.svg"
       }
     },
     {
@@ -12811,7 +12811,7 @@ function run() {
       "match": "green book #8 : book, education, fantasy, green, library, reading",
       "arg": "📗",
       "icon": {
-        "path": "icons/1f4d7.png"
+        "path": "icons/1f4d7.svg"
       }
     },
     {
@@ -12821,7 +12821,7 @@ function run() {
       "match": "blue book #8 : blue, book, education, fantasy, library, reading",
       "arg": "📘",
       "icon": {
-        "path": "icons/1f4d8.png"
+        "path": "icons/1f4d8.svg"
       }
     },
     {
@@ -12831,7 +12831,7 @@ function run() {
       "match": "orange book #8 : book, education, fantasy, library, orange, reading",
       "arg": "📙",
       "icon": {
-        "path": "icons/1f4d9.png"
+        "path": "icons/1f4d9.svg"
       }
     },
     {
@@ -12841,7 +12841,7 @@ function run() {
       "match": "books #8 : book, education, fantasy, knowledge, library, novels, reading, school, study",
       "arg": "📚",
       "icon": {
-        "path": "icons/1f4da.png"
+        "path": "icons/1f4da.svg"
       }
     },
     {
@@ -12851,7 +12851,7 @@ function run() {
       "match": "scroll #8 : paper",
       "arg": "📜",
       "icon": {
-        "path": "icons/1f4dc.png"
+        "path": "icons/1f4dc.svg"
       }
     },
     {
@@ -12861,7 +12861,7 @@ function run() {
       "match": "newspaper #8 : communication, news, paper",
       "arg": "📰",
       "icon": {
-        "path": "icons/1f4f0.png"
+        "path": "icons/1f4f0.svg"
       }
     },
     {
@@ -12871,7 +12871,7 @@ function run() {
       "match": "bookmark #8 : mark",
       "arg": "🔖",
       "icon": {
-        "path": "icons/1f516.png"
+        "path": "icons/1f516.svg"
       }
     },
     {
@@ -12880,7 +12880,7 @@ function run() {
       "match": "rolled-up newspaper #8",
       "arg": "🗞️",
       "icon": {
-        "path": "icons/1f5de-fe0f.png"
+        "path": "icons/1f5de-fe0f.svg"
       }
     },
     {
@@ -12890,7 +12890,7 @@ function run() {
       "match": "money bag #8 : bag, bank, bet, billion, cash, cost, dollar, gold, million, money, moneybag, paid, paying, pot, rich, win",
       "arg": "💰",
       "icon": {
-        "path": "icons/1f4b0.png"
+        "path": "icons/1f4b0.svg"
       }
     },
     {
@@ -12900,7 +12900,7 @@ function run() {
       "match": "credit card #8 : bank, card, cash, charge, credit, money, pay",
       "arg": "💳",
       "icon": {
-        "path": "icons/1f4b3.png"
+        "path": "icons/1f4b3.svg"
       }
     },
     {
@@ -12910,7 +12910,7 @@ function run() {
       "match": "banknote with yen sign #8 : bank, banknote, bill, currency, money, note, yen",
       "arg": "💴",
       "icon": {
-        "path": "icons/1f4b4.png"
+        "path": "icons/1f4b4.svg"
       }
     },
     {
@@ -12920,7 +12920,7 @@ function run() {
       "match": "banknote with dollar sign #8 : bank, banknote, bill, currency, dollar, money, note",
       "arg": "💵",
       "icon": {
-        "path": "icons/1f4b5.png"
+        "path": "icons/1f4b5.svg"
       }
     },
     {
@@ -12930,7 +12930,7 @@ function run() {
       "match": "banknote with euro sign #8 : 100, bank, banknote, bill, currency, euro, money, note, rich",
       "arg": "💶",
       "icon": {
-        "path": "icons/1f4b6.png"
+        "path": "icons/1f4b6.svg"
       }
     },
     {
@@ -12940,7 +12940,7 @@ function run() {
       "match": "banknote with pound sign #8 : bank, banknote, bill, billion, cash, currency, money, note, pound, pounds",
       "arg": "💷",
       "icon": {
-        "path": "icons/1f4b7.png"
+        "path": "icons/1f4b7.svg"
       }
     },
     {
@@ -12950,7 +12950,7 @@ function run() {
       "match": "money with wings #8 : bank, banknote, bill, billion, cash, dollar, fly, million, money, note, pay, wings",
       "arg": "💸",
       "icon": {
-        "path": "icons/1f4b8.png"
+        "path": "icons/1f4b8.svg"
       }
     },
     {
@@ -12960,7 +12960,7 @@ function run() {
       "match": "chart with upwards trend and yen sign #8 : bank, chart, currency, graph, growth, increasing, market, money, rise, trend, upward, yen",
       "arg": "💹",
       "icon": {
-        "path": "icons/1f4b9.png"
+        "path": "icons/1f4b9.svg"
       }
     },
     {
@@ -12970,7 +12970,7 @@ function run() {
       "match": "receipt #8 : accounting, bookkeeping, evidence, invoice, proof",
       "arg": "🧾",
       "icon": {
-        "path": "icons/1f9fe.png"
+        "path": "icons/1f9fe.svg"
       }
     },
     {
@@ -12980,7 +12980,7 @@ function run() {
       "match": "treasure chest #8 : gem, gold, jewels, loot, money, prize, silver, valuables, wealth",
       "arg": "🪎",
       "icon": {
-        "path": "icons/1fa8e.png"
+        "path": "icons/1fa8e.svg"
       }
     },
     {
@@ -12990,7 +12990,7 @@ function run() {
       "match": "coin #8 : dollar, euro, gold, metal, money, rich, silver, treasure",
       "arg": "🪙",
       "icon": {
-        "path": "icons/1fa99.png"
+        "path": "icons/1fa99.svg"
       }
     },
     {
@@ -13000,7 +13000,7 @@ function run() {
       "match": "outbox tray #8 : box, email, letter, mail, outbox, sent, tray",
       "arg": "📤",
       "icon": {
-        "path": "icons/1f4e4.png"
+        "path": "icons/1f4e4.svg"
       }
     },
     {
@@ -13010,7 +13010,7 @@ function run() {
       "match": "inbox tray #8 : box, email, inbox, letter, mail, receive, tray, zero",
       "arg": "📥",
       "icon": {
-        "path": "icons/1f4e5.png"
+        "path": "icons/1f4e5.svg"
       }
     },
     {
@@ -13020,7 +13020,7 @@ function run() {
       "match": "package #8 : box, communication, delivery, parcel, shipping",
       "arg": "📦",
       "icon": {
-        "path": "icons/1f4e6.png"
+        "path": "icons/1f4e6.svg"
       }
     },
     {
@@ -13030,7 +13030,7 @@ function run() {
       "match": "e-mail symbol #8 : email, letter, mail",
       "arg": "📧",
       "icon": {
-        "path": "icons/1f4e7.png"
+        "path": "icons/1f4e7.svg"
       }
     },
     {
@@ -13040,7 +13040,7 @@ function run() {
       "match": "incoming envelope #8 : delivering, e-mail, email, envelope, incoming, letter, mail, receive, sent",
       "arg": "📨",
       "icon": {
-        "path": "icons/1f4e8.png"
+        "path": "icons/1f4e8.svg"
       }
     },
     {
@@ -13050,7 +13050,7 @@ function run() {
       "match": "envelope with downwards arrow above #8 : arrow, communication, down, e-mail, email, envelope, letter, mail, outgoing, send, sent",
       "arg": "📩",
       "icon": {
-        "path": "icons/1f4e9.png"
+        "path": "icons/1f4e9.svg"
       }
     },
     {
@@ -13060,7 +13060,7 @@ function run() {
       "match": "closed mailbox with lowered flag #8 : closed, flag, lowered, mail, mailbox, postbox",
       "arg": "📪",
       "icon": {
-        "path": "icons/1f4ea.png"
+        "path": "icons/1f4ea.svg"
       }
     },
     {
@@ -13070,7 +13070,7 @@ function run() {
       "match": "closed mailbox with raised flag #8 : closed, communication, flag, mail, mailbox, postbox, raised",
       "arg": "📫",
       "icon": {
-        "path": "icons/1f4eb.png"
+        "path": "icons/1f4eb.svg"
       }
     },
     {
@@ -13080,7 +13080,7 @@ function run() {
       "match": "open mailbox with raised flag #8 : flag, mail, mailbox, open, postbox, raised",
       "arg": "📬",
       "icon": {
-        "path": "icons/1f4ec.png"
+        "path": "icons/1f4ec.svg"
       }
     },
     {
@@ -13090,7 +13090,7 @@ function run() {
       "match": "open mailbox with lowered flag #8 : flag, lowered, mail, mailbox, open, postbox",
       "arg": "📭",
       "icon": {
-        "path": "icons/1f4ed.png"
+        "path": "icons/1f4ed.svg"
       }
     },
     {
@@ -13100,7 +13100,7 @@ function run() {
       "match": "postbox #8 : mail, mailbox",
       "arg": "📮",
       "icon": {
-        "path": "icons/1f4ee.png"
+        "path": "icons/1f4ee.svg"
       }
     },
     {
@@ -13109,7 +13109,7 @@ function run() {
       "match": "ballot box with ballot #8",
       "arg": "🗳️",
       "icon": {
-        "path": "icons/1f5f3-fe0f.png"
+        "path": "icons/1f5f3-fe0f.svg"
       }
     },
     {
@@ -13118,7 +13118,7 @@ function run() {
       "match": "envelope #8",
       "arg": "✉️",
       "icon": {
-        "path": "icons/2709-fe0f.png"
+        "path": "icons/2709-fe0f.svg"
       }
     },
     {
@@ -13128,7 +13128,7 @@ function run() {
       "match": "memo #8 : communication, media, notes, pencil",
       "arg": "📝",
       "icon": {
-        "path": "icons/1f4dd.png"
+        "path": "icons/1f4dd.svg"
       }
     },
     {
@@ -13137,7 +13137,7 @@ function run() {
       "match": "pen #8",
       "arg": "🖊️",
       "icon": {
-        "path": "icons/1f58a-fe0f.png"
+        "path": "icons/1f58a-fe0f.svg"
       }
     },
     {
@@ -13146,7 +13146,7 @@ function run() {
       "match": "fountain pen #8",
       "arg": "🖋️",
       "icon": {
-        "path": "icons/1f58b-fe0f.png"
+        "path": "icons/1f58b-fe0f.svg"
       }
     },
     {
@@ -13155,7 +13155,7 @@ function run() {
       "match": "paintbrush #8",
       "arg": "🖌️",
       "icon": {
-        "path": "icons/1f58c-fe0f.png"
+        "path": "icons/1f58c-fe0f.svg"
       }
     },
     {
@@ -13164,7 +13164,7 @@ function run() {
       "match": "crayon #8",
       "arg": "🖍️",
       "icon": {
-        "path": "icons/1f58d-fe0f.png"
+        "path": "icons/1f58d-fe0f.svg"
       }
     },
     {
@@ -13173,7 +13173,7 @@ function run() {
       "match": "pencil #8",
       "arg": "✏️",
       "icon": {
-        "path": "icons/270f-fe0f.png"
+        "path": "icons/270f-fe0f.svg"
       }
     },
     {
@@ -13182,7 +13182,7 @@ function run() {
       "match": "black nib #8",
       "arg": "✒️",
       "icon": {
-        "path": "icons/2712-fe0f.png"
+        "path": "icons/2712-fe0f.svg"
       }
     },
     {
@@ -13192,7 +13192,7 @@ function run() {
       "match": "briefcase #8 : office",
       "arg": "💼",
       "icon": {
-        "path": "icons/1f4bc.png"
+        "path": "icons/1f4bc.svg"
       }
     },
     {
@@ -13202,7 +13202,7 @@ function run() {
       "match": "file folder #8 : file, folder",
       "arg": "📁",
       "icon": {
-        "path": "icons/1f4c1.png"
+        "path": "icons/1f4c1.svg"
       }
     },
     {
@@ -13212,7 +13212,7 @@ function run() {
       "match": "open file folder #8 : file, folder, open",
       "arg": "📂",
       "icon": {
-        "path": "icons/1f4c2.png"
+        "path": "icons/1f4c2.svg"
       }
     },
     {
@@ -13222,7 +13222,7 @@ function run() {
       "match": "calendar #8 : date",
       "arg": "📅",
       "icon": {
-        "path": "icons/1f4c5.png"
+        "path": "icons/1f4c5.svg"
       }
     },
     {
@@ -13232,7 +13232,7 @@ function run() {
       "match": "tear-off calendar #8 : calendar, tear-off",
       "arg": "📆",
       "icon": {
-        "path": "icons/1f4c6.png"
+        "path": "icons/1f4c6.svg"
       }
     },
     {
@@ -13242,7 +13242,7 @@ function run() {
       "match": "card index #8 : card, index, old, rolodex, school",
       "arg": "📇",
       "icon": {
-        "path": "icons/1f4c7.png"
+        "path": "icons/1f4c7.svg"
       }
     },
     {
@@ -13252,7 +13252,7 @@ function run() {
       "match": "chart with upwards trend #8 : chart, data, graph, growth, increasing, right, trend, up, upward",
       "arg": "📈",
       "icon": {
-        "path": "icons/1f4c8.png"
+        "path": "icons/1f4c8.svg"
       }
     },
     {
@@ -13262,7 +13262,7 @@ function run() {
       "match": "chart with downwards trend #8 : chart, data, decreasing, down, downward, graph, negative, trend",
       "arg": "📉",
       "icon": {
-        "path": "icons/1f4c9.png"
+        "path": "icons/1f4c9.svg"
       }
     },
     {
@@ -13272,7 +13272,7 @@ function run() {
       "match": "bar chart #8 : bar, chart, data, graph",
       "arg": "📊",
       "icon": {
-        "path": "icons/1f4ca.png"
+        "path": "icons/1f4ca.svg"
       }
     },
     {
@@ -13282,7 +13282,7 @@ function run() {
       "match": "clipboard #8 : do, list, notes",
       "arg": "📋",
       "icon": {
-        "path": "icons/1f4cb.png"
+        "path": "icons/1f4cb.svg"
       }
     },
     {
@@ -13292,7 +13292,7 @@ function run() {
       "match": "pushpin #8 : collage, pin",
       "arg": "📌",
       "icon": {
-        "path": "icons/1f4cc.png"
+        "path": "icons/1f4cc.svg"
       }
     },
     {
@@ -13302,7 +13302,7 @@ function run() {
       "match": "round pushpin #8 : location, map, pin, pushpin, round",
       "arg": "📍",
       "icon": {
-        "path": "icons/1f4cd.png"
+        "path": "icons/1f4cd.svg"
       }
     },
     {
@@ -13312,7 +13312,7 @@ function run() {
       "match": "paperclip #8 : paperclip",
       "arg": "📎",
       "icon": {
-        "path": "icons/1f4ce.png"
+        "path": "icons/1f4ce.svg"
       }
     },
     {
@@ -13322,7 +13322,7 @@ function run() {
       "match": "straight ruler #8 : angle, edge, math, ruler, straight, straightedge",
       "arg": "📏",
       "icon": {
-        "path": "icons/1f4cf.png"
+        "path": "icons/1f4cf.svg"
       }
     },
     {
@@ -13332,7 +13332,7 @@ function run() {
       "match": "triangular ruler #8 : angle, math, rule, ruler, set, slide, triangle, triangular",
       "arg": "📐",
       "icon": {
-        "path": "icons/1f4d0.png"
+        "path": "icons/1f4d0.svg"
       }
     },
     {
@@ -13341,7 +13341,7 @@ function run() {
       "match": "linked paperclips #8",
       "arg": "🖇️",
       "icon": {
-        "path": "icons/1f587-fe0f.png"
+        "path": "icons/1f587-fe0f.svg"
       }
     },
     {
@@ -13350,7 +13350,7 @@ function run() {
       "match": "card index dividers #8",
       "arg": "🗂️",
       "icon": {
-        "path": "icons/1f5c2-fe0f.png"
+        "path": "icons/1f5c2-fe0f.svg"
       }
     },
     {
@@ -13359,7 +13359,7 @@ function run() {
       "match": "card file box #8",
       "arg": "🗃️",
       "icon": {
-        "path": "icons/1f5c3-fe0f.png"
+        "path": "icons/1f5c3-fe0f.svg"
       }
     },
     {
@@ -13368,7 +13368,7 @@ function run() {
       "match": "file cabinet #8",
       "arg": "🗄️",
       "icon": {
-        "path": "icons/1f5c4-fe0f.png"
+        "path": "icons/1f5c4-fe0f.svg"
       }
     },
     {
@@ -13377,7 +13377,7 @@ function run() {
       "match": "wastebasket #8",
       "arg": "🗑️",
       "icon": {
-        "path": "icons/1f5d1-fe0f.png"
+        "path": "icons/1f5d1-fe0f.svg"
       }
     },
     {
@@ -13386,7 +13386,7 @@ function run() {
       "match": "spiral notepad #8",
       "arg": "🗒️",
       "icon": {
-        "path": "icons/1f5d2-fe0f.png"
+        "path": "icons/1f5d2-fe0f.svg"
       }
     },
     {
@@ -13395,7 +13395,7 @@ function run() {
       "match": "spiral calendar #8",
       "arg": "🗓️",
       "icon": {
-        "path": "icons/1f5d3-fe0f.png"
+        "path": "icons/1f5d3-fe0f.svg"
       }
     },
     {
@@ -13404,7 +13404,7 @@ function run() {
       "match": "black scissors #8",
       "arg": "✂️",
       "icon": {
-        "path": "icons/2702-fe0f.png"
+        "path": "icons/2702-fe0f.svg"
       }
     },
     {
@@ -13414,7 +13414,7 @@ function run() {
       "match": "lock with ink pen #8 : ink, lock, locked, nib, pen, privacy",
       "arg": "🔏",
       "icon": {
-        "path": "icons/1f50f.png"
+        "path": "icons/1f50f.svg"
       }
     },
     {
@@ -13424,7 +13424,7 @@ function run() {
       "match": "closed lock with key #8 : bike, closed, key, lock, locked, secure",
       "arg": "🔐",
       "icon": {
-        "path": "icons/1f510.png"
+        "path": "icons/1f510.svg"
       }
     },
     {
@@ -13434,7 +13434,7 @@ function run() {
       "match": "key #8 : keys, lock, major, password, unlock",
       "arg": "🔑",
       "icon": {
-        "path": "icons/1f511.png"
+        "path": "icons/1f511.svg"
       }
     },
     {
@@ -13444,7 +13444,7 @@ function run() {
       "match": "lock #8 : closed, lock, private",
       "arg": "🔒",
       "icon": {
-        "path": "icons/1f512.png"
+        "path": "icons/1f512.svg"
       }
     },
     {
@@ -13454,7 +13454,7 @@ function run() {
       "match": "open lock #8 : cracked, lock, open, unlock",
       "arg": "🔓",
       "icon": {
-        "path": "icons/1f513.png"
+        "path": "icons/1f513.svg"
       }
     },
     {
@@ -13463,7 +13463,7 @@ function run() {
       "match": "old key #8",
       "arg": "🗝️",
       "icon": {
-        "path": "icons/1f5dd-fe0f.png"
+        "path": "icons/1f5dd-fe0f.svg"
       }
     },
     {
@@ -13473,7 +13473,7 @@ function run() {
       "match": "bow and arrow #8 : archer, archery, arrow, bow, sagittarius, tool, weapon, zodiac",
       "arg": "🏹",
       "icon": {
-        "path": "icons/1f3f9.png"
+        "path": "icons/1f3f9.svg"
       }
     },
     {
@@ -13483,7 +13483,7 @@ function run() {
       "match": "bomb #8 : boom, comic, dangerous, explosion, hot",
       "arg": "💣",
       "icon": {
-        "path": "icons/1f4a3.png"
+        "path": "icons/1f4a3.svg"
       }
     },
     {
@@ -13493,7 +13493,7 @@ function run() {
       "match": "link symbol #8 : links",
       "arg": "🔗",
       "icon": {
-        "path": "icons/1f517.png"
+        "path": "icons/1f517.svg"
       }
     },
     {
@@ -13503,7 +13503,7 @@ function run() {
       "match": "wrench #8 : home, improvement, spanner, tool",
       "arg": "🔧",
       "icon": {
-        "path": "icons/1f527.png"
+        "path": "icons/1f527.svg"
       }
     },
     {
@@ -13513,7 +13513,7 @@ function run() {
       "match": "hammer #8 : home, improvement, repairs, tool",
       "arg": "🔨",
       "icon": {
-        "path": "icons/1f528.png"
+        "path": "icons/1f528.svg"
       }
     },
     {
@@ -13523,7 +13523,7 @@ function run() {
       "match": "nut and bolt #8 : bolt, home, improvement, nut, tool",
       "arg": "🔩",
       "icon": {
-        "path": "icons/1f529.png"
+        "path": "icons/1f529.svg"
       }
     },
     {
@@ -13532,7 +13532,7 @@ function run() {
       "match": "clamp #8",
       "arg": "🗜️",
       "icon": {
-        "path": "icons/1f5dc-fe0f.png"
+        "path": "icons/1f5dc-fe0f.svg"
       }
     },
     {
@@ -13541,7 +13541,7 @@ function run() {
       "match": "dagger #8",
       "arg": "🗡️",
       "icon": {
-        "path": "icons/1f5e1-fe0f.png"
+        "path": "icons/1f5e1-fe0f.svg"
       }
     },
     {
@@ -13550,7 +13550,7 @@ function run() {
       "match": "hammer and wrench #8",
       "arg": "🛠️",
       "icon": {
-        "path": "icons/1f6e0-fe0f.png"
+        "path": "icons/1f6e0-fe0f.svg"
       }
     },
     {
@@ -13559,7 +13559,7 @@ function run() {
       "match": "shield #8",
       "arg": "🛡️",
       "icon": {
-        "path": "icons/1f6e1-fe0f.png"
+        "path": "icons/1f6e1-fe0f.svg"
       }
     },
     {
@@ -13569,7 +13569,7 @@ function run() {
       "match": "probing cane #8 : accessibility, blind, cane, probing, white",
       "arg": "🦯",
       "icon": {
-        "path": "icons/1f9af.png"
+        "path": "icons/1f9af.svg"
       }
     },
     {
@@ -13579,7 +13579,7 @@ function run() {
       "match": "toolbox #8 : box, chest, mechanic, red, tool",
       "arg": "🧰",
       "icon": {
-        "path": "icons/1f9f0.png"
+        "path": "icons/1f9f0.svg"
       }
     },
     {
@@ -13589,7 +13589,7 @@ function run() {
       "match": "magnet #8 : attraction, horseshoe, magnetic, negative, positive, shape, u",
       "arg": "🧲",
       "icon": {
-        "path": "icons/1f9f2.png"
+        "path": "icons/1f9f2.svg"
       }
     },
     {
@@ -13599,7 +13599,7 @@ function run() {
       "match": "boomerang #8 : rebound, repercussion, weapon",
       "arg": "🪃",
       "icon": {
-        "path": "icons/1fa83.png"
+        "path": "icons/1fa83.svg"
       }
     },
     {
@@ -13609,7 +13609,7 @@ function run() {
       "match": "shovel #8 : bury, dig, garden, hole, plant, scoop, snow, spade",
       "arg": "🪏",
       "icon": {
-        "path": "icons/1fa8f.png"
+        "path": "icons/1fa8f.svg"
       }
     },
     {
@@ -13619,7 +13619,7 @@ function run() {
       "match": "axe #8 : ax, chop, hatchet, split, wood",
       "arg": "🪓",
       "icon": {
-        "path": "icons/1fa93.png"
+        "path": "icons/1fa93.svg"
       }
     },
     {
@@ -13629,7 +13629,7 @@ function run() {
       "match": "carpentry saw #8 : carpenter, carpentry, cut, lumber, saw, tool, trim",
       "arg": "🪚",
       "icon": {
-        "path": "icons/1fa9a.png"
+        "path": "icons/1fa9a.svg"
       }
     },
     {
@@ -13639,7 +13639,7 @@ function run() {
       "match": "screwdriver #8 : flathead, handy, screw, tool",
       "arg": "🪛",
       "icon": {
-        "path": "icons/1fa9b.png"
+        "path": "icons/1fa9b.svg"
       }
     },
     {
@@ -13649,7 +13649,7 @@ function run() {
       "match": "ladder #8 : climb, rung, step",
       "arg": "🪜",
       "icon": {
-        "path": "icons/1fa9c.png"
+        "path": "icons/1fa9c.svg"
       }
     },
     {
@@ -13659,7 +13659,7 @@ function run() {
       "match": "hook #8 : catch, crook, curve, ensnare, point, selling",
       "arg": "🪝",
       "icon": {
-        "path": "icons/1fa9d.png"
+        "path": "icons/1fa9d.svg"
       }
     },
     {
@@ -13668,7 +13668,7 @@ function run() {
       "match": "hammer and pick #8",
       "arg": "⚒️",
       "icon": {
-        "path": "icons/2692-fe0f.png"
+        "path": "icons/2692-fe0f.svg"
       }
     },
     {
@@ -13677,7 +13677,7 @@ function run() {
       "match": "crossed swords #8",
       "arg": "⚔️",
       "icon": {
-        "path": "icons/2694-fe0f.png"
+        "path": "icons/2694-fe0f.svg"
       }
     },
     {
@@ -13686,7 +13686,7 @@ function run() {
       "match": "balance scale #8",
       "arg": "⚖️",
       "icon": {
-        "path": "icons/2696-fe0f.png"
+        "path": "icons/2696-fe0f.svg"
       }
     },
     {
@@ -13695,7 +13695,7 @@ function run() {
       "match": "gear #8",
       "arg": "⚙️",
       "icon": {
-        "path": "icons/2699-fe0f.png"
+        "path": "icons/2699-fe0f.svg"
       }
     },
     {
@@ -13704,7 +13704,7 @@ function run() {
       "match": "pick #8",
       "arg": "⛏️",
       "icon": {
-        "path": "icons/26cf-fe0f.png"
+        "path": "icons/26cf-fe0f.svg"
       }
     },
     {
@@ -13714,7 +13714,7 @@ function run() {
       "match": "broken chain #8 : break, breaking, broken, chain, cuffs, freedom",
       "arg": "⛓️‍💥",
       "icon": {
-        "path": "icons/26d3-fe0f-200d-1f4a5.png"
+        "path": "icons/26d3-fe0f-200d-1f4a5.svg"
       }
     },
     {
@@ -13723,7 +13723,7 @@ function run() {
       "match": "chains #8",
       "arg": "⛓️",
       "icon": {
-        "path": "icons/26d3-fe0f.png"
+        "path": "icons/26d3-fe0f.svg"
       }
     },
     {
@@ -13733,7 +13733,7 @@ function run() {
       "match": "satellite antenna #8 : aliens, antenna, contact, dish, satellite, science",
       "arg": "📡",
       "icon": {
-        "path": "icons/1f4e1.png"
+        "path": "icons/1f4e1.svg"
       }
     },
     {
@@ -13743,7 +13743,7 @@ function run() {
       "match": "microscope #8 : experiment, lab, science, tool",
       "arg": "🔬",
       "icon": {
-        "path": "icons/1f52c.png"
+        "path": "icons/1f52c.svg"
       }
     },
     {
@@ -13753,7 +13753,7 @@ function run() {
       "match": "telescope #8 : contact, extraterrestrial, science, tool",
       "arg": "🔭",
       "icon": {
-        "path": "icons/1f52d.png"
+        "path": "icons/1f52d.svg"
       }
     },
     {
@@ -13763,7 +13763,7 @@ function run() {
       "match": "test tube #8 : chemist, chemistry, experiment, lab, science, test, tube",
       "arg": "🧪",
       "icon": {
-        "path": "icons/1f9ea.png"
+        "path": "icons/1f9ea.svg"
       }
     },
     {
@@ -13773,7 +13773,7 @@ function run() {
       "match": "petri dish #8 : bacteria, biologist, biology, culture, dish, lab, petri",
       "arg": "🧫",
       "icon": {
-        "path": "icons/1f9eb.png"
+        "path": "icons/1f9eb.svg"
       }
     },
     {
@@ -13783,7 +13783,7 @@ function run() {
       "match": "dna double helix #8 : biologist, evolution, gene, genetics, life",
       "arg": "🧬",
       "icon": {
-        "path": "icons/1f9ec.png"
+        "path": "icons/1f9ec.svg"
       }
     },
     {
@@ -13792,7 +13792,7 @@ function run() {
       "match": "alembic #8",
       "arg": "⚗️",
       "icon": {
-        "path": "icons/2697-fe0f.png"
+        "path": "icons/2697-fe0f.svg"
       }
     },
     {
@@ -13802,7 +13802,7 @@ function run() {
       "match": "syringe #8 : doctor, flu, medicine, needle, shot, sick, tool, vaccination",
       "arg": "💉",
       "icon": {
-        "path": "icons/1f489.png"
+        "path": "icons/1f489.svg"
       }
     },
     {
@@ -13812,7 +13812,7 @@ function run() {
       "match": "pill #8 : doctor, drugs, medicated, medicine, pills, sick, vitamin",
       "arg": "💊",
       "icon": {
-        "path": "icons/1f48a.png"
+        "path": "icons/1f48a.svg"
       }
     },
     {
@@ -13822,7 +13822,7 @@ function run() {
       "match": "drop of blood #8 : bleed, blood, donation, drop, injury, medicine, menstruation",
       "arg": "🩸",
       "icon": {
-        "path": "icons/1fa78.png"
+        "path": "icons/1fa78.svg"
       }
     },
     {
@@ -13832,7 +13832,7 @@ function run() {
       "match": "adhesive bandage #8 : adhesive, bandage",
       "arg": "🩹",
       "icon": {
-        "path": "icons/1fa79.png"
+        "path": "icons/1fa79.svg"
       }
     },
     {
@@ -13842,7 +13842,7 @@ function run() {
       "match": "stethoscope #8 : doctor, heart, medicine",
       "arg": "🩺",
       "icon": {
-        "path": "icons/1fa7a.png"
+        "path": "icons/1fa7a.svg"
       }
     },
     {
@@ -13852,7 +13852,7 @@ function run() {
       "match": "x-ray #8 : bones, doctor, medical, skeleton, skull, xray",
       "arg": "🩻",
       "icon": {
-        "path": "icons/1fa7b.png"
+        "path": "icons/1fa7b.svg"
       }
     },
     {
@@ -13862,7 +13862,7 @@ function run() {
       "match": "crutch #8 : aid, cane, disability, help, hurt, injured, mobility, stick",
       "arg": "🩼",
       "icon": {
-        "path": "icons/1fa7c.png"
+        "path": "icons/1fa7c.svg"
       }
     },
     {
@@ -13872,7 +13872,7 @@ function run() {
       "match": "door #8 : back, closet, front",
       "arg": "🚪",
       "icon": {
-        "path": "icons/1f6aa.png"
+        "path": "icons/1f6aa.svg"
       }
     },
     {
@@ -13882,7 +13882,7 @@ function run() {
       "match": "toilet #8 : bathroom",
       "arg": "🚽",
       "icon": {
-        "path": "icons/1f6bd.png"
+        "path": "icons/1f6bd.svg"
       }
     },
     {
@@ -13892,7 +13892,7 @@ function run() {
       "match": "shower #8 : water",
       "arg": "🚿",
       "icon": {
-        "path": "icons/1f6bf.png"
+        "path": "icons/1f6bf.svg"
       }
     },
     {
@@ -13902,7 +13902,7 @@ function run() {
       "match": "bathtub #8 : bath",
       "arg": "🛁",
       "icon": {
-        "path": "icons/1f6c1.png"
+        "path": "icons/1f6c1.svg"
       }
     },
     {
@@ -13911,7 +13911,7 @@ function run() {
       "match": "couch and lamp #8",
       "arg": "🛋️",
       "icon": {
-        "path": "icons/1f6cb-fe0f.png"
+        "path": "icons/1f6cb-fe0f.svg"
       }
     },
     {
@@ -13920,7 +13920,7 @@ function run() {
       "match": "bed #8",
       "arg": "🛏️",
       "icon": {
-        "path": "icons/1f6cf-fe0f.png"
+        "path": "icons/1f6cf-fe0f.svg"
       }
     },
     {
@@ -13930,7 +13930,7 @@ function run() {
       "match": "shopping trolley #8 : cart, shopping, trolley",
       "arg": "🛒",
       "icon": {
-        "path": "icons/1f6d2.png"
+        "path": "icons/1f6d2.svg"
       }
     },
     {
@@ -13940,7 +13940,7 @@ function run() {
       "match": "elevator #8 : accessibility, hoist, lift",
       "arg": "🛗",
       "icon": {
-        "path": "icons/1f6d7.png"
+        "path": "icons/1f6d7.svg"
       }
     },
     {
@@ -13950,7 +13950,7 @@ function run() {
       "match": "fire extinguisher #8 : extinguish, extinguisher, fire, quench",
       "arg": "🧯",
       "icon": {
-        "path": "icons/1f9ef.png"
+        "path": "icons/1f9ef.svg"
       }
     },
     {
@@ -13960,7 +13960,7 @@ function run() {
       "match": "lotion bottle #8 : bottle, lotion, moisturizer, shampoo, sunscreen",
       "arg": "🧴",
       "icon": {
-        "path": "icons/1f9f4.png"
+        "path": "icons/1f9f4.svg"
       }
     },
     {
@@ -13970,7 +13970,7 @@ function run() {
       "match": "safety pin #8 : diaper, pin, punk, rock, safety",
       "arg": "🧷",
       "icon": {
-        "path": "icons/1f9f7.png"
+        "path": "icons/1f9f7.svg"
       }
     },
     {
@@ -13980,7 +13980,7 @@ function run() {
       "match": "broom #8 : cleaning, sweeping, witch",
       "arg": "🧹",
       "icon": {
-        "path": "icons/1f9f9.png"
+        "path": "icons/1f9f9.svg"
       }
     },
     {
@@ -13990,7 +13990,7 @@ function run() {
       "match": "basket #8 : farming, laundry, picnic",
       "arg": "🧺",
       "icon": {
-        "path": "icons/1f9fa.png"
+        "path": "icons/1f9fa.svg"
       }
     },
     {
@@ -14000,7 +14000,7 @@ function run() {
       "match": "roll of paper #8 : paper, roll, toilet, towels",
       "arg": "🧻",
       "icon": {
-        "path": "icons/1f9fb.png"
+        "path": "icons/1f9fb.svg"
       }
     },
     {
@@ -14010,7 +14010,7 @@ function run() {
       "match": "bar of soap #8 : bar, bathing, clean, cleaning, lather, soapdish",
       "arg": "🧼",
       "icon": {
-        "path": "icons/1f9fc.png"
+        "path": "icons/1f9fc.svg"
       }
     },
     {
@@ -14020,7 +14020,7 @@ function run() {
       "match": "sponge #8 : absorbing, cleaning, porous, soak",
       "arg": "🧽",
       "icon": {
-        "path": "icons/1f9fd.png"
+        "path": "icons/1f9fd.svg"
       }
     },
     {
@@ -14030,7 +14030,7 @@ function run() {
       "match": "chair #8 : seat, sit",
       "arg": "🪑",
       "icon": {
-        "path": "icons/1fa91.png"
+        "path": "icons/1fa91.svg"
       }
     },
     {
@@ -14040,7 +14040,7 @@ function run() {
       "match": "razor #8 : sharp, shave",
       "arg": "🪒",
       "icon": {
-        "path": "icons/1fa92.png"
+        "path": "icons/1fa92.svg"
       }
     },
     {
@@ -14050,7 +14050,7 @@ function run() {
       "match": "mirror #8 : makeup, reflection, reflector, speculum",
       "arg": "🪞",
       "icon": {
-        "path": "icons/1fa9e.png"
+        "path": "icons/1fa9e.svg"
       }
     },
     {
@@ -14060,7 +14060,7 @@ function run() {
       "match": "window #8 : air, frame, fresh, opening, transparent, view",
       "arg": "🪟",
       "icon": {
-        "path": "icons/1fa9f.png"
+        "path": "icons/1fa9f.svg"
       }
     },
     {
@@ -14070,7 +14070,7 @@ function run() {
       "match": "plunger #8 : cup, force, plumber, poop, suction, toilet",
       "arg": "🪠",
       "icon": {
-        "path": "icons/1faa0.png"
+        "path": "icons/1faa0.svg"
       }
     },
     {
@@ -14080,7 +14080,7 @@ function run() {
       "match": "bucket #8 : cask, pail, vat",
       "arg": "🪣",
       "icon": {
-        "path": "icons/1faa3.png"
+        "path": "icons/1faa3.svg"
       }
     },
     {
@@ -14090,7 +14090,7 @@ function run() {
       "match": "mouse trap #8 : bait, cheese, lure, mouse, mousetrap, snare, trap",
       "arg": "🪤",
       "icon": {
-        "path": "icons/1faa4.png"
+        "path": "icons/1faa4.svg"
       }
     },
     {
@@ -14100,7 +14100,7 @@ function run() {
       "match": "toothbrush #8 : bathroom, brush, clean, dental, hygiene, teeth, toiletry",
       "arg": "🪥",
       "icon": {
-        "path": "icons/1faa5.png"
+        "path": "icons/1faa5.svg"
       }
     },
     {
@@ -14110,7 +14110,7 @@ function run() {
       "match": "bubbles #8 : bubble, burp, clean, floating, pearl, soap, underwater",
       "arg": "🫧",
       "icon": {
-        "path": "icons/1fae7.png"
+        "path": "icons/1fae7.svg"
       }
     },
     {
@@ -14120,7 +14120,7 @@ function run() {
       "match": "moyai #8 : face, moyai, statue, stoneface, travel",
       "arg": "🗿",
       "icon": {
-        "path": "icons/1f5ff.png"
+        "path": "icons/1f5ff.svg"
       }
     },
     {
@@ -14130,7 +14130,7 @@ function run() {
       "match": "smoking symbol #8 : smoking",
       "arg": "🚬",
       "icon": {
-        "path": "icons/1f6ac.png"
+        "path": "icons/1f6ac.svg"
       }
     },
     {
@@ -14140,7 +14140,7 @@ function run() {
       "match": "nazar amulet #8 : amulet, bead, blue, charm, evil-eye, nazar, talisman",
       "arg": "🧿",
       "icon": {
-        "path": "icons/1f9ff.png"
+        "path": "icons/1f9ff.svg"
       }
     },
     {
@@ -14150,7 +14150,7 @@ function run() {
       "match": "headstone #8 : cemetery, dead, grave, graveyard, memorial, rip, tomb, tombstone",
       "arg": "🪦",
       "icon": {
-        "path": "icons/1faa6.png"
+        "path": "icons/1faa6.svg"
       }
     },
     {
@@ -14160,7 +14160,7 @@ function run() {
       "match": "placard #8 : card, demonstration, notice, picket, plaque, protest, sign",
       "arg": "🪧",
       "icon": {
-        "path": "icons/1faa7.png"
+        "path": "icons/1faa7.svg"
       }
     },
     {
@@ -14170,7 +14170,7 @@ function run() {
       "match": "identification card #8 : card, credentials, document, id, identification, license, security",
       "arg": "🪪",
       "icon": {
-        "path": "icons/1faaa.png"
+        "path": "icons/1faaa.svg"
       }
     },
     {
@@ -14180,7 +14180,7 @@ function run() {
       "match": "hamsa #8 : amulet, fatima, fortune, guide, hand, mary, miriam, palm, protect, protection",
       "arg": "🪬",
       "icon": {
-        "path": "icons/1faac.png"
+        "path": "icons/1faac.svg"
       }
     },
     {
@@ -14189,7 +14189,7 @@ function run() {
       "match": "coffin #8",
       "arg": "⚰️",
       "icon": {
-        "path": "icons/26b0-fe0f.png"
+        "path": "icons/26b0-fe0f.svg"
       }
     },
     {
@@ -14198,7 +14198,7 @@ function run() {
       "match": "funeral urn #8",
       "arg": "⚱️",
       "icon": {
-        "path": "icons/26b1-fe0f.png"
+        "path": "icons/26b1-fe0f.svg"
       }
     },
     {
@@ -14208,7 +14208,7 @@ function run() {
       "match": "automated teller machine #9 : atm, automated, bank, cash, money, sign, teller",
       "arg": "🏧",
       "icon": {
-        "path": "icons/1f3e7.png"
+        "path": "icons/1f3e7.svg"
       }
     },
     {
@@ -14218,7 +14218,7 @@ function run() {
       "match": "put litter in its place symbol #9 : bin, litter, litterbin, sign",
       "arg": "🚮",
       "icon": {
-        "path": "icons/1f6ae.png"
+        "path": "icons/1f6ae.svg"
       }
     },
     {
@@ -14228,7 +14228,7 @@ function run() {
       "match": "potable water symbol #9 : drinking, potable, water",
       "arg": "🚰",
       "icon": {
-        "path": "icons/1f6b0.png"
+        "path": "icons/1f6b0.svg"
       }
     },
     {
@@ -14238,7 +14238,7 @@ function run() {
       "match": "mens symbol #9 : bathroom, lavatory, man, men’s, restroom, room, toilet, wc",
       "arg": "🚹",
       "icon": {
-        "path": "icons/1f6b9.png"
+        "path": "icons/1f6b9.svg"
       }
     },
     {
@@ -14248,7 +14248,7 @@ function run() {
       "match": "womens symbol #9 : bathroom, lavatory, restroom, room, toilet, wc, woman, women’s",
       "arg": "🚺",
       "icon": {
-        "path": "icons/1f6ba.png"
+        "path": "icons/1f6ba.svg"
       }
     },
     {
@@ -14258,7 +14258,7 @@ function run() {
       "match": "restroom #9 : bathroom, lavatory, toilet, wc",
       "arg": "🚻",
       "icon": {
-        "path": "icons/1f6bb.png"
+        "path": "icons/1f6bb.svg"
       }
     },
     {
@@ -14268,7 +14268,7 @@ function run() {
       "match": "baby symbol #9 : baby, changing, symbol",
       "arg": "🚼",
       "icon": {
-        "path": "icons/1f6bc.png"
+        "path": "icons/1f6bc.svg"
       }
     },
     {
@@ -14278,7 +14278,7 @@ function run() {
       "match": "water closet #9 : bathroom, closet, lavatory, restroom, toilet, water, wc",
       "arg": "🚾",
       "icon": {
-        "path": "icons/1f6be.png"
+        "path": "icons/1f6be.svg"
       }
     },
     {
@@ -14288,7 +14288,7 @@ function run() {
       "match": "passport control #9 : control, passport",
       "arg": "🛂",
       "icon": {
-        "path": "icons/1f6c2.png"
+        "path": "icons/1f6c2.svg"
       }
     },
     {
@@ -14298,7 +14298,7 @@ function run() {
       "match": "customs #9 : packing",
       "arg": "🛃",
       "icon": {
-        "path": "icons/1f6c3.png"
+        "path": "icons/1f6c3.svg"
       }
     },
     {
@@ -14308,7 +14308,7 @@ function run() {
       "match": "baggage claim #9 : arrived, baggage, bags, case, checked, claim, journey, packing, plane, ready, travel, trip",
       "arg": "🛄",
       "icon": {
-        "path": "icons/1f6c4.png"
+        "path": "icons/1f6c4.svg"
       }
     },
     {
@@ -14318,7 +14318,7 @@ function run() {
       "match": "left luggage #9 : baggage, case, left, locker, luggage",
       "arg": "🛅",
       "icon": {
-        "path": "icons/1f6c5.png"
+        "path": "icons/1f6c5.svg"
       }
     },
     {
@@ -14328,7 +14328,7 @@ function run() {
       "match": "wheelchair symbol #9 : access, handicap, symbol, wheelchair",
       "arg": "♿",
       "icon": {
-        "path": "icons/267f.png"
+        "path": "icons/267f.svg"
       }
     },
     {
@@ -14338,7 +14338,7 @@ function run() {
       "match": "no mobile phones #9 : cell, forbidden, mobile, no, not, phone, phones, prohibited, telephone",
       "arg": "📵",
       "icon": {
-        "path": "icons/1f4f5.png"
+        "path": "icons/1f4f5.svg"
       }
     },
     {
@@ -14348,7 +14348,7 @@ function run() {
       "match": "no one under eighteen symbol #9 : 18, age, eighteen, forbidden, no, not, one, prohibited, restriction, underage",
       "arg": "🔞",
       "icon": {
-        "path": "icons/1f51e.png"
+        "path": "icons/1f51e.svg"
       }
     },
     {
@@ -14358,7 +14358,7 @@ function run() {
       "match": "no entry sign #9 : entry, forbidden, no, not, smoke",
       "arg": "🚫",
       "icon": {
-        "path": "icons/1f6ab.png"
+        "path": "icons/1f6ab.svg"
       }
     },
     {
@@ -14368,7 +14368,7 @@ function run() {
       "match": "no smoking symbol #9 : forbidden, no, not, prohibited, smoke, smoking",
       "arg": "🚭",
       "icon": {
-        "path": "icons/1f6ad.png"
+        "path": "icons/1f6ad.svg"
       }
     },
     {
@@ -14378,7 +14378,7 @@ function run() {
       "match": "do not litter symbol #9 : forbidden, litter, littering, no, not, prohibited",
       "arg": "🚯",
       "icon": {
-        "path": "icons/1f6af.png"
+        "path": "icons/1f6af.svg"
       }
     },
     {
@@ -14388,7 +14388,7 @@ function run() {
       "match": "non-potable water symbol #9 : dry, non-drinking, non-potable, prohibited, water",
       "arg": "🚱",
       "icon": {
-        "path": "icons/1f6b1.png"
+        "path": "icons/1f6b1.svg"
       }
     },
     {
@@ -14398,7 +14398,7 @@ function run() {
       "match": "no bicycles #9 : bicycle, bicycles, bike, forbidden, no, not, prohibited",
       "arg": "🚳",
       "icon": {
-        "path": "icons/1f6b3.png"
+        "path": "icons/1f6b3.svg"
       }
     },
     {
@@ -14408,7 +14408,7 @@ function run() {
       "match": "no pedestrians #9 : forbidden, no, not, pedestrian, pedestrians, prohibited",
       "arg": "🚷",
       "icon": {
-        "path": "icons/1f6b7.png"
+        "path": "icons/1f6b7.svg"
       }
     },
     {
@@ -14418,7 +14418,7 @@ function run() {
       "match": "children crossing #9 : child, children, crossing, pedestrian, traffic",
       "arg": "🚸",
       "icon": {
-        "path": "icons/1f6b8.png"
+        "path": "icons/1f6b8.svg"
       }
     },
     {
@@ -14427,7 +14427,7 @@ function run() {
       "match": "radioactive #9",
       "arg": "☢️",
       "icon": {
-        "path": "icons/2622-fe0f.png"
+        "path": "icons/2622-fe0f.svg"
       }
     },
     {
@@ -14436,7 +14436,7 @@ function run() {
       "match": "biohazard #9",
       "arg": "☣️",
       "icon": {
-        "path": "icons/2623-fe0f.png"
+        "path": "icons/2623-fe0f.svg"
       }
     },
     {
@@ -14445,7 +14445,7 @@ function run() {
       "match": "warning sign #9",
       "arg": "⚠️",
       "icon": {
-        "path": "icons/26a0-fe0f.png"
+        "path": "icons/26a0-fe0f.svg"
       }
     },
     {
@@ -14455,7 +14455,7 @@ function run() {
       "match": "no entry #9 : do, entry, fail, forbidden, no, not, pass, prohibited, traffic",
       "arg": "⛔",
       "icon": {
-        "path": "icons/26d4.png"
+        "path": "icons/26d4.svg"
       }
     },
     {
@@ -14465,7 +14465,7 @@ function run() {
       "match": "clockwise downwards and upwards open circle arrows #9 : arrow, arrows, clockwise, refresh, reload, vertical",
       "arg": "🔃",
       "icon": {
-        "path": "icons/1f503.png"
+        "path": "icons/1f503.svg"
       }
     },
     {
@@ -14475,7 +14475,7 @@ function run() {
       "match": "anticlockwise downwards and upwards open circle arrows #9 : again, anticlockwise, arrow, arrows, button, counterclockwise, deja, refresh, rewindershins, vu",
       "arg": "🔄",
       "icon": {
-        "path": "icons/1f504.png"
+        "path": "icons/1f504.svg"
       }
     },
     {
@@ -14485,7 +14485,7 @@ function run() {
       "match": "back with leftwards arrow above #9 : arrow, back",
       "arg": "🔙",
       "icon": {
-        "path": "icons/1f519.png"
+        "path": "icons/1f519.svg"
       }
     },
     {
@@ -14495,7 +14495,7 @@ function run() {
       "match": "end with leftwards arrow above #9 : arrow, end",
       "arg": "🔚",
       "icon": {
-        "path": "icons/1f51a.png"
+        "path": "icons/1f51a.svg"
       }
     },
     {
@@ -14505,7 +14505,7 @@ function run() {
       "match": "on with exclamation mark with left right arrow above #9 : arrow, mark, on!",
       "arg": "🔛",
       "icon": {
-        "path": "icons/1f51b.png"
+        "path": "icons/1f51b.svg"
       }
     },
     {
@@ -14515,7 +14515,7 @@ function run() {
       "match": "soon with rightwards arrow above #9 : arrow, brb, omw, soon",
       "arg": "🔜",
       "icon": {
-        "path": "icons/1f51c.png"
+        "path": "icons/1f51c.svg"
       }
     },
     {
@@ -14525,7 +14525,7 @@ function run() {
       "match": "top with upwards arrow above #9 : arrow, homie, top, up",
       "arg": "🔝",
       "icon": {
-        "path": "icons/1f51d.png"
+        "path": "icons/1f51d.svg"
       }
     },
     {
@@ -14534,7 +14534,7 @@ function run() {
       "match": "left right arrow #9",
       "arg": "↔️",
       "icon": {
-        "path": "icons/2194-fe0f.png"
+        "path": "icons/2194-fe0f.svg"
       }
     },
     {
@@ -14543,7 +14543,7 @@ function run() {
       "match": "up down arrow #9",
       "arg": "↕️",
       "icon": {
-        "path": "icons/2195-fe0f.png"
+        "path": "icons/2195-fe0f.svg"
       }
     },
     {
@@ -14552,7 +14552,7 @@ function run() {
       "match": "north west arrow #9",
       "arg": "↖️",
       "icon": {
-        "path": "icons/2196-fe0f.png"
+        "path": "icons/2196-fe0f.svg"
       }
     },
     {
@@ -14561,7 +14561,7 @@ function run() {
       "match": "north east arrow #9",
       "arg": "↗️",
       "icon": {
-        "path": "icons/2197-fe0f.png"
+        "path": "icons/2197-fe0f.svg"
       }
     },
     {
@@ -14570,7 +14570,7 @@ function run() {
       "match": "south east arrow #9",
       "arg": "↘️",
       "icon": {
-        "path": "icons/2198-fe0f.png"
+        "path": "icons/2198-fe0f.svg"
       }
     },
     {
@@ -14579,7 +14579,7 @@ function run() {
       "match": "south west arrow #9",
       "arg": "↙️",
       "icon": {
-        "path": "icons/2199-fe0f.png"
+        "path": "icons/2199-fe0f.svg"
       }
     },
     {
@@ -14588,7 +14588,7 @@ function run() {
       "match": "leftwards arrow with hook #9",
       "arg": "↩️",
       "icon": {
-        "path": "icons/21a9-fe0f.png"
+        "path": "icons/21a9-fe0f.svg"
       }
     },
     {
@@ -14597,7 +14597,7 @@ function run() {
       "match": "rightwards arrow with hook #9",
       "arg": "↪️",
       "icon": {
-        "path": "icons/21aa-fe0f.png"
+        "path": "icons/21aa-fe0f.svg"
       }
     },
     {
@@ -14606,7 +14606,7 @@ function run() {
       "match": "black rightwards arrow #9",
       "arg": "➡️",
       "icon": {
-        "path": "icons/27a1-fe0f.png"
+        "path": "icons/27a1-fe0f.svg"
       }
     },
     {
@@ -14615,7 +14615,7 @@ function run() {
       "match": "arrow pointing rightwards then curving upwards #9",
       "arg": "⤴️",
       "icon": {
-        "path": "icons/2934-fe0f.png"
+        "path": "icons/2934-fe0f.svg"
       }
     },
     {
@@ -14624,7 +14624,7 @@ function run() {
       "match": "arrow pointing rightwards then curving downwards #9",
       "arg": "⤵️",
       "icon": {
-        "path": "icons/2935-fe0f.png"
+        "path": "icons/2935-fe0f.svg"
       }
     },
     {
@@ -14633,7 +14633,7 @@ function run() {
       "match": "leftwards black arrow #9",
       "arg": "⬅️",
       "icon": {
-        "path": "icons/2b05-fe0f.png"
+        "path": "icons/2b05-fe0f.svg"
       }
     },
     {
@@ -14642,7 +14642,7 @@ function run() {
       "match": "upwards black arrow #9",
       "arg": "⬆️",
       "icon": {
-        "path": "icons/2b06-fe0f.png"
+        "path": "icons/2b06-fe0f.svg"
       }
     },
     {
@@ -14651,7 +14651,7 @@ function run() {
       "match": "downwards black arrow #9",
       "arg": "⬇️",
       "icon": {
-        "path": "icons/2b07-fe0f.png"
+        "path": "icons/2b07-fe0f.svg"
       }
     },
     {
@@ -14661,7 +14661,7 @@ function run() {
       "match": "six pointed star with middle dot #9 : dotted, fortune, jewish, judaism, six-pointed, star",
       "arg": "🔯",
       "icon": {
-        "path": "icons/1f52f.png"
+        "path": "icons/1f52f.svg"
       }
     },
     {
@@ -14670,7 +14670,7 @@ function run() {
       "match": "om #9",
       "arg": "🕉️",
       "icon": {
-        "path": "icons/1f549-fe0f.png"
+        "path": "icons/1f549-fe0f.svg"
       }
     },
     {
@@ -14680,7 +14680,7 @@ function run() {
       "match": "menorah with nine branches #9 : candelabrum, candlestick, hanukkah, jewish, judaism, religion",
       "arg": "🕎",
       "icon": {
-        "path": "icons/1f54e.png"
+        "path": "icons/1f54e.svg"
       }
     },
     {
@@ -14690,7 +14690,7 @@ function run() {
       "match": "place of worship #9 : place, pray, religion, worship",
       "arg": "🛐",
       "icon": {
-        "path": "icons/1f6d0.png"
+        "path": "icons/1f6d0.svg"
       }
     },
     {
@@ -14700,7 +14700,7 @@ function run() {
       "match": "khanda #9 : deg, fateh, khalsa, religion, sikh, sikhism, tegh",
       "arg": "🪯",
       "icon": {
-        "path": "icons/1faaf.png"
+        "path": "icons/1faaf.svg"
       }
     },
     {
@@ -14709,7 +14709,7 @@ function run() {
       "match": "orthodox cross #9",
       "arg": "☦️",
       "icon": {
-        "path": "icons/2626-fe0f.png"
+        "path": "icons/2626-fe0f.svg"
       }
     },
     {
@@ -14718,7 +14718,7 @@ function run() {
       "match": "star and crescent #9",
       "arg": "☪️",
       "icon": {
-        "path": "icons/262a-fe0f.png"
+        "path": "icons/262a-fe0f.svg"
       }
     },
     {
@@ -14727,7 +14727,7 @@ function run() {
       "match": "peace symbol #9",
       "arg": "☮️",
       "icon": {
-        "path": "icons/262e-fe0f.png"
+        "path": "icons/262e-fe0f.svg"
       }
     },
     {
@@ -14736,7 +14736,7 @@ function run() {
       "match": "yin yang #9",
       "arg": "☯️",
       "icon": {
-        "path": "icons/262f-fe0f.png"
+        "path": "icons/262f-fe0f.svg"
       }
     },
     {
@@ -14745,7 +14745,7 @@ function run() {
       "match": "wheel of dharma #9",
       "arg": "☸️",
       "icon": {
-        "path": "icons/2638-fe0f.png"
+        "path": "icons/2638-fe0f.svg"
       }
     },
     {
@@ -14754,7 +14754,7 @@ function run() {
       "match": "atom symbol #9",
       "arg": "⚛️",
       "icon": {
-        "path": "icons/269b-fe0f.png"
+        "path": "icons/269b-fe0f.svg"
       }
     },
     {
@@ -14763,7 +14763,7 @@ function run() {
       "match": "latin cross #9",
       "arg": "✝️",
       "icon": {
-        "path": "icons/271d-fe0f.png"
+        "path": "icons/271d-fe0f.svg"
       }
     },
     {
@@ -14772,7 +14772,7 @@ function run() {
       "match": "star of david #9",
       "arg": "✡️",
       "icon": {
-        "path": "icons/2721-fe0f.png"
+        "path": "icons/2721-fe0f.svg"
       }
     },
     {
@@ -14782,7 +14782,7 @@ function run() {
       "match": "aries #9 : aries, horoscope, ram, zodiac",
       "arg": "♈",
       "icon": {
-        "path": "icons/2648.png"
+        "path": "icons/2648.svg"
       }
     },
     {
@@ -14792,7 +14792,7 @@ function run() {
       "match": "taurus #9 : bull, horoscope, ox, taurus, zodiac",
       "arg": "♉",
       "icon": {
-        "path": "icons/2649.png"
+        "path": "icons/2649.svg"
       }
     },
     {
@@ -14802,7 +14802,7 @@ function run() {
       "match": "gemini #9 : gemini, horoscope, twins, zodiac",
       "arg": "♊",
       "icon": {
-        "path": "icons/264a.png"
+        "path": "icons/264a.svg"
       }
     },
     {
@@ -14812,7 +14812,7 @@ function run() {
       "match": "cancer #9 : cancer, crab, horoscope, zodiac",
       "arg": "♋",
       "icon": {
-        "path": "icons/264b.png"
+        "path": "icons/264b.svg"
       }
     },
     {
@@ -14822,7 +14822,7 @@ function run() {
       "match": "leo #9 : horoscope, leo, lion, zodiac",
       "arg": "♌",
       "icon": {
-        "path": "icons/264c.png"
+        "path": "icons/264c.svg"
       }
     },
     {
@@ -14832,7 +14832,7 @@ function run() {
       "match": "virgo #9 : horoscope, virgo, zodiac",
       "arg": "♍",
       "icon": {
-        "path": "icons/264d.png"
+        "path": "icons/264d.svg"
       }
     },
     {
@@ -14842,7 +14842,7 @@ function run() {
       "match": "libra #9 : balance, horoscope, justice, libra, scales, zodiac",
       "arg": "♎",
       "icon": {
-        "path": "icons/264e.png"
+        "path": "icons/264e.svg"
       }
     },
     {
@@ -14852,7 +14852,7 @@ function run() {
       "match": "scorpius #9 : horoscope, scorpio, scorpion, scorpius, zodiac",
       "arg": "♏",
       "icon": {
-        "path": "icons/264f.png"
+        "path": "icons/264f.svg"
       }
     },
     {
@@ -14862,7 +14862,7 @@ function run() {
       "match": "sagittarius #9 : archer, horoscope, sagittarius, zodiac",
       "arg": "♐",
       "icon": {
-        "path": "icons/2650.png"
+        "path": "icons/2650.svg"
       }
     },
     {
@@ -14872,7 +14872,7 @@ function run() {
       "match": "capricorn #9 : capricorn, goat, horoscope, zodiac",
       "arg": "♑",
       "icon": {
-        "path": "icons/2651.png"
+        "path": "icons/2651.svg"
       }
     },
     {
@@ -14882,7 +14882,7 @@ function run() {
       "match": "aquarius #9 : aquarius, bearer, horoscope, water, zodiac",
       "arg": "♒",
       "icon": {
-        "path": "icons/2652.png"
+        "path": "icons/2652.svg"
       }
     },
     {
@@ -14892,7 +14892,7 @@ function run() {
       "match": "pisces #9 : fish, horoscope, pisces, zodiac",
       "arg": "♓",
       "icon": {
-        "path": "icons/2653.png"
+        "path": "icons/2653.svg"
       }
     },
     {
@@ -14902,7 +14902,7 @@ function run() {
       "match": "ophiuchus #9 : bearer, ophiuchus, serpent, snake, zodiac",
       "arg": "⛎",
       "icon": {
-        "path": "icons/26ce.png"
+        "path": "icons/26ce.svg"
       }
     },
     {
@@ -14912,7 +14912,7 @@ function run() {
       "match": "cinema #9 : camera, film, movie",
       "arg": "🎦",
       "icon": {
-        "path": "icons/1f3a6.png"
+        "path": "icons/1f3a6.svg"
       }
     },
     {
@@ -14922,7 +14922,7 @@ function run() {
       "match": "vibration mode #9 : cell, communication, mobile, mode, phone, telephone, vibration",
       "arg": "📳",
       "icon": {
-        "path": "icons/1f4f3.png"
+        "path": "icons/1f4f3.svg"
       }
     },
     {
@@ -14932,7 +14932,7 @@ function run() {
       "match": "mobile phone off #9 : cell, mobile, off, phone, telephone",
       "arg": "📴",
       "icon": {
-        "path": "icons/1f4f4.png"
+        "path": "icons/1f4f4.svg"
       }
     },
     {
@@ -14942,7 +14942,7 @@ function run() {
       "match": "antenna with bars #9 : antenna, bar, bars, cell, communication, mobile, phone, signal, telephone",
       "arg": "📶",
       "icon": {
-        "path": "icons/1f4f6.png"
+        "path": "icons/1f4f6.svg"
       }
     },
     {
@@ -14952,7 +14952,7 @@ function run() {
       "match": "twisted rightwards arrows #9 : arrow, button, crossed, shuffle, tracks",
       "arg": "🔀",
       "icon": {
-        "path": "icons/1f500.png"
+        "path": "icons/1f500.svg"
       }
     },
     {
@@ -14962,7 +14962,7 @@ function run() {
       "match": "clockwise rightwards and leftwards open circle arrows #9 : arrow, button, clockwise, repeat",
       "arg": "🔁",
       "icon": {
-        "path": "icons/1f501.png"
+        "path": "icons/1f501.svg"
       }
     },
     {
@@ -14972,7 +14972,7 @@ function run() {
       "match": "clockwise rightwards and leftwards open circle arrows with circled one overlay #9 : arrow, button, clockwise, once, repeat, single",
       "arg": "🔂",
       "icon": {
-        "path": "icons/1f502.png"
+        "path": "icons/1f502.svg"
       }
     },
     {
@@ -14982,7 +14982,7 @@ function run() {
       "match": "low brightness symbol #9 : brightness, button, dim, low",
       "arg": "🔅",
       "icon": {
-        "path": "icons/1f505.png"
+        "path": "icons/1f505.svg"
       }
     },
     {
@@ -14992,7 +14992,7 @@ function run() {
       "match": "high brightness symbol #9 : bright, brightness, button, light",
       "arg": "🔆",
       "icon": {
-        "path": "icons/1f506.png"
+        "path": "icons/1f506.svg"
       }
     },
     {
@@ -15002,7 +15002,7 @@ function run() {
       "match": "up-pointing small red triangle #9 : arrow, button, red, up, upwards",
       "arg": "🔼",
       "icon": {
-        "path": "icons/1f53c.png"
+        "path": "icons/1f53c.svg"
       }
     },
     {
@@ -15012,7 +15012,7 @@ function run() {
       "match": "down-pointing small red triangle #9 : arrow, button, down, downwards, red",
       "arg": "🔽",
       "icon": {
-        "path": "icons/1f53d.png"
+        "path": "icons/1f53d.svg"
       }
     },
     {
@@ -15022,7 +15022,7 @@ function run() {
       "match": "wireless #9 : broadband, computer, connectivity, hotspot, internet, network, router, smartphone, wi-fi, wifi, wlan",
       "arg": "🛜",
       "icon": {
-        "path": "icons/1f6dc.png"
+        "path": "icons/1f6dc.svg"
       }
     },
     {
@@ -15031,7 +15031,7 @@ function run() {
       "match": "eject button #9",
       "arg": "⏏️",
       "icon": {
-        "path": "icons/23cf-fe0f.png"
+        "path": "icons/23cf-fe0f.svg"
       }
     },
     {
@@ -15041,7 +15041,7 @@ function run() {
       "match": "black right-pointing double triangle #9 : arrow, button, double, fast, fast-forward, forward",
       "arg": "⏩",
       "icon": {
-        "path": "icons/23e9.png"
+        "path": "icons/23e9.svg"
       }
     },
     {
@@ -15051,7 +15051,7 @@ function run() {
       "match": "black left-pointing double triangle #9 : arrow, button, double, fast, reverse, rewind",
       "arg": "⏪",
       "icon": {
-        "path": "icons/23ea.png"
+        "path": "icons/23ea.svg"
       }
     },
     {
@@ -15061,7 +15061,7 @@ function run() {
       "match": "black up-pointing double triangle #9 : arrow, button, double, fast, up",
       "arg": "⏫",
       "icon": {
-        "path": "icons/23eb.png"
+        "path": "icons/23eb.svg"
       }
     },
     {
@@ -15071,7 +15071,7 @@ function run() {
       "match": "black down-pointing double triangle #9 : arrow, button, double, down, fast",
       "arg": "⏬",
       "icon": {
-        "path": "icons/23ec.png"
+        "path": "icons/23ec.svg"
       }
     },
     {
@@ -15080,7 +15080,7 @@ function run() {
       "match": "next track button #9",
       "arg": "⏭️",
       "icon": {
-        "path": "icons/23ed-fe0f.png"
+        "path": "icons/23ed-fe0f.svg"
       }
     },
     {
@@ -15089,7 +15089,7 @@ function run() {
       "match": "last track button #9",
       "arg": "⏮️",
       "icon": {
-        "path": "icons/23ee-fe0f.png"
+        "path": "icons/23ee-fe0f.svg"
       }
     },
     {
@@ -15098,7 +15098,7 @@ function run() {
       "match": "play or pause button #9",
       "arg": "⏯️",
       "icon": {
-        "path": "icons/23ef-fe0f.png"
+        "path": "icons/23ef-fe0f.svg"
       }
     },
     {
@@ -15107,7 +15107,7 @@ function run() {
       "match": "pause button #9",
       "arg": "⏸️",
       "icon": {
-        "path": "icons/23f8-fe0f.png"
+        "path": "icons/23f8-fe0f.svg"
       }
     },
     {
@@ -15116,7 +15116,7 @@ function run() {
       "match": "stop button #9",
       "arg": "⏹️",
       "icon": {
-        "path": "icons/23f9-fe0f.png"
+        "path": "icons/23f9-fe0f.svg"
       }
     },
     {
@@ -15125,7 +15125,7 @@ function run() {
       "match": "record button #9",
       "arg": "⏺️",
       "icon": {
-        "path": "icons/23fa-fe0f.png"
+        "path": "icons/23fa-fe0f.svg"
       }
     },
     {
@@ -15134,7 +15134,7 @@ function run() {
       "match": "black right-pointing triangle #9",
       "arg": "▶️",
       "icon": {
-        "path": "icons/25b6-fe0f.png"
+        "path": "icons/25b6-fe0f.svg"
       }
     },
     {
@@ -15143,7 +15143,7 @@ function run() {
       "match": "black left-pointing triangle #9",
       "arg": "◀️",
       "icon": {
-        "path": "icons/25c0-fe0f.png"
+        "path": "icons/25c0-fe0f.svg"
       }
     },
     {
@@ -15152,7 +15152,7 @@ function run() {
       "match": "female sign #9",
       "arg": "♀️",
       "icon": {
-        "path": "icons/2640-fe0f.png"
+        "path": "icons/2640-fe0f.svg"
       }
     },
     {
@@ -15161,7 +15161,7 @@ function run() {
       "match": "male sign #9",
       "arg": "♂️",
       "icon": {
-        "path": "icons/2642-fe0f.png"
+        "path": "icons/2642-fe0f.svg"
       }
     },
     {
@@ -15170,7 +15170,7 @@ function run() {
       "match": "transgender symbol #9",
       "arg": "⚧️",
       "icon": {
-        "path": "icons/26a7-fe0f.png"
+        "path": "icons/26a7-fe0f.svg"
       }
     },
     {
@@ -15180,7 +15180,7 @@ function run() {
       "match": "heavy equals sign #9 : answer, equal, equality, equals, heavy, math, sign",
       "arg": "🟰",
       "icon": {
-        "path": "icons/1f7f0.png"
+        "path": "icons/1f7f0.svg"
       }
     },
     {
@@ -15189,7 +15189,7 @@ function run() {
       "match": "infinity #9",
       "arg": "♾️",
       "icon": {
-        "path": "icons/267e-fe0f.png"
+        "path": "icons/267e-fe0f.svg"
       }
     },
     {
@@ -15198,7 +15198,7 @@ function run() {
       "match": "heavy multiplication x #9",
       "arg": "✖️",
       "icon": {
-        "path": "icons/2716-fe0f.png"
+        "path": "icons/2716-fe0f.svg"
       }
     },
     {
@@ -15208,7 +15208,7 @@ function run() {
       "match": "heavy plus sign #9 : +",
       "arg": "➕",
       "icon": {
-        "path": "icons/2795.png"
+        "path": "icons/2795.svg"
       }
     },
     {
@@ -15218,7 +15218,7 @@ function run() {
       "match": "heavy minus sign #9 : -, heavy, math, sign, −",
       "arg": "➖",
       "icon": {
-        "path": "icons/2796.png"
+        "path": "icons/2796.svg"
       }
     },
     {
@@ -15228,7 +15228,7 @@ function run() {
       "match": "heavy division sign #9 : division, heavy, math, sign, ÷",
       "arg": "➗",
       "icon": {
-        "path": "icons/2797.png"
+        "path": "icons/2797.svg"
       }
     },
     {
@@ -15237,7 +15237,7 @@ function run() {
       "match": "double exclamation mark #9",
       "arg": "‼️",
       "icon": {
-        "path": "icons/203c-fe0f.png"
+        "path": "icons/203c-fe0f.svg"
       }
     },
     {
@@ -15246,7 +15246,7 @@ function run() {
       "match": "exclamation question mark #9",
       "arg": "⁉️",
       "icon": {
-        "path": "icons/2049-fe0f.png"
+        "path": "icons/2049-fe0f.svg"
       }
     },
     {
@@ -15256,7 +15256,7 @@ function run() {
       "match": "black question mark ornament #9 : ?, mark, punctuation, question, red",
       "arg": "❓",
       "icon": {
-        "path": "icons/2753.png"
+        "path": "icons/2753.svg"
       }
     },
     {
@@ -15266,7 +15266,7 @@ function run() {
       "match": "white question mark ornament #9 : ?, mark, outlined, punctuation, question, white",
       "arg": "❔",
       "icon": {
-        "path": "icons/2754.png"
+        "path": "icons/2754.svg"
       }
     },
     {
@@ -15276,7 +15276,7 @@ function run() {
       "match": "white exclamation mark ornament #9 : !, exclamation, mark, outlined, punctuation, white",
       "arg": "❕",
       "icon": {
-        "path": "icons/2755.png"
+        "path": "icons/2755.svg"
       }
     },
     {
@@ -15286,7 +15286,7 @@ function run() {
       "match": "heavy exclamation mark symbol #9 : !, exclamation, mark, punctuation, red",
       "arg": "❗",
       "icon": {
-        "path": "icons/2757.png"
+        "path": "icons/2757.svg"
       }
     },
     {
@@ -15295,7 +15295,7 @@ function run() {
       "match": "wavy dash #9",
       "arg": "〰️",
       "icon": {
-        "path": "icons/3030-fe0f.png"
+        "path": "icons/3030-fe0f.svg"
       }
     },
     {
@@ -15305,7 +15305,7 @@ function run() {
       "match": "currency exchange #9 : bank, currency, exchange, money",
       "arg": "💱",
       "icon": {
-        "path": "icons/1f4b1.png"
+        "path": "icons/1f4b1.svg"
       }
     },
     {
@@ -15315,7 +15315,7 @@ function run() {
       "match": "heavy dollar sign #9 : billion, cash, charge, currency, dollar, heavy, million, money, pay, sign",
       "arg": "💲",
       "icon": {
-        "path": "icons/1f4b2.png"
+        "path": "icons/1f4b2.svg"
       }
     },
     {
@@ -15324,7 +15324,7 @@ function run() {
       "match": "copyright sign #9",
       "arg": "©️",
       "icon": {
-        "path": "icons/00a9-fe0f.png"
+        "path": "icons/00a9-fe0f.svg"
       }
     },
     {
@@ -15333,7 +15333,7 @@ function run() {
       "match": "registered sign #9",
       "arg": "®️",
       "icon": {
-        "path": "icons/00ae-fe0f.png"
+        "path": "icons/00ae-fe0f.svg"
       }
     },
     {
@@ -15343,7 +15343,7 @@ function run() {
       "match": "name badge #9 : badge, name",
       "arg": "📛",
       "icon": {
-        "path": "icons/1f4db.png"
+        "path": "icons/1f4db.svg"
       }
     },
     {
@@ -15353,7 +15353,7 @@ function run() {
       "match": "japanese symbol for beginner #9 : beginner, chevron, green, japanese, leaf, symbol, tool, yellow",
       "arg": "🔰",
       "icon": {
-        "path": "icons/1f530.png"
+        "path": "icons/1f530.svg"
       }
     },
     {
@@ -15363,7 +15363,7 @@ function run() {
       "match": "trident emblem #9 : anchor, emblem, poseidon, ship, tool, trident",
       "arg": "🔱",
       "icon": {
-        "path": "icons/1f531.png"
+        "path": "icons/1f531.svg"
       }
     },
     {
@@ -15373,7 +15373,7 @@ function run() {
       "match": "splatter #9 : drip, holi, ink, liquid, mess, paint, spill, stain",
       "arg": "🫟",
       "icon": {
-        "path": "icons/1fadf.png"
+        "path": "icons/1fadf.svg"
       }
     },
     {
@@ -15382,7 +15382,7 @@ function run() {
       "match": "trade mark sign #9",
       "arg": "™️",
       "icon": {
-        "path": "icons/2122-fe0f.png"
+        "path": "icons/2122-fe0f.svg"
       }
     },
     {
@@ -15391,7 +15391,7 @@ function run() {
       "match": "ballot box with check #9",
       "arg": "☑️",
       "icon": {
-        "path": "icons/2611-fe0f.png"
+        "path": "icons/2611-fe0f.svg"
       }
     },
     {
@@ -15400,7 +15400,7 @@ function run() {
       "match": "black universal recycling symbol #9",
       "arg": "♻️",
       "icon": {
-        "path": "icons/267b-fe0f.png"
+        "path": "icons/267b-fe0f.svg"
       }
     },
     {
@@ -15409,7 +15409,7 @@ function run() {
       "match": "medical symbol #9",
       "arg": "⚕️",
       "icon": {
-        "path": "icons/2695-fe0f.png"
+        "path": "icons/2695-fe0f.svg"
       }
     },
     {
@@ -15418,7 +15418,7 @@ function run() {
       "match": "fleur-de-lis #9",
       "arg": "⚜️",
       "icon": {
-        "path": "icons/269c-fe0f.png"
+        "path": "icons/269c-fe0f.svg"
       }
     },
     {
@@ -15428,7 +15428,7 @@ function run() {
       "match": "white heavy check mark #9 : button, check, checked, checkmark, complete, completed, done, fixed, mark, tick, ✓",
       "arg": "✅",
       "icon": {
-        "path": "icons/2705.png"
+        "path": "icons/2705.svg"
       }
     },
     {
@@ -15437,7 +15437,7 @@ function run() {
       "match": "heavy check mark #9",
       "arg": "✔️",
       "icon": {
-        "path": "icons/2714-fe0f.png"
+        "path": "icons/2714-fe0f.svg"
       }
     },
     {
@@ -15446,7 +15446,7 @@ function run() {
       "match": "eight spoked asterisk #9",
       "arg": "✳️",
       "icon": {
-        "path": "icons/2733-fe0f.png"
+        "path": "icons/2733-fe0f.svg"
       }
     },
     {
@@ -15455,7 +15455,7 @@ function run() {
       "match": "eight pointed black star #9",
       "arg": "✴️",
       "icon": {
-        "path": "icons/2734-fe0f.png"
+        "path": "icons/2734-fe0f.svg"
       }
     },
     {
@@ -15464,7 +15464,7 @@ function run() {
       "match": "sparkle #9",
       "arg": "❇️",
       "icon": {
-        "path": "icons/2747-fe0f.png"
+        "path": "icons/2747-fe0f.svg"
       }
     },
     {
@@ -15474,7 +15474,7 @@ function run() {
       "match": "cross mark #9 : cancel, cross, mark, multiplication, multiply, x, ×",
       "arg": "❌",
       "icon": {
-        "path": "icons/274c.png"
+        "path": "icons/274c.svg"
       }
     },
     {
@@ -15484,7 +15484,7 @@ function run() {
       "match": "negative squared cross mark #9 : button, cross, mark, multiplication, multiply, square, x, ×",
       "arg": "❎",
       "icon": {
-        "path": "icons/274e.png"
+        "path": "icons/274e.svg"
       }
     },
     {
@@ -15494,7 +15494,7 @@ function run() {
       "match": "curly loop #9 : curl, curly, loop",
       "arg": "➰",
       "icon": {
-        "path": "icons/27b0.png"
+        "path": "icons/27b0.svg"
       }
     },
     {
@@ -15504,7 +15504,7 @@ function run() {
       "match": "double curly loop #9 : curl, curly, double, loop",
       "arg": "➿",
       "icon": {
-        "path": "icons/27bf.png"
+        "path": "icons/27bf.svg"
       }
     },
     {
@@ -15514,7 +15514,7 @@ function run() {
       "match": "heavy large circle #9 : circle, heavy, hollow, large, o, red",
       "arg": "⭕",
       "icon": {
-        "path": "icons/2b55.png"
+        "path": "icons/2b55.svg"
       }
     },
     {
@@ -15523,7 +15523,7 @@ function run() {
       "match": "part alternation mark #9",
       "arg": "〽️",
       "icon": {
-        "path": "icons/303d-fe0f.png"
+        "path": "icons/303d-fe0f.svg"
       }
     },
     {
@@ -15533,7 +15533,7 @@ function run() {
       "match": "hash key #9 : keycap",
       "arg": "#️⃣",
       "icon": {
-        "path": "icons/0023-fe0f-20e3.png"
+        "path": "icons/0023-fe0f-20e3.svg"
       }
     },
     {
@@ -15543,7 +15543,7 @@ function run() {
       "match": "keycap: * #9 : keycap",
       "arg": "*️⃣",
       "icon": {
-        "path": "icons/002a-fe0f-20e3.png"
+        "path": "icons/002a-fe0f-20e3.svg"
       }
     },
     {
@@ -15553,7 +15553,7 @@ function run() {
       "match": "keycap 0 #9 : 0, keycap, zero",
       "arg": "0️⃣",
       "icon": {
-        "path": "icons/0030-fe0f-20e3.png"
+        "path": "icons/0030-fe0f-20e3.svg"
       }
     },
     {
@@ -15563,7 +15563,7 @@ function run() {
       "match": "keycap 1 #9 : 1, keycap, one",
       "arg": "1️⃣",
       "icon": {
-        "path": "icons/0031-fe0f-20e3.png"
+        "path": "icons/0031-fe0f-20e3.svg"
       }
     },
     {
@@ -15573,7 +15573,7 @@ function run() {
       "match": "keycap 2 #9 : 2, keycap, two",
       "arg": "2️⃣",
       "icon": {
-        "path": "icons/0032-fe0f-20e3.png"
+        "path": "icons/0032-fe0f-20e3.svg"
       }
     },
     {
@@ -15583,7 +15583,7 @@ function run() {
       "match": "keycap 3 #9 : 3, keycap, three",
       "arg": "3️⃣",
       "icon": {
-        "path": "icons/0033-fe0f-20e3.png"
+        "path": "icons/0033-fe0f-20e3.svg"
       }
     },
     {
@@ -15593,7 +15593,7 @@ function run() {
       "match": "keycap 4 #9 : 4, four, keycap",
       "arg": "4️⃣",
       "icon": {
-        "path": "icons/0034-fe0f-20e3.png"
+        "path": "icons/0034-fe0f-20e3.svg"
       }
     },
     {
@@ -15603,7 +15603,7 @@ function run() {
       "match": "keycap 5 #9 : 5, five, keycap",
       "arg": "5️⃣",
       "icon": {
-        "path": "icons/0035-fe0f-20e3.png"
+        "path": "icons/0035-fe0f-20e3.svg"
       }
     },
     {
@@ -15613,7 +15613,7 @@ function run() {
       "match": "keycap 6 #9 : 6, keycap, six",
       "arg": "6️⃣",
       "icon": {
-        "path": "icons/0036-fe0f-20e3.png"
+        "path": "icons/0036-fe0f-20e3.svg"
       }
     },
     {
@@ -15623,7 +15623,7 @@ function run() {
       "match": "keycap 7 #9 : 7, keycap, seven",
       "arg": "7️⃣",
       "icon": {
-        "path": "icons/0037-fe0f-20e3.png"
+        "path": "icons/0037-fe0f-20e3.svg"
       }
     },
     {
@@ -15633,7 +15633,7 @@ function run() {
       "match": "keycap 8 #9 : 8, eight, keycap",
       "arg": "8️⃣",
       "icon": {
-        "path": "icons/0038-fe0f-20e3.png"
+        "path": "icons/0038-fe0f-20e3.svg"
       }
     },
     {
@@ -15643,7 +15643,7 @@ function run() {
       "match": "keycap 9 #9 : 9, keycap, nine",
       "arg": "9️⃣",
       "icon": {
-        "path": "icons/0039-fe0f-20e3.png"
+        "path": "icons/0039-fe0f-20e3.svg"
       }
     },
     {
@@ -15653,7 +15653,7 @@ function run() {
       "match": "keycap ten #9 : keycap",
       "arg": "🔟",
       "icon": {
-        "path": "icons/1f51f.png"
+        "path": "icons/1f51f.svg"
       }
     },
     {
@@ -15662,7 +15662,7 @@ function run() {
       "match": "negative squared latin capital letter a #9",
       "arg": "🅰️",
       "icon": {
-        "path": "icons/1f170-fe0f.png"
+        "path": "icons/1f170-fe0f.svg"
       }
     },
     {
@@ -15671,7 +15671,7 @@ function run() {
       "match": "negative squared latin capital letter b #9",
       "arg": "🅱️",
       "icon": {
-        "path": "icons/1f171-fe0f.png"
+        "path": "icons/1f171-fe0f.svg"
       }
     },
     {
@@ -15680,7 +15680,7 @@ function run() {
       "match": "negative squared latin capital letter o #9",
       "arg": "🅾️",
       "icon": {
-        "path": "icons/1f17e-fe0f.png"
+        "path": "icons/1f17e-fe0f.svg"
       }
     },
     {
@@ -15689,7 +15689,7 @@ function run() {
       "match": "negative squared latin capital letter p #9",
       "arg": "🅿️",
       "icon": {
-        "path": "icons/1f17f-fe0f.png"
+        "path": "icons/1f17f-fe0f.svg"
       }
     },
     {
@@ -15699,7 +15699,7 @@ function run() {
       "match": "negative squared ab #9 : ab, blood, button, type",
       "arg": "🆎",
       "icon": {
-        "path": "icons/1f18e.png"
+        "path": "icons/1f18e.svg"
       }
     },
     {
@@ -15709,7 +15709,7 @@ function run() {
       "match": "squared cl #9 : button, cl",
       "arg": "🆑",
       "icon": {
-        "path": "icons/1f191.png"
+        "path": "icons/1f191.svg"
       }
     },
     {
@@ -15719,7 +15719,7 @@ function run() {
       "match": "squared cool #9 : button, cool",
       "arg": "🆒",
       "icon": {
-        "path": "icons/1f192.png"
+        "path": "icons/1f192.svg"
       }
     },
     {
@@ -15729,7 +15729,7 @@ function run() {
       "match": "squared free #9 : button, free",
       "arg": "🆓",
       "icon": {
-        "path": "icons/1f193.png"
+        "path": "icons/1f193.svg"
       }
     },
     {
@@ -15739,7 +15739,7 @@ function run() {
       "match": "squared id #9 : button, id, identity",
       "arg": "🆔",
       "icon": {
-        "path": "icons/1f194.png"
+        "path": "icons/1f194.svg"
       }
     },
     {
@@ -15749,7 +15749,7 @@ function run() {
       "match": "squared new #9 : button, new",
       "arg": "🆕",
       "icon": {
-        "path": "icons/1f195.png"
+        "path": "icons/1f195.svg"
       }
     },
     {
@@ -15759,7 +15759,7 @@ function run() {
       "match": "squared ng #9 : button, ng",
       "arg": "🆖",
       "icon": {
-        "path": "icons/1f196.png"
+        "path": "icons/1f196.svg"
       }
     },
     {
@@ -15769,7 +15769,7 @@ function run() {
       "match": "squared ok #9 : button, ok, okay",
       "arg": "🆗",
       "icon": {
-        "path": "icons/1f197.png"
+        "path": "icons/1f197.svg"
       }
     },
     {
@@ -15779,7 +15779,7 @@ function run() {
       "match": "squared sos #9 : button, help, sos",
       "arg": "🆘",
       "icon": {
-        "path": "icons/1f198.png"
+        "path": "icons/1f198.svg"
       }
     },
     {
@@ -15789,7 +15789,7 @@ function run() {
       "match": "squared up with exclamation mark #9 : button, mark, up, up!",
       "arg": "🆙",
       "icon": {
-        "path": "icons/1f199.png"
+        "path": "icons/1f199.svg"
       }
     },
     {
@@ -15799,7 +15799,7 @@ function run() {
       "match": "squared vs #9 : button, versus, vs",
       "arg": "🆚",
       "icon": {
-        "path": "icons/1f19a.png"
+        "path": "icons/1f19a.svg"
       }
     },
     {
@@ -15809,7 +15809,7 @@ function run() {
       "match": "squared katakana koko #9 : button, here, japanese, katakana",
       "arg": "🈁",
       "icon": {
-        "path": "icons/1f201.png"
+        "path": "icons/1f201.svg"
       }
     },
     {
@@ -15818,7 +15818,7 @@ function run() {
       "match": "squared katakana sa #9",
       "arg": "🈂️",
       "icon": {
-        "path": "icons/1f202-fe0f.png"
+        "path": "icons/1f202-fe0f.svg"
       }
     },
     {
@@ -15828,7 +15828,7 @@ function run() {
       "match": "squared cjk unified ideograph-7121 #9 : button, charge, free, ideograph, japanese",
       "arg": "🈚",
       "icon": {
-        "path": "icons/1f21a.png"
+        "path": "icons/1f21a.svg"
       }
     },
     {
@@ -15838,7 +15838,7 @@ function run() {
       "match": "squared cjk unified ideograph-6307 #9 : button, ideograph, japanese, reserved",
       "arg": "🈯",
       "icon": {
-        "path": "icons/1f22f.png"
+        "path": "icons/1f22f.svg"
       }
     },
     {
@@ -15848,7 +15848,7 @@ function run() {
       "match": "squared cjk unified ideograph-7981 #9 : button, ideograph, japanese, prohibited",
       "arg": "🈲",
       "icon": {
-        "path": "icons/1f232.png"
+        "path": "icons/1f232.svg"
       }
     },
     {
@@ -15858,7 +15858,7 @@ function run() {
       "match": "squared cjk unified ideograph-7a7a #9 : button, ideograph, japanese, vacancy",
       "arg": "🈳",
       "icon": {
-        "path": "icons/1f233.png"
+        "path": "icons/1f233.svg"
       }
     },
     {
@@ -15868,7 +15868,7 @@ function run() {
       "match": "squared cjk unified ideograph-5408 #9 : button, grade, ideograph, japanese, passing",
       "arg": "🈴",
       "icon": {
-        "path": "icons/1f234.png"
+        "path": "icons/1f234.svg"
       }
     },
     {
@@ -15878,7 +15878,7 @@ function run() {
       "match": "squared cjk unified ideograph-6e80 #9 : button, ideograph, japanese, no, vacancy",
       "arg": "🈵",
       "icon": {
-        "path": "icons/1f235.png"
+        "path": "icons/1f235.svg"
       }
     },
     {
@@ -15888,7 +15888,7 @@ function run() {
       "match": "squared cjk unified ideograph-6709 #9 : button, charge, free, ideograph, japanese, not",
       "arg": "🈶",
       "icon": {
-        "path": "icons/1f236.png"
+        "path": "icons/1f236.svg"
       }
     },
     {
@@ -15897,7 +15897,7 @@ function run() {
       "match": "squared cjk unified ideograph-6708 #9",
       "arg": "🈷️",
       "icon": {
-        "path": "icons/1f237-fe0f.png"
+        "path": "icons/1f237-fe0f.svg"
       }
     },
     {
@@ -15907,7 +15907,7 @@ function run() {
       "match": "squared cjk unified ideograph-7533 #9 : application, button, ideograph, japanese",
       "arg": "🈸",
       "icon": {
-        "path": "icons/1f238.png"
+        "path": "icons/1f238.svg"
       }
     },
     {
@@ -15917,7 +15917,7 @@ function run() {
       "match": "squared cjk unified ideograph-5272 #9 : button, discount, ideograph, japanese",
       "arg": "🈹",
       "icon": {
-        "path": "icons/1f239.png"
+        "path": "icons/1f239.svg"
       }
     },
     {
@@ -15927,7 +15927,7 @@ function run() {
       "match": "squared cjk unified ideograph-55b6 #9 : business, button, ideograph, japanese, open",
       "arg": "🈺",
       "icon": {
-        "path": "icons/1f23a.png"
+        "path": "icons/1f23a.svg"
       }
     },
     {
@@ -15937,7 +15937,7 @@ function run() {
       "match": "circled ideograph advantage #9 : bargain, button, ideograph, japanese",
       "arg": "🉐",
       "icon": {
-        "path": "icons/1f250.png"
+        "path": "icons/1f250.svg"
       }
     },
     {
@@ -15947,7 +15947,7 @@ function run() {
       "match": "circled ideograph accept #9 : acceptable, button, ideograph, japanese",
       "arg": "🉑",
       "icon": {
-        "path": "icons/1f251.png"
+        "path": "icons/1f251.svg"
       }
     },
     {
@@ -15957,7 +15957,7 @@ function run() {
       "match": "input symbol for latin capital letters #9 : abcd, input, latin, letters, uppercase",
       "arg": "🔠",
       "icon": {
-        "path": "icons/1f520.png"
+        "path": "icons/1f520.svg"
       }
     },
     {
@@ -15967,7 +15967,7 @@ function run() {
       "match": "input symbol for latin small letters #9 : abcd, input, latin, letters, lowercase",
       "arg": "🔡",
       "icon": {
-        "path": "icons/1f521.png"
+        "path": "icons/1f521.svg"
       }
     },
     {
@@ -15977,7 +15977,7 @@ function run() {
       "match": "input symbol for numbers #9 : 1234, input, numbers",
       "arg": "🔢",
       "icon": {
-        "path": "icons/1f522.png"
+        "path": "icons/1f522.svg"
       }
     },
     {
@@ -15987,7 +15987,7 @@ function run() {
       "match": "input symbol for symbols #9 : %, &, input, symbols, ♪, 〒",
       "arg": "🔣",
       "icon": {
-        "path": "icons/1f523.png"
+        "path": "icons/1f523.svg"
       }
     },
     {
@@ -15997,7 +15997,7 @@ function run() {
       "match": "input symbol for latin letters #9 : abc, alphabet, input, latin, letters",
       "arg": "🔤",
       "icon": {
-        "path": "icons/1f524.png"
+        "path": "icons/1f524.svg"
       }
     },
     {
@@ -16006,7 +16006,7 @@ function run() {
       "match": "information source #9",
       "arg": "ℹ️",
       "icon": {
-        "path": "icons/2139-fe0f.png"
+        "path": "icons/2139-fe0f.svg"
       }
     },
     {
@@ -16015,7 +16015,7 @@ function run() {
       "match": "circled latin capital letter m #9",
       "arg": "Ⓜ️",
       "icon": {
-        "path": "icons/24c2-fe0f.png"
+        "path": "icons/24c2-fe0f.svg"
       }
     },
     {
@@ -16024,7 +16024,7 @@ function run() {
       "match": "circled ideograph congratulation #9",
       "arg": "㊗️",
       "icon": {
-        "path": "icons/3297-fe0f.png"
+        "path": "icons/3297-fe0f.svg"
       }
     },
     {
@@ -16033,7 +16033,7 @@ function run() {
       "match": "circled ideograph secret #9",
       "arg": "㊙️",
       "icon": {
-        "path": "icons/3299-fe0f.png"
+        "path": "icons/3299-fe0f.svg"
       }
     },
     {
@@ -16043,7 +16043,7 @@ function run() {
       "match": "diamond shape with a dot inside #9 : comic, diamond, dot, geometric",
       "arg": "💠",
       "icon": {
-        "path": "icons/1f4a0.png"
+        "path": "icons/1f4a0.svg"
       }
     },
     {
@@ -16053,7 +16053,7 @@ function run() {
       "match": "radio button #9 : button, geometric, radio",
       "arg": "🔘",
       "icon": {
-        "path": "icons/1f518.png"
+        "path": "icons/1f518.svg"
       }
     },
     {
@@ -16063,7 +16063,7 @@ function run() {
       "match": "black square button #9 : black, button, geometric, square",
       "arg": "🔲",
       "icon": {
-        "path": "icons/1f532.png"
+        "path": "icons/1f532.svg"
       }
     },
     {
@@ -16073,7 +16073,7 @@ function run() {
       "match": "white square button #9 : button, geometric, outlined, square, white",
       "arg": "🔳",
       "icon": {
-        "path": "icons/1f533.png"
+        "path": "icons/1f533.svg"
       }
     },
     {
@@ -16083,7 +16083,7 @@ function run() {
       "match": "large red circle #9 : circle, geometric, red",
       "arg": "🔴",
       "icon": {
-        "path": "icons/1f534.png"
+        "path": "icons/1f534.svg"
       }
     },
     {
@@ -16093,7 +16093,7 @@ function run() {
       "match": "large blue circle #9 : blue, circle, geometric",
       "arg": "🔵",
       "icon": {
-        "path": "icons/1f535.png"
+        "path": "icons/1f535.svg"
       }
     },
     {
@@ -16103,7 +16103,7 @@ function run() {
       "match": "large orange diamond #9 : diamond, geometric, large, orange",
       "arg": "🔶",
       "icon": {
-        "path": "icons/1f536.png"
+        "path": "icons/1f536.svg"
       }
     },
     {
@@ -16113,7 +16113,7 @@ function run() {
       "match": "large blue diamond #9 : blue, diamond, geometric, large",
       "arg": "🔷",
       "icon": {
-        "path": "icons/1f537.png"
+        "path": "icons/1f537.svg"
       }
     },
     {
@@ -16123,7 +16123,7 @@ function run() {
       "match": "small orange diamond #9 : diamond, geometric, orange, small",
       "arg": "🔸",
       "icon": {
-        "path": "icons/1f538.png"
+        "path": "icons/1f538.svg"
       }
     },
     {
@@ -16133,7 +16133,7 @@ function run() {
       "match": "small blue diamond #9 : blue, diamond, geometric, small",
       "arg": "🔹",
       "icon": {
-        "path": "icons/1f539.png"
+        "path": "icons/1f539.svg"
       }
     },
     {
@@ -16143,7 +16143,7 @@ function run() {
       "match": "up-pointing red triangle #9 : geometric, pointed, red, triangle, up",
       "arg": "🔺",
       "icon": {
-        "path": "icons/1f53a.png"
+        "path": "icons/1f53a.svg"
       }
     },
     {
@@ -16153,7 +16153,7 @@ function run() {
       "match": "down-pointing red triangle #9 : down, geometric, pointed, red, triangle",
       "arg": "🔻",
       "icon": {
-        "path": "icons/1f53b.png"
+        "path": "icons/1f53b.svg"
       }
     },
     {
@@ -16163,7 +16163,7 @@ function run() {
       "match": "large orange circle #9 : circle, orange",
       "arg": "🟠",
       "icon": {
-        "path": "icons/1f7e0.png"
+        "path": "icons/1f7e0.svg"
       }
     },
     {
@@ -16173,7 +16173,7 @@ function run() {
       "match": "large yellow circle #9 : circle, yellow",
       "arg": "🟡",
       "icon": {
-        "path": "icons/1f7e1.png"
+        "path": "icons/1f7e1.svg"
       }
     },
     {
@@ -16183,7 +16183,7 @@ function run() {
       "match": "large green circle #9 : circle, green",
       "arg": "🟢",
       "icon": {
-        "path": "icons/1f7e2.png"
+        "path": "icons/1f7e2.svg"
       }
     },
     {
@@ -16193,7 +16193,7 @@ function run() {
       "match": "large purple circle #9 : circle, purple",
       "arg": "🟣",
       "icon": {
-        "path": "icons/1f7e3.png"
+        "path": "icons/1f7e3.svg"
       }
     },
     {
@@ -16203,7 +16203,7 @@ function run() {
       "match": "large brown circle #9 : brown, circle",
       "arg": "🟤",
       "icon": {
-        "path": "icons/1f7e4.png"
+        "path": "icons/1f7e4.svg"
       }
     },
     {
@@ -16213,7 +16213,7 @@ function run() {
       "match": "large red square #9 : card, penalty, red, square",
       "arg": "🟥",
       "icon": {
-        "path": "icons/1f7e5.png"
+        "path": "icons/1f7e5.svg"
       }
     },
     {
@@ -16223,7 +16223,7 @@ function run() {
       "match": "large blue square #9 : blue, square",
       "arg": "🟦",
       "icon": {
-        "path": "icons/1f7e6.png"
+        "path": "icons/1f7e6.svg"
       }
     },
     {
@@ -16233,7 +16233,7 @@ function run() {
       "match": "large orange square #9 : orange, square",
       "arg": "🟧",
       "icon": {
-        "path": "icons/1f7e7.png"
+        "path": "icons/1f7e7.svg"
       }
     },
     {
@@ -16243,7 +16243,7 @@ function run() {
       "match": "large yellow square #9 : card, penalty, square, yellow",
       "arg": "🟨",
       "icon": {
-        "path": "icons/1f7e8.png"
+        "path": "icons/1f7e8.svg"
       }
     },
     {
@@ -16253,7 +16253,7 @@ function run() {
       "match": "large green square #9 : green, square",
       "arg": "🟩",
       "icon": {
-        "path": "icons/1f7e9.png"
+        "path": "icons/1f7e9.svg"
       }
     },
     {
@@ -16263,7 +16263,7 @@ function run() {
       "match": "large purple square #9 : purple, square",
       "arg": "🟪",
       "icon": {
-        "path": "icons/1f7ea.png"
+        "path": "icons/1f7ea.svg"
       }
     },
     {
@@ -16273,7 +16273,7 @@ function run() {
       "match": "large brown square #9 : brown, square",
       "arg": "🟫",
       "icon": {
-        "path": "icons/1f7eb.png"
+        "path": "icons/1f7eb.svg"
       }
     },
     {
@@ -16282,7 +16282,7 @@ function run() {
       "match": "black small square #9",
       "arg": "▪️",
       "icon": {
-        "path": "icons/25aa-fe0f.png"
+        "path": "icons/25aa-fe0f.svg"
       }
     },
     {
@@ -16291,7 +16291,7 @@ function run() {
       "match": "white small square #9",
       "arg": "▫️",
       "icon": {
-        "path": "icons/25ab-fe0f.png"
+        "path": "icons/25ab-fe0f.svg"
       }
     },
     {
@@ -16300,7 +16300,7 @@ function run() {
       "match": "white medium square #9",
       "arg": "◻️",
       "icon": {
-        "path": "icons/25fb-fe0f.png"
+        "path": "icons/25fb-fe0f.svg"
       }
     },
     {
@@ -16309,7 +16309,7 @@ function run() {
       "match": "black medium square #9",
       "arg": "◼️",
       "icon": {
-        "path": "icons/25fc-fe0f.png"
+        "path": "icons/25fc-fe0f.svg"
       }
     },
     {
@@ -16319,7 +16319,7 @@ function run() {
       "match": "white medium small square #9 : geometric, medium-small, square, white",
       "arg": "◽",
       "icon": {
-        "path": "icons/25fd.png"
+        "path": "icons/25fd.svg"
       }
     },
     {
@@ -16329,7 +16329,7 @@ function run() {
       "match": "black medium small square #9 : black, geometric, medium-small, square",
       "arg": "◾",
       "icon": {
-        "path": "icons/25fe.png"
+        "path": "icons/25fe.svg"
       }
     },
     {
@@ -16339,7 +16339,7 @@ function run() {
       "match": "medium white circle #9 : circle, geometric, white",
       "arg": "⚪",
       "icon": {
-        "path": "icons/26aa.png"
+        "path": "icons/26aa.svg"
       }
     },
     {
@@ -16349,7 +16349,7 @@ function run() {
       "match": "medium black circle #9 : black, circle, geometric",
       "arg": "⚫",
       "icon": {
-        "path": "icons/26ab.png"
+        "path": "icons/26ab.svg"
       }
     },
     {
@@ -16359,7 +16359,7 @@ function run() {
       "match": "black large square #9 : black, geometric, large, square",
       "arg": "⬛",
       "icon": {
-        "path": "icons/2b1b.png"
+        "path": "icons/2b1b.svg"
       }
     },
     {
@@ -16369,7 +16369,7 @@ function run() {
       "match": "white large square #9 : geometric, large, square, white",
       "arg": "⬜",
       "icon": {
-        "path": "icons/2b1c.png"
+        "path": "icons/2b1c.svg"
       }
     },
     {
@@ -16379,7 +16379,7 @@ function run() {
       "match": "crossed flags #0 : celebration, cross, crossed, flags, japanese",
       "arg": "🎌",
       "icon": {
-        "path": "icons/1f38c.png"
+        "path": "icons/1f38c.svg"
       }
     },
     {
@@ -16389,7 +16389,7 @@ function run() {
       "match": "chequered flag #0 : checkered, chequered, finish, flag, flags, game, race, racing, sport, win",
       "arg": "🏁",
       "icon": {
-        "path": "icons/1f3c1.png"
+        "path": "icons/1f3c1.svg"
       }
     },
     {
@@ -16399,7 +16399,7 @@ function run() {
       "match": "rainbow flag #0 : bisexual, flag, gay, genderqueer, glbt, glbtq, lesbian, lgbt, lgbtq, lgbtqia, pride, queer, rainbow, trans, transgender",
       "arg": "🏳️‍🌈",
       "icon": {
-        "path": "icons/1f3f3-fe0f-200d-1f308.png"
+        "path": "icons/1f3f3-fe0f-200d-1f308.svg"
       }
     },
     {
@@ -16409,7 +16409,7 @@ function run() {
       "match": "transgender flag #0 : blue, flag, light, pink, transgender, white",
       "arg": "🏳️‍⚧️",
       "icon": {
-        "path": "icons/1f3f3-fe0f-200d-26a7-fe0f.png"
+        "path": "icons/1f3f3-fe0f-200d-26a7-fe0f.svg"
       }
     },
     {
@@ -16418,7 +16418,7 @@ function run() {
       "match": "white flag #10",
       "arg": "🏳️",
       "icon": {
-        "path": "icons/1f3f3-fe0f.png"
+        "path": "icons/1f3f3-fe0f.svg"
       }
     },
     {
@@ -16428,7 +16428,7 @@ function run() {
       "match": "pirate flag #0 : flag, jolly, pirate, plunder, roger, treasure",
       "arg": "🏴‍☠️",
       "icon": {
-        "path": "icons/1f3f4-200d-2620-fe0f.png"
+        "path": "icons/1f3f4-200d-2620-fe0f.svg"
       }
     },
     {
@@ -16438,7 +16438,7 @@ function run() {
       "match": "waving black flag #0 : black, flag, waving",
       "arg": "🏴",
       "icon": {
-        "path": "icons/1f3f4.png"
+        "path": "icons/1f3f4.svg"
       }
     },
     {
@@ -16448,7 +16448,7 @@ function run() {
       "match": "triangular flag on post #0 : construction, flag, golf, post, triangular",
       "arg": "🚩",
       "icon": {
-        "path": "icons/1f6a9.png"
+        "path": "icons/1f6a9.svg"
       }
     },
     {
@@ -16458,7 +16458,7 @@ function run() {
       "match": "ascension island flag #0 : AC, flag",
       "arg": "🇦🇨",
       "icon": {
-        "path": "icons/1f1e6-1f1e8.png"
+        "path": "icons/1f1e6-1f1e8.svg"
       }
     },
     {
@@ -16468,7 +16468,7 @@ function run() {
       "match": "andorra flag #0 : AD, flag",
       "arg": "🇦🇩",
       "icon": {
-        "path": "icons/1f1e6-1f1e9.png"
+        "path": "icons/1f1e6-1f1e9.svg"
       }
     },
     {
@@ -16478,7 +16478,7 @@ function run() {
       "match": "united arab emirates flag #0 : AE, flag",
       "arg": "🇦🇪",
       "icon": {
-        "path": "icons/1f1e6-1f1ea.png"
+        "path": "icons/1f1e6-1f1ea.svg"
       }
     },
     {
@@ -16488,7 +16488,7 @@ function run() {
       "match": "afghanistan flag #0 : AF, flag",
       "arg": "🇦🇫",
       "icon": {
-        "path": "icons/1f1e6-1f1eb.png"
+        "path": "icons/1f1e6-1f1eb.svg"
       }
     },
     {
@@ -16498,7 +16498,7 @@ function run() {
       "match": "antigua & barbuda flag #0 : AG, flag",
       "arg": "🇦🇬",
       "icon": {
-        "path": "icons/1f1e6-1f1ec.png"
+        "path": "icons/1f1e6-1f1ec.svg"
       }
     },
     {
@@ -16508,7 +16508,7 @@ function run() {
       "match": "anguilla flag #0 : AI, flag",
       "arg": "🇦🇮",
       "icon": {
-        "path": "icons/1f1e6-1f1ee.png"
+        "path": "icons/1f1e6-1f1ee.svg"
       }
     },
     {
@@ -16518,7 +16518,7 @@ function run() {
       "match": "albania flag #0 : AL, flag",
       "arg": "🇦🇱",
       "icon": {
-        "path": "icons/1f1e6-1f1f1.png"
+        "path": "icons/1f1e6-1f1f1.svg"
       }
     },
     {
@@ -16528,7 +16528,7 @@ function run() {
       "match": "armenia flag #0 : AM, flag",
       "arg": "🇦🇲",
       "icon": {
-        "path": "icons/1f1e6-1f1f2.png"
+        "path": "icons/1f1e6-1f1f2.svg"
       }
     },
     {
@@ -16538,7 +16538,7 @@ function run() {
       "match": "angola flag #0 : AO, flag",
       "arg": "🇦🇴",
       "icon": {
-        "path": "icons/1f1e6-1f1f4.png"
+        "path": "icons/1f1e6-1f1f4.svg"
       }
     },
     {
@@ -16548,7 +16548,7 @@ function run() {
       "match": "antarctica flag #0 : AQ, flag",
       "arg": "🇦🇶",
       "icon": {
-        "path": "icons/1f1e6-1f1f6.png"
+        "path": "icons/1f1e6-1f1f6.svg"
       }
     },
     {
@@ -16558,7 +16558,7 @@ function run() {
       "match": "argentina flag #0 : AR, flag",
       "arg": "🇦🇷",
       "icon": {
-        "path": "icons/1f1e6-1f1f7.png"
+        "path": "icons/1f1e6-1f1f7.svg"
       }
     },
     {
@@ -16568,7 +16568,7 @@ function run() {
       "match": "american samoa flag #0 : AS, flag",
       "arg": "🇦🇸",
       "icon": {
-        "path": "icons/1f1e6-1f1f8.png"
+        "path": "icons/1f1e6-1f1f8.svg"
       }
     },
     {
@@ -16578,7 +16578,7 @@ function run() {
       "match": "austria flag #0 : AT, flag",
       "arg": "🇦🇹",
       "icon": {
-        "path": "icons/1f1e6-1f1f9.png"
+        "path": "icons/1f1e6-1f1f9.svg"
       }
     },
     {
@@ -16588,7 +16588,7 @@ function run() {
       "match": "australia flag #0 : AU, flag",
       "arg": "🇦🇺",
       "icon": {
-        "path": "icons/1f1e6-1f1fa.png"
+        "path": "icons/1f1e6-1f1fa.svg"
       }
     },
     {
@@ -16598,7 +16598,7 @@ function run() {
       "match": "aruba flag #0 : AW, flag",
       "arg": "🇦🇼",
       "icon": {
-        "path": "icons/1f1e6-1f1fc.png"
+        "path": "icons/1f1e6-1f1fc.svg"
       }
     },
     {
@@ -16608,7 +16608,7 @@ function run() {
       "match": "åland islands flag #0 : AX, flag",
       "arg": "🇦🇽",
       "icon": {
-        "path": "icons/1f1e6-1f1fd.png"
+        "path": "icons/1f1e6-1f1fd.svg"
       }
     },
     {
@@ -16618,7 +16618,7 @@ function run() {
       "match": "azerbaijan flag #0 : AZ, flag",
       "arg": "🇦🇿",
       "icon": {
-        "path": "icons/1f1e6-1f1ff.png"
+        "path": "icons/1f1e6-1f1ff.svg"
       }
     },
     {
@@ -16628,7 +16628,7 @@ function run() {
       "match": "bosnia & herzegovina flag #0 : BA, flag",
       "arg": "🇧🇦",
       "icon": {
-        "path": "icons/1f1e7-1f1e6.png"
+        "path": "icons/1f1e7-1f1e6.svg"
       }
     },
     {
@@ -16638,7 +16638,7 @@ function run() {
       "match": "barbados flag #0 : BB, flag",
       "arg": "🇧🇧",
       "icon": {
-        "path": "icons/1f1e7-1f1e7.png"
+        "path": "icons/1f1e7-1f1e7.svg"
       }
     },
     {
@@ -16648,7 +16648,7 @@ function run() {
       "match": "bangladesh flag #0 : BD, flag",
       "arg": "🇧🇩",
       "icon": {
-        "path": "icons/1f1e7-1f1e9.png"
+        "path": "icons/1f1e7-1f1e9.svg"
       }
     },
     {
@@ -16658,7 +16658,7 @@ function run() {
       "match": "belgium flag #0 : BE, flag",
       "arg": "🇧🇪",
       "icon": {
-        "path": "icons/1f1e7-1f1ea.png"
+        "path": "icons/1f1e7-1f1ea.svg"
       }
     },
     {
@@ -16668,7 +16668,7 @@ function run() {
       "match": "burkina faso flag #0 : BF, flag",
       "arg": "🇧🇫",
       "icon": {
-        "path": "icons/1f1e7-1f1eb.png"
+        "path": "icons/1f1e7-1f1eb.svg"
       }
     },
     {
@@ -16678,7 +16678,7 @@ function run() {
       "match": "bulgaria flag #0 : BG, flag",
       "arg": "🇧🇬",
       "icon": {
-        "path": "icons/1f1e7-1f1ec.png"
+        "path": "icons/1f1e7-1f1ec.svg"
       }
     },
     {
@@ -16688,7 +16688,7 @@ function run() {
       "match": "bahrain flag #0 : BH, flag",
       "arg": "🇧🇭",
       "icon": {
-        "path": "icons/1f1e7-1f1ed.png"
+        "path": "icons/1f1e7-1f1ed.svg"
       }
     },
     {
@@ -16698,7 +16698,7 @@ function run() {
       "match": "burundi flag #0 : BI, flag",
       "arg": "🇧🇮",
       "icon": {
-        "path": "icons/1f1e7-1f1ee.png"
+        "path": "icons/1f1e7-1f1ee.svg"
       }
     },
     {
@@ -16708,7 +16708,7 @@ function run() {
       "match": "benin flag #0 : BJ, flag",
       "arg": "🇧🇯",
       "icon": {
-        "path": "icons/1f1e7-1f1ef.png"
+        "path": "icons/1f1e7-1f1ef.svg"
       }
     },
     {
@@ -16718,7 +16718,7 @@ function run() {
       "match": "st. barthélemy flag #0 : BL, flag",
       "arg": "🇧🇱",
       "icon": {
-        "path": "icons/1f1e7-1f1f1.png"
+        "path": "icons/1f1e7-1f1f1.svg"
       }
     },
     {
@@ -16728,7 +16728,7 @@ function run() {
       "match": "bermuda flag #0 : BM, flag",
       "arg": "🇧🇲",
       "icon": {
-        "path": "icons/1f1e7-1f1f2.png"
+        "path": "icons/1f1e7-1f1f2.svg"
       }
     },
     {
@@ -16738,7 +16738,7 @@ function run() {
       "match": "brunei flag #0 : BN, flag",
       "arg": "🇧🇳",
       "icon": {
-        "path": "icons/1f1e7-1f1f3.png"
+        "path": "icons/1f1e7-1f1f3.svg"
       }
     },
     {
@@ -16748,7 +16748,7 @@ function run() {
       "match": "bolivia flag #0 : BO, flag",
       "arg": "🇧🇴",
       "icon": {
-        "path": "icons/1f1e7-1f1f4.png"
+        "path": "icons/1f1e7-1f1f4.svg"
       }
     },
     {
@@ -16758,7 +16758,7 @@ function run() {
       "match": "caribbean netherlands flag #0 : BQ, flag",
       "arg": "🇧🇶",
       "icon": {
-        "path": "icons/1f1e7-1f1f6.png"
+        "path": "icons/1f1e7-1f1f6.svg"
       }
     },
     {
@@ -16768,7 +16768,7 @@ function run() {
       "match": "brazil flag #0 : BR, flag",
       "arg": "🇧🇷",
       "icon": {
-        "path": "icons/1f1e7-1f1f7.png"
+        "path": "icons/1f1e7-1f1f7.svg"
       }
     },
     {
@@ -16778,7 +16778,7 @@ function run() {
       "match": "bahamas flag #0 : BS, flag",
       "arg": "🇧🇸",
       "icon": {
-        "path": "icons/1f1e7-1f1f8.png"
+        "path": "icons/1f1e7-1f1f8.svg"
       }
     },
     {
@@ -16788,7 +16788,7 @@ function run() {
       "match": "bhutan flag #0 : BT, flag",
       "arg": "🇧🇹",
       "icon": {
-        "path": "icons/1f1e7-1f1f9.png"
+        "path": "icons/1f1e7-1f1f9.svg"
       }
     },
     {
@@ -16798,7 +16798,7 @@ function run() {
       "match": "bouvet island flag #0 : BV, flag",
       "arg": "🇧🇻",
       "icon": {
-        "path": "icons/1f1e7-1f1fb.png"
+        "path": "icons/1f1e7-1f1fb.svg"
       }
     },
     {
@@ -16808,7 +16808,7 @@ function run() {
       "match": "botswana flag #0 : BW, flag",
       "arg": "🇧🇼",
       "icon": {
-        "path": "icons/1f1e7-1f1fc.png"
+        "path": "icons/1f1e7-1f1fc.svg"
       }
     },
     {
@@ -16818,7 +16818,7 @@ function run() {
       "match": "belarus flag #0 : BY, flag",
       "arg": "🇧🇾",
       "icon": {
-        "path": "icons/1f1e7-1f1fe.png"
+        "path": "icons/1f1e7-1f1fe.svg"
       }
     },
     {
@@ -16828,7 +16828,7 @@ function run() {
       "match": "belize flag #0 : BZ, flag",
       "arg": "🇧🇿",
       "icon": {
-        "path": "icons/1f1e7-1f1ff.png"
+        "path": "icons/1f1e7-1f1ff.svg"
       }
     },
     {
@@ -16838,7 +16838,7 @@ function run() {
       "match": "canada flag #0 : CA, flag",
       "arg": "🇨🇦",
       "icon": {
-        "path": "icons/1f1e8-1f1e6.png"
+        "path": "icons/1f1e8-1f1e6.svg"
       }
     },
     {
@@ -16848,7 +16848,7 @@ function run() {
       "match": "cocos (keeling) islands flag #0 : CC, flag",
       "arg": "🇨🇨",
       "icon": {
-        "path": "icons/1f1e8-1f1e8.png"
+        "path": "icons/1f1e8-1f1e8.svg"
       }
     },
     {
@@ -16858,7 +16858,7 @@ function run() {
       "match": "congo - kinshasa flag #0 : CD, flag",
       "arg": "🇨🇩",
       "icon": {
-        "path": "icons/1f1e8-1f1e9.png"
+        "path": "icons/1f1e8-1f1e9.svg"
       }
     },
     {
@@ -16868,7 +16868,7 @@ function run() {
       "match": "central african republic flag #0 : CF, flag",
       "arg": "🇨🇫",
       "icon": {
-        "path": "icons/1f1e8-1f1eb.png"
+        "path": "icons/1f1e8-1f1eb.svg"
       }
     },
     {
@@ -16878,7 +16878,7 @@ function run() {
       "match": "congo - brazzaville flag #0 : CG, flag",
       "arg": "🇨🇬",
       "icon": {
-        "path": "icons/1f1e8-1f1ec.png"
+        "path": "icons/1f1e8-1f1ec.svg"
       }
     },
     {
@@ -16888,7 +16888,7 @@ function run() {
       "match": "switzerland flag #0 : CH, flag",
       "arg": "🇨🇭",
       "icon": {
-        "path": "icons/1f1e8-1f1ed.png"
+        "path": "icons/1f1e8-1f1ed.svg"
       }
     },
     {
@@ -16898,7 +16898,7 @@ function run() {
       "match": "côte d’ivoire flag #0 : CI, flag",
       "arg": "🇨🇮",
       "icon": {
-        "path": "icons/1f1e8-1f1ee.png"
+        "path": "icons/1f1e8-1f1ee.svg"
       }
     },
     {
@@ -16908,7 +16908,7 @@ function run() {
       "match": "cook islands flag #0 : CK, flag",
       "arg": "🇨🇰",
       "icon": {
-        "path": "icons/1f1e8-1f1f0.png"
+        "path": "icons/1f1e8-1f1f0.svg"
       }
     },
     {
@@ -16918,7 +16918,7 @@ function run() {
       "match": "chile flag #0 : CL, flag",
       "arg": "🇨🇱",
       "icon": {
-        "path": "icons/1f1e8-1f1f1.png"
+        "path": "icons/1f1e8-1f1f1.svg"
       }
     },
     {
@@ -16928,7 +16928,7 @@ function run() {
       "match": "cameroon flag #0 : CM, flag",
       "arg": "🇨🇲",
       "icon": {
-        "path": "icons/1f1e8-1f1f2.png"
+        "path": "icons/1f1e8-1f1f2.svg"
       }
     },
     {
@@ -16938,7 +16938,7 @@ function run() {
       "match": "china flag #0 : CN, flag",
       "arg": "🇨🇳",
       "icon": {
-        "path": "icons/1f1e8-1f1f3.png"
+        "path": "icons/1f1e8-1f1f3.svg"
       }
     },
     {
@@ -16948,7 +16948,7 @@ function run() {
       "match": "colombia flag #0 : CO, flag",
       "arg": "🇨🇴",
       "icon": {
-        "path": "icons/1f1e8-1f1f4.png"
+        "path": "icons/1f1e8-1f1f4.svg"
       }
     },
     {
@@ -16958,7 +16958,7 @@ function run() {
       "match": "clipperton island flag #0 : CP, flag",
       "arg": "🇨🇵",
       "icon": {
-        "path": "icons/1f1e8-1f1f5.png"
+        "path": "icons/1f1e8-1f1f5.svg"
       }
     },
     {
@@ -16968,7 +16968,7 @@ function run() {
       "match": "sark flag #0 : CQ, flag",
       "arg": "🇨🇶",
       "icon": {
-        "path": "icons/1f1e8-1f1f6.png"
+        "path": "icons/1f1e8-1f1f6.svg"
       }
     },
     {
@@ -16978,7 +16978,7 @@ function run() {
       "match": "costa rica flag #0 : CR, flag",
       "arg": "🇨🇷",
       "icon": {
-        "path": "icons/1f1e8-1f1f7.png"
+        "path": "icons/1f1e8-1f1f7.svg"
       }
     },
     {
@@ -16988,7 +16988,7 @@ function run() {
       "match": "cuba flag #0 : CU, flag",
       "arg": "🇨🇺",
       "icon": {
-        "path": "icons/1f1e8-1f1fa.png"
+        "path": "icons/1f1e8-1f1fa.svg"
       }
     },
     {
@@ -16998,7 +16998,7 @@ function run() {
       "match": "cape verde flag #0 : CV, flag",
       "arg": "🇨🇻",
       "icon": {
-        "path": "icons/1f1e8-1f1fb.png"
+        "path": "icons/1f1e8-1f1fb.svg"
       }
     },
     {
@@ -17008,7 +17008,7 @@ function run() {
       "match": "curaçao flag #0 : CW, flag",
       "arg": "🇨🇼",
       "icon": {
-        "path": "icons/1f1e8-1f1fc.png"
+        "path": "icons/1f1e8-1f1fc.svg"
       }
     },
     {
@@ -17018,7 +17018,7 @@ function run() {
       "match": "christmas island flag #0 : CX, flag",
       "arg": "🇨🇽",
       "icon": {
-        "path": "icons/1f1e8-1f1fd.png"
+        "path": "icons/1f1e8-1f1fd.svg"
       }
     },
     {
@@ -17028,7 +17028,7 @@ function run() {
       "match": "cyprus flag #0 : CY, flag",
       "arg": "🇨🇾",
       "icon": {
-        "path": "icons/1f1e8-1f1fe.png"
+        "path": "icons/1f1e8-1f1fe.svg"
       }
     },
     {
@@ -17038,7 +17038,7 @@ function run() {
       "match": "czechia flag #0 : CZ, flag",
       "arg": "🇨🇿",
       "icon": {
-        "path": "icons/1f1e8-1f1ff.png"
+        "path": "icons/1f1e8-1f1ff.svg"
       }
     },
     {
@@ -17048,7 +17048,7 @@ function run() {
       "match": "germany flag #0 : DE, flag",
       "arg": "🇩🇪",
       "icon": {
-        "path": "icons/1f1e9-1f1ea.png"
+        "path": "icons/1f1e9-1f1ea.svg"
       }
     },
     {
@@ -17058,7 +17058,7 @@ function run() {
       "match": "diego garcia flag #0 : DG, flag",
       "arg": "🇩🇬",
       "icon": {
-        "path": "icons/1f1e9-1f1ec.png"
+        "path": "icons/1f1e9-1f1ec.svg"
       }
     },
     {
@@ -17068,7 +17068,7 @@ function run() {
       "match": "djibouti flag #0 : DJ, flag",
       "arg": "🇩🇯",
       "icon": {
-        "path": "icons/1f1e9-1f1ef.png"
+        "path": "icons/1f1e9-1f1ef.svg"
       }
     },
     {
@@ -17078,7 +17078,7 @@ function run() {
       "match": "denmark flag #0 : DK, flag",
       "arg": "🇩🇰",
       "icon": {
-        "path": "icons/1f1e9-1f1f0.png"
+        "path": "icons/1f1e9-1f1f0.svg"
       }
     },
     {
@@ -17088,7 +17088,7 @@ function run() {
       "match": "dominica flag #0 : DM, flag",
       "arg": "🇩🇲",
       "icon": {
-        "path": "icons/1f1e9-1f1f2.png"
+        "path": "icons/1f1e9-1f1f2.svg"
       }
     },
     {
@@ -17098,7 +17098,7 @@ function run() {
       "match": "dominican republic flag #0 : DO, flag",
       "arg": "🇩🇴",
       "icon": {
-        "path": "icons/1f1e9-1f1f4.png"
+        "path": "icons/1f1e9-1f1f4.svg"
       }
     },
     {
@@ -17108,7 +17108,7 @@ function run() {
       "match": "algeria flag #0 : DZ, flag",
       "arg": "🇩🇿",
       "icon": {
-        "path": "icons/1f1e9-1f1ff.png"
+        "path": "icons/1f1e9-1f1ff.svg"
       }
     },
     {
@@ -17118,7 +17118,7 @@ function run() {
       "match": "ceuta & melilla flag #0 : EA, flag",
       "arg": "🇪🇦",
       "icon": {
-        "path": "icons/1f1ea-1f1e6.png"
+        "path": "icons/1f1ea-1f1e6.svg"
       }
     },
     {
@@ -17128,7 +17128,7 @@ function run() {
       "match": "ecuador flag #0 : EC, flag",
       "arg": "🇪🇨",
       "icon": {
-        "path": "icons/1f1ea-1f1e8.png"
+        "path": "icons/1f1ea-1f1e8.svg"
       }
     },
     {
@@ -17138,7 +17138,7 @@ function run() {
       "match": "estonia flag #0 : EE, flag",
       "arg": "🇪🇪",
       "icon": {
-        "path": "icons/1f1ea-1f1ea.png"
+        "path": "icons/1f1ea-1f1ea.svg"
       }
     },
     {
@@ -17148,7 +17148,7 @@ function run() {
       "match": "egypt flag #0 : EG, flag",
       "arg": "🇪🇬",
       "icon": {
-        "path": "icons/1f1ea-1f1ec.png"
+        "path": "icons/1f1ea-1f1ec.svg"
       }
     },
     {
@@ -17158,7 +17158,7 @@ function run() {
       "match": "western sahara flag #0 : EH, flag",
       "arg": "🇪🇭",
       "icon": {
-        "path": "icons/1f1ea-1f1ed.png"
+        "path": "icons/1f1ea-1f1ed.svg"
       }
     },
     {
@@ -17168,7 +17168,7 @@ function run() {
       "match": "eritrea flag #0 : ER, flag",
       "arg": "🇪🇷",
       "icon": {
-        "path": "icons/1f1ea-1f1f7.png"
+        "path": "icons/1f1ea-1f1f7.svg"
       }
     },
     {
@@ -17178,7 +17178,7 @@ function run() {
       "match": "spain flag #0 : ES, flag",
       "arg": "🇪🇸",
       "icon": {
-        "path": "icons/1f1ea-1f1f8.png"
+        "path": "icons/1f1ea-1f1f8.svg"
       }
     },
     {
@@ -17188,7 +17188,7 @@ function run() {
       "match": "ethiopia flag #0 : ET, flag",
       "arg": "🇪🇹",
       "icon": {
-        "path": "icons/1f1ea-1f1f9.png"
+        "path": "icons/1f1ea-1f1f9.svg"
       }
     },
     {
@@ -17198,7 +17198,7 @@ function run() {
       "match": "european union flag #0 : EU, flag",
       "arg": "🇪🇺",
       "icon": {
-        "path": "icons/1f1ea-1f1fa.png"
+        "path": "icons/1f1ea-1f1fa.svg"
       }
     },
     {
@@ -17208,7 +17208,7 @@ function run() {
       "match": "finland flag #0 : FI, flag",
       "arg": "🇫🇮",
       "icon": {
-        "path": "icons/1f1eb-1f1ee.png"
+        "path": "icons/1f1eb-1f1ee.svg"
       }
     },
     {
@@ -17218,7 +17218,7 @@ function run() {
       "match": "fiji flag #0 : FJ, flag",
       "arg": "🇫🇯",
       "icon": {
-        "path": "icons/1f1eb-1f1ef.png"
+        "path": "icons/1f1eb-1f1ef.svg"
       }
     },
     {
@@ -17228,7 +17228,7 @@ function run() {
       "match": "falkland islands flag #0 : FK, flag",
       "arg": "🇫🇰",
       "icon": {
-        "path": "icons/1f1eb-1f1f0.png"
+        "path": "icons/1f1eb-1f1f0.svg"
       }
     },
     {
@@ -17238,7 +17238,7 @@ function run() {
       "match": "micronesia flag #0 : FM, flag",
       "arg": "🇫🇲",
       "icon": {
-        "path": "icons/1f1eb-1f1f2.png"
+        "path": "icons/1f1eb-1f1f2.svg"
       }
     },
     {
@@ -17248,7 +17248,7 @@ function run() {
       "match": "faroe islands flag #0 : FO, flag",
       "arg": "🇫🇴",
       "icon": {
-        "path": "icons/1f1eb-1f1f4.png"
+        "path": "icons/1f1eb-1f1f4.svg"
       }
     },
     {
@@ -17258,7 +17258,7 @@ function run() {
       "match": "france flag #0 : FR, flag",
       "arg": "🇫🇷",
       "icon": {
-        "path": "icons/1f1eb-1f1f7.png"
+        "path": "icons/1f1eb-1f1f7.svg"
       }
     },
     {
@@ -17268,7 +17268,7 @@ function run() {
       "match": "gabon flag #0 : GA, flag",
       "arg": "🇬🇦",
       "icon": {
-        "path": "icons/1f1ec-1f1e6.png"
+        "path": "icons/1f1ec-1f1e6.svg"
       }
     },
     {
@@ -17278,7 +17278,7 @@ function run() {
       "match": "united kingdom flag #0 : GB, flag",
       "arg": "🇬🇧",
       "icon": {
-        "path": "icons/1f1ec-1f1e7.png"
+        "path": "icons/1f1ec-1f1e7.svg"
       }
     },
     {
@@ -17288,7 +17288,7 @@ function run() {
       "match": "grenada flag #0 : GD, flag",
       "arg": "🇬🇩",
       "icon": {
-        "path": "icons/1f1ec-1f1e9.png"
+        "path": "icons/1f1ec-1f1e9.svg"
       }
     },
     {
@@ -17298,7 +17298,7 @@ function run() {
       "match": "georgia flag #0 : GE, flag",
       "arg": "🇬🇪",
       "icon": {
-        "path": "icons/1f1ec-1f1ea.png"
+        "path": "icons/1f1ec-1f1ea.svg"
       }
     },
     {
@@ -17308,7 +17308,7 @@ function run() {
       "match": "french guiana flag #0 : GF, flag",
       "arg": "🇬🇫",
       "icon": {
-        "path": "icons/1f1ec-1f1eb.png"
+        "path": "icons/1f1ec-1f1eb.svg"
       }
     },
     {
@@ -17318,7 +17318,7 @@ function run() {
       "match": "guernsey flag #0 : GG, flag",
       "arg": "🇬🇬",
       "icon": {
-        "path": "icons/1f1ec-1f1ec.png"
+        "path": "icons/1f1ec-1f1ec.svg"
       }
     },
     {
@@ -17328,7 +17328,7 @@ function run() {
       "match": "ghana flag #0 : GH, flag",
       "arg": "🇬🇭",
       "icon": {
-        "path": "icons/1f1ec-1f1ed.png"
+        "path": "icons/1f1ec-1f1ed.svg"
       }
     },
     {
@@ -17338,7 +17338,7 @@ function run() {
       "match": "gibraltar flag #0 : GI, flag",
       "arg": "🇬🇮",
       "icon": {
-        "path": "icons/1f1ec-1f1ee.png"
+        "path": "icons/1f1ec-1f1ee.svg"
       }
     },
     {
@@ -17348,7 +17348,7 @@ function run() {
       "match": "greenland flag #0 : GL, flag",
       "arg": "🇬🇱",
       "icon": {
-        "path": "icons/1f1ec-1f1f1.png"
+        "path": "icons/1f1ec-1f1f1.svg"
       }
     },
     {
@@ -17358,7 +17358,7 @@ function run() {
       "match": "gambia flag #0 : GM, flag",
       "arg": "🇬🇲",
       "icon": {
-        "path": "icons/1f1ec-1f1f2.png"
+        "path": "icons/1f1ec-1f1f2.svg"
       }
     },
     {
@@ -17368,7 +17368,7 @@ function run() {
       "match": "guinea flag #0 : GN, flag",
       "arg": "🇬🇳",
       "icon": {
-        "path": "icons/1f1ec-1f1f3.png"
+        "path": "icons/1f1ec-1f1f3.svg"
       }
     },
     {
@@ -17378,7 +17378,7 @@ function run() {
       "match": "guadeloupe flag #0 : GP, flag",
       "arg": "🇬🇵",
       "icon": {
-        "path": "icons/1f1ec-1f1f5.png"
+        "path": "icons/1f1ec-1f1f5.svg"
       }
     },
     {
@@ -17388,7 +17388,7 @@ function run() {
       "match": "equatorial guinea flag #0 : GQ, flag",
       "arg": "🇬🇶",
       "icon": {
-        "path": "icons/1f1ec-1f1f6.png"
+        "path": "icons/1f1ec-1f1f6.svg"
       }
     },
     {
@@ -17398,7 +17398,7 @@ function run() {
       "match": "greece flag #0 : GR, flag",
       "arg": "🇬🇷",
       "icon": {
-        "path": "icons/1f1ec-1f1f7.png"
+        "path": "icons/1f1ec-1f1f7.svg"
       }
     },
     {
@@ -17408,7 +17408,7 @@ function run() {
       "match": "south georgia & south sandwich islands flag #0 : GS, flag",
       "arg": "🇬🇸",
       "icon": {
-        "path": "icons/1f1ec-1f1f8.png"
+        "path": "icons/1f1ec-1f1f8.svg"
       }
     },
     {
@@ -17418,7 +17418,7 @@ function run() {
       "match": "guatemala flag #0 : GT, flag",
       "arg": "🇬🇹",
       "icon": {
-        "path": "icons/1f1ec-1f1f9.png"
+        "path": "icons/1f1ec-1f1f9.svg"
       }
     },
     {
@@ -17428,7 +17428,7 @@ function run() {
       "match": "guam flag #0 : GU, flag",
       "arg": "🇬🇺",
       "icon": {
-        "path": "icons/1f1ec-1f1fa.png"
+        "path": "icons/1f1ec-1f1fa.svg"
       }
     },
     {
@@ -17438,7 +17438,7 @@ function run() {
       "match": "guinea-bissau flag #0 : GW, flag",
       "arg": "🇬🇼",
       "icon": {
-        "path": "icons/1f1ec-1f1fc.png"
+        "path": "icons/1f1ec-1f1fc.svg"
       }
     },
     {
@@ -17448,7 +17448,7 @@ function run() {
       "match": "guyana flag #0 : GY, flag",
       "arg": "🇬🇾",
       "icon": {
-        "path": "icons/1f1ec-1f1fe.png"
+        "path": "icons/1f1ec-1f1fe.svg"
       }
     },
     {
@@ -17458,7 +17458,7 @@ function run() {
       "match": "hong kong sar china flag #0 : HK, flag",
       "arg": "🇭🇰",
       "icon": {
-        "path": "icons/1f1ed-1f1f0.png"
+        "path": "icons/1f1ed-1f1f0.svg"
       }
     },
     {
@@ -17468,7 +17468,7 @@ function run() {
       "match": "heard & mcdonald islands flag #0 : HM, flag",
       "arg": "🇭🇲",
       "icon": {
-        "path": "icons/1f1ed-1f1f2.png"
+        "path": "icons/1f1ed-1f1f2.svg"
       }
     },
     {
@@ -17478,7 +17478,7 @@ function run() {
       "match": "honduras flag #0 : HN, flag",
       "arg": "🇭🇳",
       "icon": {
-        "path": "icons/1f1ed-1f1f3.png"
+        "path": "icons/1f1ed-1f1f3.svg"
       }
     },
     {
@@ -17488,7 +17488,7 @@ function run() {
       "match": "croatia flag #0 : HR, flag",
       "arg": "🇭🇷",
       "icon": {
-        "path": "icons/1f1ed-1f1f7.png"
+        "path": "icons/1f1ed-1f1f7.svg"
       }
     },
     {
@@ -17498,7 +17498,7 @@ function run() {
       "match": "haiti flag #0 : HT, flag",
       "arg": "🇭🇹",
       "icon": {
-        "path": "icons/1f1ed-1f1f9.png"
+        "path": "icons/1f1ed-1f1f9.svg"
       }
     },
     {
@@ -17508,7 +17508,7 @@ function run() {
       "match": "hungary flag #0 : HU, flag",
       "arg": "🇭🇺",
       "icon": {
-        "path": "icons/1f1ed-1f1fa.png"
+        "path": "icons/1f1ed-1f1fa.svg"
       }
     },
     {
@@ -17518,7 +17518,7 @@ function run() {
       "match": "canary islands flag #0 : IC, flag",
       "arg": "🇮🇨",
       "icon": {
-        "path": "icons/1f1ee-1f1e8.png"
+        "path": "icons/1f1ee-1f1e8.svg"
       }
     },
     {
@@ -17528,7 +17528,7 @@ function run() {
       "match": "indonesia flag #0 : ID, flag",
       "arg": "🇮🇩",
       "icon": {
-        "path": "icons/1f1ee-1f1e9.png"
+        "path": "icons/1f1ee-1f1e9.svg"
       }
     },
     {
@@ -17538,7 +17538,7 @@ function run() {
       "match": "ireland flag #0 : IE, flag",
       "arg": "🇮🇪",
       "icon": {
-        "path": "icons/1f1ee-1f1ea.png"
+        "path": "icons/1f1ee-1f1ea.svg"
       }
     },
     {
@@ -17548,7 +17548,7 @@ function run() {
       "match": "israel flag #0 : IL, flag",
       "arg": "🇮🇱",
       "icon": {
-        "path": "icons/1f1ee-1f1f1.png"
+        "path": "icons/1f1ee-1f1f1.svg"
       }
     },
     {
@@ -17558,7 +17558,7 @@ function run() {
       "match": "isle of man flag #0 : IM, flag",
       "arg": "🇮🇲",
       "icon": {
-        "path": "icons/1f1ee-1f1f2.png"
+        "path": "icons/1f1ee-1f1f2.svg"
       }
     },
     {
@@ -17568,7 +17568,7 @@ function run() {
       "match": "india flag #0 : IN, flag",
       "arg": "🇮🇳",
       "icon": {
-        "path": "icons/1f1ee-1f1f3.png"
+        "path": "icons/1f1ee-1f1f3.svg"
       }
     },
     {
@@ -17578,7 +17578,7 @@ function run() {
       "match": "british indian ocean territory flag #0 : IO, flag",
       "arg": "🇮🇴",
       "icon": {
-        "path": "icons/1f1ee-1f1f4.png"
+        "path": "icons/1f1ee-1f1f4.svg"
       }
     },
     {
@@ -17588,7 +17588,7 @@ function run() {
       "match": "iraq flag #0 : IQ, flag",
       "arg": "🇮🇶",
       "icon": {
-        "path": "icons/1f1ee-1f1f6.png"
+        "path": "icons/1f1ee-1f1f6.svg"
       }
     },
     {
@@ -17598,7 +17598,7 @@ function run() {
       "match": "iran flag #0 : IR, flag",
       "arg": "🇮🇷",
       "icon": {
-        "path": "icons/1f1ee-1f1f7.png"
+        "path": "icons/1f1ee-1f1f7.svg"
       }
     },
     {
@@ -17608,7 +17608,7 @@ function run() {
       "match": "iceland flag #0 : IS, flag",
       "arg": "🇮🇸",
       "icon": {
-        "path": "icons/1f1ee-1f1f8.png"
+        "path": "icons/1f1ee-1f1f8.svg"
       }
     },
     {
@@ -17618,7 +17618,7 @@ function run() {
       "match": "italy flag #0 : IT, flag",
       "arg": "🇮🇹",
       "icon": {
-        "path": "icons/1f1ee-1f1f9.png"
+        "path": "icons/1f1ee-1f1f9.svg"
       }
     },
     {
@@ -17628,7 +17628,7 @@ function run() {
       "match": "jersey flag #0 : JE, flag",
       "arg": "🇯🇪",
       "icon": {
-        "path": "icons/1f1ef-1f1ea.png"
+        "path": "icons/1f1ef-1f1ea.svg"
       }
     },
     {
@@ -17638,7 +17638,7 @@ function run() {
       "match": "jamaica flag #0 : JM, flag",
       "arg": "🇯🇲",
       "icon": {
-        "path": "icons/1f1ef-1f1f2.png"
+        "path": "icons/1f1ef-1f1f2.svg"
       }
     },
     {
@@ -17648,7 +17648,7 @@ function run() {
       "match": "jordan flag #0 : JO, flag",
       "arg": "🇯🇴",
       "icon": {
-        "path": "icons/1f1ef-1f1f4.png"
+        "path": "icons/1f1ef-1f1f4.svg"
       }
     },
     {
@@ -17658,7 +17658,7 @@ function run() {
       "match": "japan flag #0 : JP, flag",
       "arg": "🇯🇵",
       "icon": {
-        "path": "icons/1f1ef-1f1f5.png"
+        "path": "icons/1f1ef-1f1f5.svg"
       }
     },
     {
@@ -17668,7 +17668,7 @@ function run() {
       "match": "kenya flag #0 : KE, flag",
       "arg": "🇰🇪",
       "icon": {
-        "path": "icons/1f1f0-1f1ea.png"
+        "path": "icons/1f1f0-1f1ea.svg"
       }
     },
     {
@@ -17678,7 +17678,7 @@ function run() {
       "match": "kyrgyzstan flag #0 : KG, flag",
       "arg": "🇰🇬",
       "icon": {
-        "path": "icons/1f1f0-1f1ec.png"
+        "path": "icons/1f1f0-1f1ec.svg"
       }
     },
     {
@@ -17688,7 +17688,7 @@ function run() {
       "match": "cambodia flag #0 : KH, flag",
       "arg": "🇰🇭",
       "icon": {
-        "path": "icons/1f1f0-1f1ed.png"
+        "path": "icons/1f1f0-1f1ed.svg"
       }
     },
     {
@@ -17698,7 +17698,7 @@ function run() {
       "match": "kiribati flag #0 : KI, flag",
       "arg": "🇰🇮",
       "icon": {
-        "path": "icons/1f1f0-1f1ee.png"
+        "path": "icons/1f1f0-1f1ee.svg"
       }
     },
     {
@@ -17708,7 +17708,7 @@ function run() {
       "match": "comoros flag #0 : KM, flag",
       "arg": "🇰🇲",
       "icon": {
-        "path": "icons/1f1f0-1f1f2.png"
+        "path": "icons/1f1f0-1f1f2.svg"
       }
     },
     {
@@ -17718,7 +17718,7 @@ function run() {
       "match": "st. kitts & nevis flag #0 : KN, flag",
       "arg": "🇰🇳",
       "icon": {
-        "path": "icons/1f1f0-1f1f3.png"
+        "path": "icons/1f1f0-1f1f3.svg"
       }
     },
     {
@@ -17728,7 +17728,7 @@ function run() {
       "match": "north korea flag #0 : KP, flag",
       "arg": "🇰🇵",
       "icon": {
-        "path": "icons/1f1f0-1f1f5.png"
+        "path": "icons/1f1f0-1f1f5.svg"
       }
     },
     {
@@ -17738,7 +17738,7 @@ function run() {
       "match": "south korea flag #0 : KR, flag",
       "arg": "🇰🇷",
       "icon": {
-        "path": "icons/1f1f0-1f1f7.png"
+        "path": "icons/1f1f0-1f1f7.svg"
       }
     },
     {
@@ -17748,7 +17748,7 @@ function run() {
       "match": "kuwait flag #0 : KW, flag",
       "arg": "🇰🇼",
       "icon": {
-        "path": "icons/1f1f0-1f1fc.png"
+        "path": "icons/1f1f0-1f1fc.svg"
       }
     },
     {
@@ -17758,7 +17758,7 @@ function run() {
       "match": "cayman islands flag #0 : KY, flag",
       "arg": "🇰🇾",
       "icon": {
-        "path": "icons/1f1f0-1f1fe.png"
+        "path": "icons/1f1f0-1f1fe.svg"
       }
     },
     {
@@ -17768,7 +17768,7 @@ function run() {
       "match": "kazakhstan flag #0 : KZ, flag",
       "arg": "🇰🇿",
       "icon": {
-        "path": "icons/1f1f0-1f1ff.png"
+        "path": "icons/1f1f0-1f1ff.svg"
       }
     },
     {
@@ -17778,7 +17778,7 @@ function run() {
       "match": "laos flag #0 : LA, flag",
       "arg": "🇱🇦",
       "icon": {
-        "path": "icons/1f1f1-1f1e6.png"
+        "path": "icons/1f1f1-1f1e6.svg"
       }
     },
     {
@@ -17788,7 +17788,7 @@ function run() {
       "match": "lebanon flag #0 : LB, flag",
       "arg": "🇱🇧",
       "icon": {
-        "path": "icons/1f1f1-1f1e7.png"
+        "path": "icons/1f1f1-1f1e7.svg"
       }
     },
     {
@@ -17798,7 +17798,7 @@ function run() {
       "match": "st. lucia flag #0 : LC, flag",
       "arg": "🇱🇨",
       "icon": {
-        "path": "icons/1f1f1-1f1e8.png"
+        "path": "icons/1f1f1-1f1e8.svg"
       }
     },
     {
@@ -17808,7 +17808,7 @@ function run() {
       "match": "liechtenstein flag #0 : LI, flag",
       "arg": "🇱🇮",
       "icon": {
-        "path": "icons/1f1f1-1f1ee.png"
+        "path": "icons/1f1f1-1f1ee.svg"
       }
     },
     {
@@ -17818,7 +17818,7 @@ function run() {
       "match": "sri lanka flag #0 : LK, flag",
       "arg": "🇱🇰",
       "icon": {
-        "path": "icons/1f1f1-1f1f0.png"
+        "path": "icons/1f1f1-1f1f0.svg"
       }
     },
     {
@@ -17828,7 +17828,7 @@ function run() {
       "match": "liberia flag #0 : LR, flag",
       "arg": "🇱🇷",
       "icon": {
-        "path": "icons/1f1f1-1f1f7.png"
+        "path": "icons/1f1f1-1f1f7.svg"
       }
     },
     {
@@ -17838,7 +17838,7 @@ function run() {
       "match": "lesotho flag #0 : LS, flag",
       "arg": "🇱🇸",
       "icon": {
-        "path": "icons/1f1f1-1f1f8.png"
+        "path": "icons/1f1f1-1f1f8.svg"
       }
     },
     {
@@ -17848,7 +17848,7 @@ function run() {
       "match": "lithuania flag #0 : LT, flag",
       "arg": "🇱🇹",
       "icon": {
-        "path": "icons/1f1f1-1f1f9.png"
+        "path": "icons/1f1f1-1f1f9.svg"
       }
     },
     {
@@ -17858,7 +17858,7 @@ function run() {
       "match": "luxembourg flag #0 : LU, flag",
       "arg": "🇱🇺",
       "icon": {
-        "path": "icons/1f1f1-1f1fa.png"
+        "path": "icons/1f1f1-1f1fa.svg"
       }
     },
     {
@@ -17868,7 +17868,7 @@ function run() {
       "match": "latvia flag #0 : LV, flag",
       "arg": "🇱🇻",
       "icon": {
-        "path": "icons/1f1f1-1f1fb.png"
+        "path": "icons/1f1f1-1f1fb.svg"
       }
     },
     {
@@ -17878,7 +17878,7 @@ function run() {
       "match": "libya flag #0 : LY, flag",
       "arg": "🇱🇾",
       "icon": {
-        "path": "icons/1f1f1-1f1fe.png"
+        "path": "icons/1f1f1-1f1fe.svg"
       }
     },
     {
@@ -17888,7 +17888,7 @@ function run() {
       "match": "morocco flag #0 : MA, flag",
       "arg": "🇲🇦",
       "icon": {
-        "path": "icons/1f1f2-1f1e6.png"
+        "path": "icons/1f1f2-1f1e6.svg"
       }
     },
     {
@@ -17898,7 +17898,7 @@ function run() {
       "match": "monaco flag #0 : MC, flag",
       "arg": "🇲🇨",
       "icon": {
-        "path": "icons/1f1f2-1f1e8.png"
+        "path": "icons/1f1f2-1f1e8.svg"
       }
     },
     {
@@ -17908,7 +17908,7 @@ function run() {
       "match": "moldova flag #0 : MD, flag",
       "arg": "🇲🇩",
       "icon": {
-        "path": "icons/1f1f2-1f1e9.png"
+        "path": "icons/1f1f2-1f1e9.svg"
       }
     },
     {
@@ -17918,7 +17918,7 @@ function run() {
       "match": "montenegro flag #0 : ME, flag",
       "arg": "🇲🇪",
       "icon": {
-        "path": "icons/1f1f2-1f1ea.png"
+        "path": "icons/1f1f2-1f1ea.svg"
       }
     },
     {
@@ -17928,7 +17928,7 @@ function run() {
       "match": "st. martin flag #0 : MF, flag",
       "arg": "🇲🇫",
       "icon": {
-        "path": "icons/1f1f2-1f1eb.png"
+        "path": "icons/1f1f2-1f1eb.svg"
       }
     },
     {
@@ -17938,7 +17938,7 @@ function run() {
       "match": "madagascar flag #0 : MG, flag",
       "arg": "🇲🇬",
       "icon": {
-        "path": "icons/1f1f2-1f1ec.png"
+        "path": "icons/1f1f2-1f1ec.svg"
       }
     },
     {
@@ -17948,7 +17948,7 @@ function run() {
       "match": "marshall islands flag #0 : MH, flag",
       "arg": "🇲🇭",
       "icon": {
-        "path": "icons/1f1f2-1f1ed.png"
+        "path": "icons/1f1f2-1f1ed.svg"
       }
     },
     {
@@ -17958,7 +17958,7 @@ function run() {
       "match": "north macedonia flag #0 : MK, flag",
       "arg": "🇲🇰",
       "icon": {
-        "path": "icons/1f1f2-1f1f0.png"
+        "path": "icons/1f1f2-1f1f0.svg"
       }
     },
     {
@@ -17968,7 +17968,7 @@ function run() {
       "match": "mali flag #0 : ML, flag",
       "arg": "🇲🇱",
       "icon": {
-        "path": "icons/1f1f2-1f1f1.png"
+        "path": "icons/1f1f2-1f1f1.svg"
       }
     },
     {
@@ -17978,7 +17978,7 @@ function run() {
       "match": "myanmar (burma) flag #0 : MM, flag",
       "arg": "🇲🇲",
       "icon": {
-        "path": "icons/1f1f2-1f1f2.png"
+        "path": "icons/1f1f2-1f1f2.svg"
       }
     },
     {
@@ -17988,7 +17988,7 @@ function run() {
       "match": "mongolia flag #0 : MN, flag",
       "arg": "🇲🇳",
       "icon": {
-        "path": "icons/1f1f2-1f1f3.png"
+        "path": "icons/1f1f2-1f1f3.svg"
       }
     },
     {
@@ -17998,7 +17998,7 @@ function run() {
       "match": "macao sar china flag #0 : MO, flag",
       "arg": "🇲🇴",
       "icon": {
-        "path": "icons/1f1f2-1f1f4.png"
+        "path": "icons/1f1f2-1f1f4.svg"
       }
     },
     {
@@ -18008,7 +18008,7 @@ function run() {
       "match": "northern mariana islands flag #0 : MP, flag",
       "arg": "🇲🇵",
       "icon": {
-        "path": "icons/1f1f2-1f1f5.png"
+        "path": "icons/1f1f2-1f1f5.svg"
       }
     },
     {
@@ -18018,7 +18018,7 @@ function run() {
       "match": "martinique flag #0 : MQ, flag",
       "arg": "🇲🇶",
       "icon": {
-        "path": "icons/1f1f2-1f1f6.png"
+        "path": "icons/1f1f2-1f1f6.svg"
       }
     },
     {
@@ -18028,7 +18028,7 @@ function run() {
       "match": "mauritania flag #0 : MR, flag",
       "arg": "🇲🇷",
       "icon": {
-        "path": "icons/1f1f2-1f1f7.png"
+        "path": "icons/1f1f2-1f1f7.svg"
       }
     },
     {
@@ -18038,7 +18038,7 @@ function run() {
       "match": "montserrat flag #0 : MS, flag",
       "arg": "🇲🇸",
       "icon": {
-        "path": "icons/1f1f2-1f1f8.png"
+        "path": "icons/1f1f2-1f1f8.svg"
       }
     },
     {
@@ -18048,7 +18048,7 @@ function run() {
       "match": "malta flag #0 : MT, flag",
       "arg": "🇲🇹",
       "icon": {
-        "path": "icons/1f1f2-1f1f9.png"
+        "path": "icons/1f1f2-1f1f9.svg"
       }
     },
     {
@@ -18058,7 +18058,7 @@ function run() {
       "match": "mauritius flag #0 : MU, flag",
       "arg": "🇲🇺",
       "icon": {
-        "path": "icons/1f1f2-1f1fa.png"
+        "path": "icons/1f1f2-1f1fa.svg"
       }
     },
     {
@@ -18068,7 +18068,7 @@ function run() {
       "match": "maldives flag #0 : MV, flag",
       "arg": "🇲🇻",
       "icon": {
-        "path": "icons/1f1f2-1f1fb.png"
+        "path": "icons/1f1f2-1f1fb.svg"
       }
     },
     {
@@ -18078,7 +18078,7 @@ function run() {
       "match": "malawi flag #0 : MW, flag",
       "arg": "🇲🇼",
       "icon": {
-        "path": "icons/1f1f2-1f1fc.png"
+        "path": "icons/1f1f2-1f1fc.svg"
       }
     },
     {
@@ -18088,7 +18088,7 @@ function run() {
       "match": "mexico flag #0 : MX, flag",
       "arg": "🇲🇽",
       "icon": {
-        "path": "icons/1f1f2-1f1fd.png"
+        "path": "icons/1f1f2-1f1fd.svg"
       }
     },
     {
@@ -18098,7 +18098,7 @@ function run() {
       "match": "malaysia flag #0 : MY, flag",
       "arg": "🇲🇾",
       "icon": {
-        "path": "icons/1f1f2-1f1fe.png"
+        "path": "icons/1f1f2-1f1fe.svg"
       }
     },
     {
@@ -18108,7 +18108,7 @@ function run() {
       "match": "mozambique flag #0 : MZ, flag",
       "arg": "🇲🇿",
       "icon": {
-        "path": "icons/1f1f2-1f1ff.png"
+        "path": "icons/1f1f2-1f1ff.svg"
       }
     },
     {
@@ -18118,7 +18118,7 @@ function run() {
       "match": "namibia flag #0 : NA, flag",
       "arg": "🇳🇦",
       "icon": {
-        "path": "icons/1f1f3-1f1e6.png"
+        "path": "icons/1f1f3-1f1e6.svg"
       }
     },
     {
@@ -18128,7 +18128,7 @@ function run() {
       "match": "new caledonia flag #0 : NC, flag",
       "arg": "🇳🇨",
       "icon": {
-        "path": "icons/1f1f3-1f1e8.png"
+        "path": "icons/1f1f3-1f1e8.svg"
       }
     },
     {
@@ -18138,7 +18138,7 @@ function run() {
       "match": "niger flag #0 : NE, flag",
       "arg": "🇳🇪",
       "icon": {
-        "path": "icons/1f1f3-1f1ea.png"
+        "path": "icons/1f1f3-1f1ea.svg"
       }
     },
     {
@@ -18148,7 +18148,7 @@ function run() {
       "match": "norfolk island flag #0 : NF, flag",
       "arg": "🇳🇫",
       "icon": {
-        "path": "icons/1f1f3-1f1eb.png"
+        "path": "icons/1f1f3-1f1eb.svg"
       }
     },
     {
@@ -18158,7 +18158,7 @@ function run() {
       "match": "nigeria flag #0 : NG, flag",
       "arg": "🇳🇬",
       "icon": {
-        "path": "icons/1f1f3-1f1ec.png"
+        "path": "icons/1f1f3-1f1ec.svg"
       }
     },
     {
@@ -18168,7 +18168,7 @@ function run() {
       "match": "nicaragua flag #0 : NI, flag",
       "arg": "🇳🇮",
       "icon": {
-        "path": "icons/1f1f3-1f1ee.png"
+        "path": "icons/1f1f3-1f1ee.svg"
       }
     },
     {
@@ -18178,7 +18178,7 @@ function run() {
       "match": "netherlands flag #0 : NL, flag",
       "arg": "🇳🇱",
       "icon": {
-        "path": "icons/1f1f3-1f1f1.png"
+        "path": "icons/1f1f3-1f1f1.svg"
       }
     },
     {
@@ -18188,7 +18188,7 @@ function run() {
       "match": "norway flag #0 : NO, flag",
       "arg": "🇳🇴",
       "icon": {
-        "path": "icons/1f1f3-1f1f4.png"
+        "path": "icons/1f1f3-1f1f4.svg"
       }
     },
     {
@@ -18198,7 +18198,7 @@ function run() {
       "match": "nepal flag #0 : NP, flag",
       "arg": "🇳🇵",
       "icon": {
-        "path": "icons/1f1f3-1f1f5.png"
+        "path": "icons/1f1f3-1f1f5.svg"
       }
     },
     {
@@ -18208,7 +18208,7 @@ function run() {
       "match": "nauru flag #0 : NR, flag",
       "arg": "🇳🇷",
       "icon": {
-        "path": "icons/1f1f3-1f1f7.png"
+        "path": "icons/1f1f3-1f1f7.svg"
       }
     },
     {
@@ -18218,7 +18218,7 @@ function run() {
       "match": "niue flag #0 : NU, flag",
       "arg": "🇳🇺",
       "icon": {
-        "path": "icons/1f1f3-1f1fa.png"
+        "path": "icons/1f1f3-1f1fa.svg"
       }
     },
     {
@@ -18228,7 +18228,7 @@ function run() {
       "match": "new zealand flag #0 : NZ, flag",
       "arg": "🇳🇿",
       "icon": {
-        "path": "icons/1f1f3-1f1ff.png"
+        "path": "icons/1f1f3-1f1ff.svg"
       }
     },
     {
@@ -18238,7 +18238,7 @@ function run() {
       "match": "oman flag #0 : OM, flag",
       "arg": "🇴🇲",
       "icon": {
-        "path": "icons/1f1f4-1f1f2.png"
+        "path": "icons/1f1f4-1f1f2.svg"
       }
     },
     {
@@ -18248,7 +18248,7 @@ function run() {
       "match": "panama flag #0 : PA, flag",
       "arg": "🇵🇦",
       "icon": {
-        "path": "icons/1f1f5-1f1e6.png"
+        "path": "icons/1f1f5-1f1e6.svg"
       }
     },
     {
@@ -18258,7 +18258,7 @@ function run() {
       "match": "peru flag #0 : PE, flag",
       "arg": "🇵🇪",
       "icon": {
-        "path": "icons/1f1f5-1f1ea.png"
+        "path": "icons/1f1f5-1f1ea.svg"
       }
     },
     {
@@ -18268,7 +18268,7 @@ function run() {
       "match": "french polynesia flag #0 : PF, flag",
       "arg": "🇵🇫",
       "icon": {
-        "path": "icons/1f1f5-1f1eb.png"
+        "path": "icons/1f1f5-1f1eb.svg"
       }
     },
     {
@@ -18278,7 +18278,7 @@ function run() {
       "match": "papua new guinea flag #0 : PG, flag",
       "arg": "🇵🇬",
       "icon": {
-        "path": "icons/1f1f5-1f1ec.png"
+        "path": "icons/1f1f5-1f1ec.svg"
       }
     },
     {
@@ -18288,7 +18288,7 @@ function run() {
       "match": "philippines flag #0 : PH, flag",
       "arg": "🇵🇭",
       "icon": {
-        "path": "icons/1f1f5-1f1ed.png"
+        "path": "icons/1f1f5-1f1ed.svg"
       }
     },
     {
@@ -18298,7 +18298,7 @@ function run() {
       "match": "pakistan flag #0 : PK, flag",
       "arg": "🇵🇰",
       "icon": {
-        "path": "icons/1f1f5-1f1f0.png"
+        "path": "icons/1f1f5-1f1f0.svg"
       }
     },
     {
@@ -18308,7 +18308,7 @@ function run() {
       "match": "poland flag #0 : PL, flag",
       "arg": "🇵🇱",
       "icon": {
-        "path": "icons/1f1f5-1f1f1.png"
+        "path": "icons/1f1f5-1f1f1.svg"
       }
     },
     {
@@ -18318,7 +18318,7 @@ function run() {
       "match": "st. pierre & miquelon flag #0 : PM, flag",
       "arg": "🇵🇲",
       "icon": {
-        "path": "icons/1f1f5-1f1f2.png"
+        "path": "icons/1f1f5-1f1f2.svg"
       }
     },
     {
@@ -18328,7 +18328,7 @@ function run() {
       "match": "pitcairn islands flag #0 : PN, flag",
       "arg": "🇵🇳",
       "icon": {
-        "path": "icons/1f1f5-1f1f3.png"
+        "path": "icons/1f1f5-1f1f3.svg"
       }
     },
     {
@@ -18338,7 +18338,7 @@ function run() {
       "match": "puerto rico flag #0 : PR, flag",
       "arg": "🇵🇷",
       "icon": {
-        "path": "icons/1f1f5-1f1f7.png"
+        "path": "icons/1f1f5-1f1f7.svg"
       }
     },
     {
@@ -18348,7 +18348,7 @@ function run() {
       "match": "palestinian territories flag #0 : PS, flag",
       "arg": "🇵🇸",
       "icon": {
-        "path": "icons/1f1f5-1f1f8.png"
+        "path": "icons/1f1f5-1f1f8.svg"
       }
     },
     {
@@ -18358,7 +18358,7 @@ function run() {
       "match": "portugal flag #0 : PT, flag",
       "arg": "🇵🇹",
       "icon": {
-        "path": "icons/1f1f5-1f1f9.png"
+        "path": "icons/1f1f5-1f1f9.svg"
       }
     },
     {
@@ -18368,7 +18368,7 @@ function run() {
       "match": "palau flag #0 : PW, flag",
       "arg": "🇵🇼",
       "icon": {
-        "path": "icons/1f1f5-1f1fc.png"
+        "path": "icons/1f1f5-1f1fc.svg"
       }
     },
     {
@@ -18378,7 +18378,7 @@ function run() {
       "match": "paraguay flag #0 : PY, flag",
       "arg": "🇵🇾",
       "icon": {
-        "path": "icons/1f1f5-1f1fe.png"
+        "path": "icons/1f1f5-1f1fe.svg"
       }
     },
     {
@@ -18388,7 +18388,7 @@ function run() {
       "match": "qatar flag #0 : QA, flag",
       "arg": "🇶🇦",
       "icon": {
-        "path": "icons/1f1f6-1f1e6.png"
+        "path": "icons/1f1f6-1f1e6.svg"
       }
     },
     {
@@ -18398,7 +18398,7 @@ function run() {
       "match": "réunion flag #0 : RE, flag",
       "arg": "🇷🇪",
       "icon": {
-        "path": "icons/1f1f7-1f1ea.png"
+        "path": "icons/1f1f7-1f1ea.svg"
       }
     },
     {
@@ -18408,7 +18408,7 @@ function run() {
       "match": "romania flag #0 : RO, flag",
       "arg": "🇷🇴",
       "icon": {
-        "path": "icons/1f1f7-1f1f4.png"
+        "path": "icons/1f1f7-1f1f4.svg"
       }
     },
     {
@@ -18418,7 +18418,7 @@ function run() {
       "match": "serbia flag #0 : RS, flag",
       "arg": "🇷🇸",
       "icon": {
-        "path": "icons/1f1f7-1f1f8.png"
+        "path": "icons/1f1f7-1f1f8.svg"
       }
     },
     {
@@ -18428,7 +18428,7 @@ function run() {
       "match": "russia flag #0 : RU, flag",
       "arg": "🇷🇺",
       "icon": {
-        "path": "icons/1f1f7-1f1fa.png"
+        "path": "icons/1f1f7-1f1fa.svg"
       }
     },
     {
@@ -18438,7 +18438,7 @@ function run() {
       "match": "rwanda flag #0 : RW, flag",
       "arg": "🇷🇼",
       "icon": {
-        "path": "icons/1f1f7-1f1fc.png"
+        "path": "icons/1f1f7-1f1fc.svg"
       }
     },
     {
@@ -18448,7 +18448,7 @@ function run() {
       "match": "saudi arabia flag #0 : SA, flag",
       "arg": "🇸🇦",
       "icon": {
-        "path": "icons/1f1f8-1f1e6.png"
+        "path": "icons/1f1f8-1f1e6.svg"
       }
     },
     {
@@ -18458,7 +18458,7 @@ function run() {
       "match": "solomon islands flag #0 : SB, flag",
       "arg": "🇸🇧",
       "icon": {
-        "path": "icons/1f1f8-1f1e7.png"
+        "path": "icons/1f1f8-1f1e7.svg"
       }
     },
     {
@@ -18468,7 +18468,7 @@ function run() {
       "match": "seychelles flag #0 : SC, flag",
       "arg": "🇸🇨",
       "icon": {
-        "path": "icons/1f1f8-1f1e8.png"
+        "path": "icons/1f1f8-1f1e8.svg"
       }
     },
     {
@@ -18478,7 +18478,7 @@ function run() {
       "match": "sudan flag #0 : SD, flag",
       "arg": "🇸🇩",
       "icon": {
-        "path": "icons/1f1f8-1f1e9.png"
+        "path": "icons/1f1f8-1f1e9.svg"
       }
     },
     {
@@ -18488,7 +18488,7 @@ function run() {
       "match": "sweden flag #0 : SE, flag",
       "arg": "🇸🇪",
       "icon": {
-        "path": "icons/1f1f8-1f1ea.png"
+        "path": "icons/1f1f8-1f1ea.svg"
       }
     },
     {
@@ -18498,7 +18498,7 @@ function run() {
       "match": "singapore flag #0 : SG, flag",
       "arg": "🇸🇬",
       "icon": {
-        "path": "icons/1f1f8-1f1ec.png"
+        "path": "icons/1f1f8-1f1ec.svg"
       }
     },
     {
@@ -18508,7 +18508,7 @@ function run() {
       "match": "st. helena flag #0 : SH, flag",
       "arg": "🇸🇭",
       "icon": {
-        "path": "icons/1f1f8-1f1ed.png"
+        "path": "icons/1f1f8-1f1ed.svg"
       }
     },
     {
@@ -18518,7 +18518,7 @@ function run() {
       "match": "slovenia flag #0 : SI, flag",
       "arg": "🇸🇮",
       "icon": {
-        "path": "icons/1f1f8-1f1ee.png"
+        "path": "icons/1f1f8-1f1ee.svg"
       }
     },
     {
@@ -18528,7 +18528,7 @@ function run() {
       "match": "svalbard & jan mayen flag #0 : SJ, flag",
       "arg": "🇸🇯",
       "icon": {
-        "path": "icons/1f1f8-1f1ef.png"
+        "path": "icons/1f1f8-1f1ef.svg"
       }
     },
     {
@@ -18538,7 +18538,7 @@ function run() {
       "match": "slovakia flag #0 : SK, flag",
       "arg": "🇸🇰",
       "icon": {
-        "path": "icons/1f1f8-1f1f0.png"
+        "path": "icons/1f1f8-1f1f0.svg"
       }
     },
     {
@@ -18548,7 +18548,7 @@ function run() {
       "match": "sierra leone flag #0 : SL, flag",
       "arg": "🇸🇱",
       "icon": {
-        "path": "icons/1f1f8-1f1f1.png"
+        "path": "icons/1f1f8-1f1f1.svg"
       }
     },
     {
@@ -18558,7 +18558,7 @@ function run() {
       "match": "san marino flag #0 : SM, flag",
       "arg": "🇸🇲",
       "icon": {
-        "path": "icons/1f1f8-1f1f2.png"
+        "path": "icons/1f1f8-1f1f2.svg"
       }
     },
     {
@@ -18568,7 +18568,7 @@ function run() {
       "match": "senegal flag #0 : SN, flag",
       "arg": "🇸🇳",
       "icon": {
-        "path": "icons/1f1f8-1f1f3.png"
+        "path": "icons/1f1f8-1f1f3.svg"
       }
     },
     {
@@ -18578,7 +18578,7 @@ function run() {
       "match": "somalia flag #0 : SO, flag",
       "arg": "🇸🇴",
       "icon": {
-        "path": "icons/1f1f8-1f1f4.png"
+        "path": "icons/1f1f8-1f1f4.svg"
       }
     },
     {
@@ -18588,7 +18588,7 @@ function run() {
       "match": "suriname flag #0 : SR, flag",
       "arg": "🇸🇷",
       "icon": {
-        "path": "icons/1f1f8-1f1f7.png"
+        "path": "icons/1f1f8-1f1f7.svg"
       }
     },
     {
@@ -18598,7 +18598,7 @@ function run() {
       "match": "south sudan flag #0 : SS, flag",
       "arg": "🇸🇸",
       "icon": {
-        "path": "icons/1f1f8-1f1f8.png"
+        "path": "icons/1f1f8-1f1f8.svg"
       }
     },
     {
@@ -18608,7 +18608,7 @@ function run() {
       "match": "são tomé & príncipe flag #0 : ST, flag",
       "arg": "🇸🇹",
       "icon": {
-        "path": "icons/1f1f8-1f1f9.png"
+        "path": "icons/1f1f8-1f1f9.svg"
       }
     },
     {
@@ -18618,7 +18618,7 @@ function run() {
       "match": "el salvador flag #0 : SV, flag",
       "arg": "🇸🇻",
       "icon": {
-        "path": "icons/1f1f8-1f1fb.png"
+        "path": "icons/1f1f8-1f1fb.svg"
       }
     },
     {
@@ -18628,7 +18628,7 @@ function run() {
       "match": "sint maarten flag #0 : SX, flag",
       "arg": "🇸🇽",
       "icon": {
-        "path": "icons/1f1f8-1f1fd.png"
+        "path": "icons/1f1f8-1f1fd.svg"
       }
     },
     {
@@ -18638,7 +18638,7 @@ function run() {
       "match": "syria flag #0 : SY, flag",
       "arg": "🇸🇾",
       "icon": {
-        "path": "icons/1f1f8-1f1fe.png"
+        "path": "icons/1f1f8-1f1fe.svg"
       }
     },
     {
@@ -18648,7 +18648,7 @@ function run() {
       "match": "eswatini flag #0 : SZ, flag",
       "arg": "🇸🇿",
       "icon": {
-        "path": "icons/1f1f8-1f1ff.png"
+        "path": "icons/1f1f8-1f1ff.svg"
       }
     },
     {
@@ -18658,7 +18658,7 @@ function run() {
       "match": "tristan da cunha flag #0 : TA, flag",
       "arg": "🇹🇦",
       "icon": {
-        "path": "icons/1f1f9-1f1e6.png"
+        "path": "icons/1f1f9-1f1e6.svg"
       }
     },
     {
@@ -18668,7 +18668,7 @@ function run() {
       "match": "turks & caicos islands flag #0 : TC, flag",
       "arg": "🇹🇨",
       "icon": {
-        "path": "icons/1f1f9-1f1e8.png"
+        "path": "icons/1f1f9-1f1e8.svg"
       }
     },
     {
@@ -18678,7 +18678,7 @@ function run() {
       "match": "chad flag #0 : TD, flag",
       "arg": "🇹🇩",
       "icon": {
-        "path": "icons/1f1f9-1f1e9.png"
+        "path": "icons/1f1f9-1f1e9.svg"
       }
     },
     {
@@ -18688,7 +18688,7 @@ function run() {
       "match": "french southern territories flag #0 : TF, flag",
       "arg": "🇹🇫",
       "icon": {
-        "path": "icons/1f1f9-1f1eb.png"
+        "path": "icons/1f1f9-1f1eb.svg"
       }
     },
     {
@@ -18698,7 +18698,7 @@ function run() {
       "match": "togo flag #0 : TG, flag",
       "arg": "🇹🇬",
       "icon": {
-        "path": "icons/1f1f9-1f1ec.png"
+        "path": "icons/1f1f9-1f1ec.svg"
       }
     },
     {
@@ -18708,7 +18708,7 @@ function run() {
       "match": "thailand flag #0 : TH, flag",
       "arg": "🇹🇭",
       "icon": {
-        "path": "icons/1f1f9-1f1ed.png"
+        "path": "icons/1f1f9-1f1ed.svg"
       }
     },
     {
@@ -18718,7 +18718,7 @@ function run() {
       "match": "tajikistan flag #0 : TJ, flag",
       "arg": "🇹🇯",
       "icon": {
-        "path": "icons/1f1f9-1f1ef.png"
+        "path": "icons/1f1f9-1f1ef.svg"
       }
     },
     {
@@ -18728,7 +18728,7 @@ function run() {
       "match": "tokelau flag #0 : TK, flag",
       "arg": "🇹🇰",
       "icon": {
-        "path": "icons/1f1f9-1f1f0.png"
+        "path": "icons/1f1f9-1f1f0.svg"
       }
     },
     {
@@ -18738,7 +18738,7 @@ function run() {
       "match": "timor-leste flag #0 : TL, flag",
       "arg": "🇹🇱",
       "icon": {
-        "path": "icons/1f1f9-1f1f1.png"
+        "path": "icons/1f1f9-1f1f1.svg"
       }
     },
     {
@@ -18748,7 +18748,7 @@ function run() {
       "match": "turkmenistan flag #0 : TM, flag",
       "arg": "🇹🇲",
       "icon": {
-        "path": "icons/1f1f9-1f1f2.png"
+        "path": "icons/1f1f9-1f1f2.svg"
       }
     },
     {
@@ -18758,7 +18758,7 @@ function run() {
       "match": "tunisia flag #0 : TN, flag",
       "arg": "🇹🇳",
       "icon": {
-        "path": "icons/1f1f9-1f1f3.png"
+        "path": "icons/1f1f9-1f1f3.svg"
       }
     },
     {
@@ -18768,7 +18768,7 @@ function run() {
       "match": "tonga flag #0 : TO, flag",
       "arg": "🇹🇴",
       "icon": {
-        "path": "icons/1f1f9-1f1f4.png"
+        "path": "icons/1f1f9-1f1f4.svg"
       }
     },
     {
@@ -18778,7 +18778,7 @@ function run() {
       "match": "türkiye flag #0 : TR, flag",
       "arg": "🇹🇷",
       "icon": {
-        "path": "icons/1f1f9-1f1f7.png"
+        "path": "icons/1f1f9-1f1f7.svg"
       }
     },
     {
@@ -18788,7 +18788,7 @@ function run() {
       "match": "trinidad & tobago flag #0 : TT, flag",
       "arg": "🇹🇹",
       "icon": {
-        "path": "icons/1f1f9-1f1f9.png"
+        "path": "icons/1f1f9-1f1f9.svg"
       }
     },
     {
@@ -18798,7 +18798,7 @@ function run() {
       "match": "tuvalu flag #0 : TV, flag",
       "arg": "🇹🇻",
       "icon": {
-        "path": "icons/1f1f9-1f1fb.png"
+        "path": "icons/1f1f9-1f1fb.svg"
       }
     },
     {
@@ -18808,7 +18808,7 @@ function run() {
       "match": "taiwan flag #0 : TW, flag",
       "arg": "🇹🇼",
       "icon": {
-        "path": "icons/1f1f9-1f1fc.png"
+        "path": "icons/1f1f9-1f1fc.svg"
       }
     },
     {
@@ -18818,7 +18818,7 @@ function run() {
       "match": "tanzania flag #0 : TZ, flag",
       "arg": "🇹🇿",
       "icon": {
-        "path": "icons/1f1f9-1f1ff.png"
+        "path": "icons/1f1f9-1f1ff.svg"
       }
     },
     {
@@ -18828,7 +18828,7 @@ function run() {
       "match": "ukraine flag #0 : UA, flag",
       "arg": "🇺🇦",
       "icon": {
-        "path": "icons/1f1fa-1f1e6.png"
+        "path": "icons/1f1fa-1f1e6.svg"
       }
     },
     {
@@ -18838,7 +18838,7 @@ function run() {
       "match": "uganda flag #0 : UG, flag",
       "arg": "🇺🇬",
       "icon": {
-        "path": "icons/1f1fa-1f1ec.png"
+        "path": "icons/1f1fa-1f1ec.svg"
       }
     },
     {
@@ -18848,7 +18848,7 @@ function run() {
       "match": "u.s. outlying islands flag #0 : UM, flag",
       "arg": "🇺🇲",
       "icon": {
-        "path": "icons/1f1fa-1f1f2.png"
+        "path": "icons/1f1fa-1f1f2.svg"
       }
     },
     {
@@ -18858,7 +18858,7 @@ function run() {
       "match": "united nations flag #0 : UN, flag",
       "arg": "🇺🇳",
       "icon": {
-        "path": "icons/1f1fa-1f1f3.png"
+        "path": "icons/1f1fa-1f1f3.svg"
       }
     },
     {
@@ -18868,7 +18868,7 @@ function run() {
       "match": "united states flag #0 : US, flag",
       "arg": "🇺🇸",
       "icon": {
-        "path": "icons/1f1fa-1f1f8.png"
+        "path": "icons/1f1fa-1f1f8.svg"
       }
     },
     {
@@ -18878,7 +18878,7 @@ function run() {
       "match": "uruguay flag #0 : UY, flag",
       "arg": "🇺🇾",
       "icon": {
-        "path": "icons/1f1fa-1f1fe.png"
+        "path": "icons/1f1fa-1f1fe.svg"
       }
     },
     {
@@ -18888,7 +18888,7 @@ function run() {
       "match": "uzbekistan flag #0 : UZ, flag",
       "arg": "🇺🇿",
       "icon": {
-        "path": "icons/1f1fa-1f1ff.png"
+        "path": "icons/1f1fa-1f1ff.svg"
       }
     },
     {
@@ -18898,7 +18898,7 @@ function run() {
       "match": "vatican city flag #0 : VA, flag",
       "arg": "🇻🇦",
       "icon": {
-        "path": "icons/1f1fb-1f1e6.png"
+        "path": "icons/1f1fb-1f1e6.svg"
       }
     },
     {
@@ -18908,7 +18908,7 @@ function run() {
       "match": "st. vincent & grenadines flag #0 : VC, flag",
       "arg": "🇻🇨",
       "icon": {
-        "path": "icons/1f1fb-1f1e8.png"
+        "path": "icons/1f1fb-1f1e8.svg"
       }
     },
     {
@@ -18918,7 +18918,7 @@ function run() {
       "match": "venezuela flag #0 : VE, flag",
       "arg": "🇻🇪",
       "icon": {
-        "path": "icons/1f1fb-1f1ea.png"
+        "path": "icons/1f1fb-1f1ea.svg"
       }
     },
     {
@@ -18928,7 +18928,7 @@ function run() {
       "match": "british virgin islands flag #0 : VG, flag",
       "arg": "🇻🇬",
       "icon": {
-        "path": "icons/1f1fb-1f1ec.png"
+        "path": "icons/1f1fb-1f1ec.svg"
       }
     },
     {
@@ -18938,7 +18938,7 @@ function run() {
       "match": "u.s. virgin islands flag #0 : VI, flag",
       "arg": "🇻🇮",
       "icon": {
-        "path": "icons/1f1fb-1f1ee.png"
+        "path": "icons/1f1fb-1f1ee.svg"
       }
     },
     {
@@ -18948,7 +18948,7 @@ function run() {
       "match": "vietnam flag #0 : VN, flag",
       "arg": "🇻🇳",
       "icon": {
-        "path": "icons/1f1fb-1f1f3.png"
+        "path": "icons/1f1fb-1f1f3.svg"
       }
     },
     {
@@ -18958,7 +18958,7 @@ function run() {
       "match": "vanuatu flag #0 : VU, flag",
       "arg": "🇻🇺",
       "icon": {
-        "path": "icons/1f1fb-1f1fa.png"
+        "path": "icons/1f1fb-1f1fa.svg"
       }
     },
     {
@@ -18968,7 +18968,7 @@ function run() {
       "match": "wallis & futuna flag #0 : WF, flag",
       "arg": "🇼🇫",
       "icon": {
-        "path": "icons/1f1fc-1f1eb.png"
+        "path": "icons/1f1fc-1f1eb.svg"
       }
     },
     {
@@ -18978,7 +18978,7 @@ function run() {
       "match": "samoa flag #0 : WS, flag",
       "arg": "🇼🇸",
       "icon": {
-        "path": "icons/1f1fc-1f1f8.png"
+        "path": "icons/1f1fc-1f1f8.svg"
       }
     },
     {
@@ -18988,7 +18988,7 @@ function run() {
       "match": "kosovo flag #0 : XK, flag",
       "arg": "🇽🇰",
       "icon": {
-        "path": "icons/1f1fd-1f1f0.png"
+        "path": "icons/1f1fd-1f1f0.svg"
       }
     },
     {
@@ -18998,7 +18998,7 @@ function run() {
       "match": "yemen flag #0 : YE, flag",
       "arg": "🇾🇪",
       "icon": {
-        "path": "icons/1f1fe-1f1ea.png"
+        "path": "icons/1f1fe-1f1ea.svg"
       }
     },
     {
@@ -19008,7 +19008,7 @@ function run() {
       "match": "mayotte flag #0 : YT, flag",
       "arg": "🇾🇹",
       "icon": {
-        "path": "icons/1f1fe-1f1f9.png"
+        "path": "icons/1f1fe-1f1f9.svg"
       }
     },
     {
@@ -19018,7 +19018,7 @@ function run() {
       "match": "south africa flag #0 : ZA, flag",
       "arg": "🇿🇦",
       "icon": {
-        "path": "icons/1f1ff-1f1e6.png"
+        "path": "icons/1f1ff-1f1e6.svg"
       }
     },
     {
@@ -19028,7 +19028,7 @@ function run() {
       "match": "zambia flag #0 : ZM, flag",
       "arg": "🇿🇲",
       "icon": {
-        "path": "icons/1f1ff-1f1f2.png"
+        "path": "icons/1f1ff-1f1f2.svg"
       }
     },
     {
@@ -19038,7 +19038,7 @@ function run() {
       "match": "zimbabwe flag #0 : ZW, flag",
       "arg": "🇿🇼",
       "icon": {
-        "path": "icons/1f1ff-1f1fc.png"
+        "path": "icons/1f1ff-1f1fc.svg"
       }
     },
     {
@@ -19048,7 +19048,7 @@ function run() {
       "match": "england flag #0 : flag, gbeng",
       "arg": "🏴󠁧󠁢󠁥󠁮󠁧󠁿",
       "icon": {
-        "path": "icons/1f3f4-e0067-e0062-e0065-e006e-e0067-e007f.png"
+        "path": "icons/1f3f4-e0067-e0062-e0065-e006e-e0067-e007f.svg"
       }
     },
     {
@@ -19058,7 +19058,7 @@ function run() {
       "match": "scotland flag #0 : flag, gbsct",
       "arg": "🏴󠁧󠁢󠁳󠁣󠁴󠁿",
       "icon": {
-        "path": "icons/1f3f4-e0067-e0062-e0073-e0063-e0074-e007f.png"
+        "path": "icons/1f3f4-e0067-e0062-e0073-e0063-e0074-e007f.svg"
       }
     },
     {
@@ -19068,7 +19068,7 @@ function run() {
       "match": "wales flag #0 : flag, gbwls",
       "arg": "🏴󠁧󠁢󠁷󠁬󠁳󠁿",
       "icon": {
-        "path": "icons/1f3f4-e0067-e0062-e0077-e006c-e0073-e007f.png"
+        "path": "icons/1f3f4-e0067-e0062-e0077-e006c-e0073-e007f.svg"
       }
     },
     {"uid":"unicode-0021","title":"Exclamation Mark !","subtitle":"U+0021 · Basic Latin","match":"EXCLAMATION MARK U+0021 0021 !","arg":"!","icon":{"path":"icons/unicode-0021.svg"}},

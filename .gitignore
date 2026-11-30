@@ -3,3 +3,4 @@ node_modules/
 __pycache__/
 *.pyc
 prefs.plist
+emoji-search/workflow/icons/*.svg
