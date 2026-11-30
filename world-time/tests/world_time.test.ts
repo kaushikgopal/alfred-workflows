@@ -166,6 +166,21 @@ test("parser: parses all query forms cleanly", () => {
     deltaMs: -3 * 3600000,
     placeQuery: "london",
   });
+  assert.deepEqual(parser.parseQuery("in Berlin + 8 hours + 2 days + 50 seconds"), {
+    kind: "offset",
+    deltaMs: 2 * 86400000 + 8 * 3600000 + 50 * 1000,
+    placeQuery: "Berlin",
+  });
+  assert.deepEqual(parser.parseQuery("+ 8 hours - 30 minutes + 50 seconds"), {
+    kind: "offset",
+    deltaMs: 8 * 3600000 - 30 * 60000 + 50 * 1000,
+    placeQuery: null,
+  });
+  assert.deepEqual(parser.parseQuery("+ 2 days + 3h in tokyo"), {
+    kind: "offset",
+    deltaMs: 2 * 86400000 + 3 * 3600000,
+    placeQuery: "tokyo",
+  });
 
   assert.deepEqual(parser.parseQuery("diff paris"), {
     kind: "diff",
@@ -231,14 +246,18 @@ test("alfred: empty query returns local + pinned with live rerun", () => {
   assert.equal(res.rerun, 10);
   assert.equal(res.items.length, 7);
   assert.match(res.items[0].title, /12:00 PM · Los Angeles/);
+  assert.equal(res.items[0].subtitle, "🏠 Local · UTC -8");
   assert.equal(res.items[0].icon.path, "icons/home.png");
+  // Same-day remote city omits date suffix
+  const nyc = res.items.find((i) => i.title.includes("New York"));
+  assert.equal(nyc?.subtitle, "🇺🇸 UTC -5 · 3h ahead of local");
 });
 
-test("alfred: 'in chennai' shows accurate IST time and next-day badge", () => {
+test("alfred: 'in chennai' shows accurate IST time and next-day badge + date", () => {
   const res = alfred.evaluateQuery("in chennai", WINTER_NOW, baseConfig, placeIndex, deps);
   assert.equal(res.rerun, 10);
   assert.equal(res.items[0].title, "1:30 AM (+1d) · Chennai, India");
-  assert.match(res.items[0].subtitle, /13h 30m ahead of local/);
+  assert.equal(res.items[0].subtitle, "🇮🇳 UTC +5:30 · 13h 30m ahead of local · Jan 16, 2026");
   assert.equal(res.items[0].icon.path, "icons/night.png");
 });
 
@@ -272,12 +291,26 @@ test("alfred: 'diff sf to chennai' computes exact difference", () => {
   assert.equal(res.items[0].icon.path, "icons/diff.png");
 });
 
-test("alfred: 'in 4 hours in chennai' and 'tokyo + 4 hours' apply offset", () => {
+test("alfred: 'in 4 hours in chennai', 'tokyo + 4 hours', and chained math apply offsets", () => {
   const res1 = alfred.evaluateQuery("in 4 hours in chennai", WINTER_NOW, baseConfig, placeIndex, deps);
   assert.equal(res1.items[0].title, "5:30 AM (+1d) · Chennai, India");
 
   const res2 = alfred.evaluateQuery("tokyo + 4 hours", WINTER_NOW, baseConfig, placeIndex, deps);
   assert.equal(res2.items[0].title, "9:00 AM (+1d) · Tokyo, Japan");
+
+  const cfgSec: WorldTimeConfig = { ...baseConfig, timeFormat: "24h_sec" };
+  const res3 = alfred.evaluateQuery(
+    "in Berlin + 8 hours + 2 days + 50 seconds",
+    WINTER_NOW,
+    cfgSec,
+    placeIndex,
+    deps
+  );
+  assert.equal(res3.items[0].title, "05:00:50 (+1d) · Berlin, Germany");
+  assert.equal(res3.items[0].subtitle, "🇩🇪 UTC +1 · 9h ahead of local · Jan 18, 2026");
+
+  const res4 = alfred.evaluateQuery("+ 2 days", WINTER_NOW, baseConfig, placeIndex, deps);
+  assert.equal(res4.items[0].subtitle, "🏠 Local · UTC -8 · Jan 17, 2026");
 });
 
 test("alfred: 24h_sec time format enables 1-second rerun and 24-hour clock", () => {

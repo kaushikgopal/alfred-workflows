@@ -97,22 +97,38 @@ function parseDiff(text) {
   };
 }
 
+function parseSignedDurationExprMs(text) {
+  const trimmed = text.trim();
+  if (!trimmed || (trimmed[0] !== "+" && trimmed[0] !== "-")) return null;
+
+  const termRe = /([+-])\s*([^+-]+)/g;
+  let total = 0;
+  let matchedChars = 0;
+  let match;
+  while ((match = termRe.exec(trimmed)) !== null) {
+    const sign = match[1] === "-" ? -1 : 1;
+    const ms = parseDurationMs(match[2]);
+    if (ms === null) return null;
+    total += sign * ms;
+    matchedChars += match[0].length;
+  }
+  if (matchedChars !== trimmed.length) return null;
+  return total;
+}
+
 function parseOffset(text) {
-  // 1. Signed compact offset: "+2h30m", "-3h", "+1d in tokyo", "+4 hours in chennai"
-  const signedMatch = text.match(/^([+-])\s*(.+)$/);
-  if (signedMatch) {
-    const sign = signedMatch[1] === "-" ? -1 : 1;
-    const rest = signedMatch[2].trim();
-    const splitMatch = rest.match(/^(.+?)\s+(?:in|to|at)\s+(.+)$/i);
+  // 1. Signed compact or chained offset: "+2h30m", "-3h", "+1d in tokyo", "+ 8 hours + 2 days in berlin"
+  if (text[0] === "+" || text[0] === "-") {
+    const splitMatch = text.match(/^(.+?)\s+(?:in|to|at)\s+(.+)$/i);
     if (splitMatch) {
-      const ms = parseDurationMs(splitMatch[1]);
+      const ms = parseSignedDurationExprMs(splitMatch[1]);
       if (ms !== null) {
-        return { kind: "offset", deltaMs: sign * ms, placeQuery: splitMatch[2].trim() };
+        return { kind: "offset", deltaMs: ms, placeQuery: splitMatch[2].trim() };
       }
     }
-    const ms = parseDurationMs(rest);
+    const ms = parseSignedDurationExprMs(text);
     if (ms !== null) {
-      return { kind: "offset", deltaMs: sign * ms, placeQuery: null };
+      return { kind: "offset", deltaMs: ms, placeQuery: null };
     }
   }
 
@@ -146,15 +162,14 @@ function parseOffset(text) {
     }
   }
 
-  // 4. Place +/- duration: "tokyo + 4 hours", "in brisbane + 4h", "chennai - 30m"
-  const placeOpMatch = text.match(/^(?:(?:time\s+)?(?:in|at)\s+)?(.+?)\s*([+-])\s*(\d.+)$/i);
+  // 4. Place +/- duration(s): "tokyo + 4 hours", "in Berlin + 8 hours + 2 days + 50 seconds", "chennai - 30m"
+  const placeOpMatch = text.match(/^(?:(?:time\s+)?(?:in|at)\s+)?(.+?)\s*([+-]\s*\d.*)$/i);
   if (placeOpMatch) {
-    const ms = parseDurationMs(placeOpMatch[3]);
+    const ms = parseSignedDurationExprMs(placeOpMatch[2]);
     if (ms !== null) {
-      const sign = placeOpMatch[2] === "-" ? -1 : 1;
       const place = placeOpMatch[1].trim();
       if (place) {
-        return { kind: "offset", deltaMs: sign * ms, placeQuery: place };
+        return { kind: "offset", deltaMs: ms, placeQuery: place };
       }
     }
   }

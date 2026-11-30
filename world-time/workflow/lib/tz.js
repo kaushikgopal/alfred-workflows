@@ -93,7 +93,7 @@ function formatUtcOffset(offsetMinutes) {
   const abs = Math.abs(offsetMinutes);
   const h = Math.floor(abs / 60);
   const m = abs % 60;
-  return m === 0 ? `UTC${sign}${h}` : `UTC${sign}${h}:${pad2(m)}`;
+  return m === 0 ? `UTC ${sign}${h}` : `UTC ${sign}${h}:${pad2(m)}`;
 }
 
 function formatTime(date, timeZone, timeFormat) {
@@ -121,6 +121,21 @@ function formatShortDate(date, timeZone) {
     month: "short",
     day: "numeric",
   }).format(date);
+}
+
+function formatDateWithYear(date, timeZone) {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(date);
+}
+
+function isDifferentCalendarDay(dateA, tzA, dateB, tzB) {
+  const a = getZoneParts(dateA, tzA);
+  const b = getZoneParts(dateB, tzB);
+  return a.year !== b.year || a.month !== b.month || a.day !== b.day;
 }
 
 function formatIso8601(date, timeZone) {
@@ -196,6 +211,8 @@ const tzModule = {
   formatUtcOffset,
   formatTime,
   formatShortDate,
+  formatDateWithYear,
+  isDifferentCalendarDay,
   formatIso8601,
   getCalendarDayDelta,
   formatRelativeDiff,
