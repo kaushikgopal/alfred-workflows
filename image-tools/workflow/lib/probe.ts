@@ -1,4 +1,4 @@
-/** Fast image metadata probing using macOS built-ins and lightweight header checks. */
+/** Fast image and video metadata probing using macOS built-ins, header checks, and ffprobe. */
 
 import { execFile } from "node:child_process";
 import fs from "node:fs";
@@ -6,19 +6,38 @@ import os from "node:os";
 import path from "node:path";
 import type { AvailableTools } from "./tools.ts";
 
-export interface ImageInfo {
+export type MediaKind = "image" | "video";
+
+export interface MediaInfo {
   readonly path: string;
   readonly filename: string;
   readonly sizeBytes: number;
   readonly ext: string;
   readonly formatName: string;
+  readonly mediaKind: MediaKind;
   readonly width: number | null;
   readonly height: number | null;
+  readonly durationSec: number | null;
+  readonly hasAudio: boolean;
   readonly hasAlpha: boolean;
   readonly isAnimated: boolean;
   readonly iccProfile: string | null;
   readonly error: string | null;
 }
+
+export type ImageInfo = MediaInfo;
+
+export const VIDEO_FORMATS: ReadonlySet<string> = new Set([
+  "mp4",
+  "mov",
+  "webm",
+  "mkv",
+  "avi",
+  "flv",
+  "ts",
+  "ogv",
+  "3gp",
+]);
 
 export const EXT_TO_FORMAT: Readonly<Record<string, string>> = {
   jpg: "jpeg",
@@ -39,11 +58,28 @@ export const EXT_TO_FORMAT: Readonly<Record<string, string>> = {
   ico: "ico",
   icns: "icns",
   svg: "svg",
+  mp4: "mp4",
+  m4v: "mp4",
+  mov: "mov",
+  qt: "mov",
+  webm: "webm",
+  mkv: "mkv",
+  avi: "avi",
+  flv: "flv",
+  ts: "ts",
+  mts: "ts",
+  m2ts: "ts",
+  ogv: "ogv",
+  "3gp": "3gp",
 };
 
 export function normalizeFormat(extOrFmt: string): string {
   const key = extOrFmt.toLowerCase().replace(/^\.+/, "");
   return EXT_TO_FORMAT[key] ?? key;
+}
+
+export function isVideoFormat(fmt: string): boolean {
+  return VIDEO_FORMATS.has(normalizeFormat(fmt));
 }
 
 function readPrefixBytes(filePath: string, maxBytes: number): Buffer | null {
@@ -192,9 +228,57 @@ function probeWithSips(filePath: string, sipsBin: string): Promise<Record<string
   });
 }
 
-export async function probeImage(filePath: string, tools: AvailableTools): Promise<ImageInfo> {
+interface VideoProbeResult {
+  readonly width: number | null;
+  readonly height: number | null;
+  readonly durationSec: number | null;
+  readonly hasAudio: boolean;
+}
+
+function probeWithFfprobe(filePath: string, ffprobeBin: string): Promise<VideoProbeResult> {
+  return new Promise((resolve) => {
+    execFile(
+      ffprobeBin,
+      [
+        "-v", "error",
+        "-show_entries", "format=duration:stream=codec_type,width,height",
+        "-of", "json",
+        filePath,
+      ],
+      { encoding: "utf8" },
+      (err, stdout) => {
+        if (err || !stdout) {
+          resolve({ width: null, height: null, durationSec: null, hasAudio: false });
+          return;
+        }
+        try {
+          const parsed = JSON.parse(stdout) as {
+            format?: { duration?: string };
+            streams?: Array<{ codec_type?: string; width?: number; height?: number }>;
+          };
+          const streams = parsed.streams ?? [];
+          const videoStream = streams.find((s) => s.codec_type === "video");
+          const hasAudio = streams.some((s) => s.codec_type === "audio");
+          const rawDur = parsed.format?.duration ? Number(parsed.format.duration) : Number.NaN;
+          resolve({
+            width: typeof videoStream?.width === "number" ? videoStream.width : null,
+            height: typeof videoStream?.height === "number" ? videoStream.height : null,
+            durationSec: Number.isFinite(rawDur) && rawDur > 0 ? rawDur : null,
+            hasAudio,
+          });
+        } catch {
+          resolve({ width: null, height: null, durationSec: null, hasAudio: false });
+        }
+      },
+    );
+  });
+}
+
+export async function probeMedia(filePath: string, tools: AvailableTools): Promise<MediaInfo> {
   const filename = path.basename(filePath);
   const ext = path.extname(filename).replace(/^\.+/, "").toLowerCase();
+  const initialFmt = normalizeFormat(ext);
+  const initialKind: MediaKind = isVideoFormat(initialFmt) ? "video" : "image";
 
   let stat: fs.Stats;
   try {
@@ -205,9 +289,12 @@ export async function probeImage(filePath: string, tools: AvailableTools): Promi
       filename,
       sizeBytes: 0,
       ext,
-      formatName: normalizeFormat(ext),
+      formatName: initialFmt,
+      mediaKind: initialKind,
       width: null,
       height: null,
+      durationSec: null,
+      hasAudio: false,
       hasAlpha: false,
       isAnimated: false,
       iccProfile: null,
@@ -222,8 +309,11 @@ export async function probeImage(filePath: string, tools: AvailableTools): Promi
       sizeBytes: 0,
       ext,
       formatName: "",
+      mediaKind: "image",
       width: null,
       height: null,
+      durationSec: null,
+      hasAudio: false,
       hasAlpha: false,
       isAnimated: false,
       iccProfile: null,
@@ -231,7 +321,29 @@ export async function probeImage(filePath: string, tools: AvailableTools): Promi
     };
   }
 
-  let fmt = normalizeFormat(ext);
+  if (initialKind === "video") {
+    const videoMeta = tools.ffprobe
+      ? await probeWithFfprobe(filePath, tools.ffprobe)
+      : { width: null, height: null, durationSec: null, hasAudio: false };
+    return {
+      path: filePath,
+      filename,
+      sizeBytes: stat.size,
+      ext,
+      formatName: initialFmt,
+      mediaKind: "video",
+      width: videoMeta.width,
+      height: videoMeta.height,
+      durationSec: videoMeta.durationSec,
+      hasAudio: videoMeta.hasAudio,
+      hasAlpha: false,
+      isAnimated: true,
+      iccProfile: null,
+      error: null,
+    };
+  }
+
+  let fmt = initialFmt;
   let width: number | null = null;
   let height: number | null = null;
   let hasAlpha = false;
@@ -270,14 +382,19 @@ export async function probeImage(filePath: string, tools: AvailableTools): Promi
     sizeBytes: stat.size,
     ext,
     formatName: fmt,
+    mediaKind: "image",
     width,
     height,
+    durationSec: null,
+    hasAudio: false,
     hasAlpha,
     isAnimated,
     iccProfile,
     error: null,
   };
 }
+
+export const probeImage = probeMedia;
 
 export async function mapPool<T, R>(
   items: readonly T[],
@@ -301,11 +418,13 @@ export async function mapPool<T, R>(
   return results;
 }
 
-export function probeImages(
+export function probeMediaBatch(
   paths: readonly string[],
   tools: AvailableTools,
   maxWorkers?: number,
-): Promise<ImageInfo[]> {
+): Promise<MediaInfo[]> {
   const workers = maxWorkers ?? Math.min(paths.length || 1, os.availableParallelism() || 4, 8);
-  return mapPool(paths, workers, (p) => probeImage(p, tools));
+  return mapPool(paths, workers, (p) => probeMedia(p, tools));
 }
+
+export const probeImages = probeMediaBatch;

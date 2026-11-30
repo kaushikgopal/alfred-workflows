@@ -1,7 +1,20 @@
-/** Tool discovery and missing-dependency guidance for Image Tools workflow. */
+/** Tool discovery and missing-dependency guidance for Media Tools (Image & Video) workflow. */
 
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+/** True when the current ESM module is the CLI entrypoint, even through spaces or symlinks. */
+export function isMainModule(metaUrl: string): boolean {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  const selfPath = fileURLToPath(metaUrl);
+  try {
+    return fs.realpathSync(selfPath) === fs.realpathSync(entry);
+  } catch {
+    return path.resolve(selfPath) === path.resolve(entry);
+  }
+}
 
 export const SEARCH_PATHS: readonly string[] = [
   "/opt/homebrew/bin",
@@ -18,6 +31,8 @@ export const INSTALL_HINTS: Readonly<Record<string, string>> = {
   magick: "brew install imagemagick",
   oxipng: "brew install oxipng",
   pngquant: "brew install pngquant",
+  ffmpeg: "brew install ffmpeg",
+  ffprobe: "brew install ffmpeg",
 };
 
 export interface AvailableTools {
@@ -29,6 +44,8 @@ export interface AvailableTools {
   readonly magick: string | null;
   readonly oxipng: string | null;
   readonly pngquant: string | null;
+  readonly ffmpeg: string | null;
+  readonly ffprobe: string | null;
 }
 
 export function missingHint(name: string): string {
@@ -74,5 +91,7 @@ export function detectTools(): AvailableTools {
     magick: findExecutable("magick"),
     oxipng: findExecutable("oxipng"),
     pngquant: findExecutable("pngquant"),
+    ffmpeg: findExecutable("ffmpeg"),
+    ffprobe: findExecutable("ffprobe"),
   };
 }

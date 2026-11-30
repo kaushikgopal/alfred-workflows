@@ -36,7 +36,66 @@
 		<array>
 			<dict>
 				<key>destinationuid</key>
+				<string>B1555555-5555-4555-8555-555555555555</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>B1555555-5555-4555-8555-555555555555</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>B1666666-6666-4666-8666-666666666666</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>B1666666-6666-4666-8666-666666666666</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>B1777777-7777-4777-8777-777777777777</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>B1777777-7777-4777-8777-777777777777</string>
+				<key>modifiers</key>
+				<integer>1048576</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
 				<string>B2222222-2222-4222-8222-222222222222</string>
+				<key>modifiers</key>
+				<integer>524288</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>B1777777-7777-4777-8777-777777777777</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>A3333333-3333-4333-8333-333333333333</string>
 				<key>modifiers</key>
 				<integer>0</integer>
 				<key>modifiersubtext</key>
@@ -49,11 +108,11 @@
 	<key>createdby</key>
 	<string>Kaushik Gopal</string>
 	<key>description</key>
-	<string>Non-destructive image optimization and format conversion (WebP, JPEG, PNG, AVIF, HEIC, TIFF, GIF) via Alfred 6 Universal Actions.</string>
+	<string>Non-destructive image &amp; video optimization and format conversion (WebP, JPEG, PNG, AVIF, HEIC, TIFF, GIF, WebM, MP4, MOV) via Alfred 6 Universal Actions.</string>
 	<key>disabled</key>
 	<false/>
 	<key>name</key>
-	<string>Image Tools (Optimize &amp; Convert)</string>
+	<string>Image &amp; Video Tools (Optimize &amp; Convert)</string>
 	<key>objects</key>
 	<array>
 		<dict>
@@ -64,9 +123,10 @@
 				<key>filetypes</key>
 				<array>
 					<string>+public.image</string>
+					<string>+public.movie</string>
 				</array>
 				<key>name</key>
-				<string>Optimize Image</string>
+				<string>Optimize</string>
 			</dict>
 			<key>type</key>
 			<string>alfred.workflow.trigger.action</string>
@@ -123,6 +183,118 @@ exec node ./bin/optimize_action.ts "$@"</string>
 		<dict>
 			<key>config</key>
 			<dict>
+				<key>acceptsmulti</key>
+				<integer>1</integer>
+				<key>filetypes</key>
+				<array>
+					<string>+public.image</string>
+					<string>+public.movie</string>
+				</array>
+				<key>name</key>
+				<string>Convert</string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.trigger.action</string>
+			<key>uid</key>
+			<string>B1111111-1111-4111-8111-111111111111</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>argument</key>
+				<string></string>
+				<key>passthroughargument</key>
+				<false/>
+				<key>variables</key>
+				<dict>
+					<key>selected_files</key>
+					<string>{query}</string>
+				</dict>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.utility.argument</string>
+			<key>uid</key>
+			<string>B1555555-5555-4555-8555-555555555555</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>alfredfiltersresults</key>
+				<true/>
+				<key>alfredfiltersresultsmatchmode</key>
+				<integer>2</integer>
+				<key>argumenttreatemptyqueryasnil</key>
+				<false/>
+				<key>argumenttrimmode</key>
+				<integer>0</integer>
+				<key>argumenttype</key>
+				<integer>1</integer>
+				<key>escaping</key>
+				<integer>102</integer>
+				<key>queuedelaycustom</key>
+				<integer>1</integer>
+				<key>queuedelayimmediatelyinitially</key>
+				<true/>
+				<key>queuedelaymode</key>
+				<integer>0</integer>
+				<key>queuemode</key>
+				<integer>2</integer>
+				<key>runningsubtext</key>
+				<string>Inspecting selected files…</string>
+				<key>script</key>
+				<string>export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+exec node ./bin/convert_filter.ts</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>subtext</key>
+				<string>Type a format (webm, gif, webp, jpg, png…) · ⌘↩ Lossless · ⌥↩ Advanced UI</string>
+				<key>title</key>
+				<string>Convert to…</string>
+				<key>type</key>
+				<integer>11</integer>
+				<key>withspace</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.scriptfilter</string>
+			<key>uid</key>
+			<string>B1666666-6666-4666-8666-666666666666</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>concurrently</key>
+				<false/>
+				<key>escaping</key>
+				<integer>102</integer>
+				<key>script</key>
+				<string>export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+exec node ./bin/convert_action.ts "$1"</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>type</key>
+				<integer>11</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>B1777777-7777-4777-8777-777777777777</string>
+			<key>version</key>
+			<integer>2</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
 				<key>launchmode</key>
 				<integer>0</integer>
 				<key>path</key>
@@ -137,33 +309,14 @@ exec node ./bin/optimize_action.ts "$@"</string>
 			<key>version</key>
 			<integer>1</integer>
 		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>acceptsmulti</key>
-				<integer>1</integer>
-				<key>filetypes</key>
-				<array>
-					<string>+public.image</string>
-				</array>
-				<key>name</key>
-				<string>Convert Image</string>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.trigger.action</string>
-			<key>uid</key>
-			<string>B1111111-1111-4111-8111-111111111111</string>
-			<key>version</key>
-			<integer>1</integer>
-		</dict>
 	</array>
 	<key>readme</key>
-	<string>Select one or more images in Finder, trigger Alfred Universal Actions, and choose:
+	<string>Select one or more images or videos in Finder, trigger Alfred Universal Actions, and choose:
 
-- Optimize Image: Fast, zero-prompt optimization saving collision-safe copies beside originals (skips files that are already optimal).
-- Convert Image: Opens a native Alfred 6 UI to pick format (WebP, JPEG, PNG, AVIF, HEIC, TIFF, GIF, or Keep Original Format for advanced optimization), quality, lossless mode, EXIF preservation, and optional real-time size measurement (⌘P) before saving (↩︎).
+- Optimize: Fast, zero-prompt optimization for images and videos, saving collision-safe copies beside originals (skips files that are already optimal).
+- Convert: Opens a searchable format list right inside Alfred (modeled on Raycast's Image Modification extension) filtered to the selected media type. Type a format (e.g. webm, gif, webp, jpg) and press ↩︎ to convert immediately, ⌘↩ for lossless, or ⌥↩ to open the Alfred 6 UI for custom quality, metadata, and ⌘P size preview.
 
-Requires macOS built-ins (sips) plus Homebrew webp (cwebp/gif2webp) for WebP output. Optional: imagemagick (SVG, alpha-to-JPEG, animated WebP) and oxipng (stronger lossless PNG compression).</string>
+Requires macOS built-ins (sips), Homebrew webp (cwebp/gif2webp) for WebP images, and Homebrew ffmpeg (brew install ffmpeg) for video conversion and optimization. Optional: imagemagick (SVG, alpha-to-JPEG, animated WebP) and oxipng (stronger lossless PNG compression).</string>
 	<key>uidata</key>
 	<dict>
 		<key>A1111111-1111-4111-8111-111111111111</key>
@@ -178,32 +331,55 @@ Requires macOS built-ins (sips) plus Homebrew webp (cwebp/gif2webp) for WebP out
 		<key>A2222222-2222-4222-8222-222222222222</key>
 		<dict>
 			<key>xpos</key>
-			<real>280</real>
+			<real>360</real>
 			<key>ypos</key>
 			<real>60</real>
 		</dict>
 		<key>A3333333-3333-4333-8333-333333333333</key>
 		<dict>
 			<key>xpos</key>
-			<real>500</real>
+			<real>660</real>
 			<key>ypos</key>
-			<real>60</real>
+			<real>120</real>
 		</dict>
 		<key>B1111111-1111-4111-8111-111111111111</key>
 		<dict>
 			<key>note</key>
-			<string>Interactive Convert / Advanced Optimize UI</string>
+			<string>Searchable format list (Raycast sips-style)</string>
 			<key>xpos</key>
 			<real>60</real>
 			<key>ypos</key>
 			<real>220</real>
 		</dict>
-		<key>B2222222-2222-4222-8222-222222222222</key>
+		<key>B1555555-5555-4555-8555-555555555555</key>
 		<dict>
 			<key>xpos</key>
-			<real>280</real>
+			<real>220</real>
+			<key>ypos</key>
+			<real>250</real>
+		</dict>
+		<key>B1666666-6666-4666-8666-666666666666</key>
+		<dict>
+			<key>xpos</key>
+			<real>360</real>
 			<key>ypos</key>
 			<real>220</real>
+		</dict>
+		<key>B1777777-7777-4777-8777-777777777777</key>
+		<dict>
+			<key>xpos</key>
+			<real>520</real>
+			<key>ypos</key>
+			<real>180</real>
+		</dict>
+		<key>B2222222-2222-4222-8222-222222222222</key>
+		<dict>
+			<key>note</key>
+			<string>⌥↩ Advanced options UI</string>
+			<key>xpos</key>
+			<real>520</real>
+			<key>ypos</key>
+			<real>320</real>
 		</dict>
 	</dict>
 	<key>userconfigurationconfig</key>

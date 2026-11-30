@@ -2,7 +2,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import type { ImageInfo } from "./probe.ts";
+import type { MediaInfo, MediaKind } from "./probe.ts";
 import { missingHint, type AvailableTools } from "./tools.ts";
 
 export const DEFAULT_QUALITY: Readonly<Record<string, number>> = {
@@ -10,6 +10,10 @@ export const DEFAULT_QUALITY: Readonly<Record<string, number>> = {
   jpeg: 85,
   avif: 82,
   heic: 82,
+  mp4: 80,
+  webm: 80,
+  mov: 80,
+  mkv: 80,
 };
 
 export const FORMAT_EXT: Readonly<Record<string, string>> = {
@@ -20,6 +24,10 @@ export const FORMAT_EXT: Readonly<Record<string, string>> = {
   heic: "heic",
   tiff: "tiff",
   gif: "gif",
+  webm: "webm",
+  mp4: "mp4",
+  mov: "mov",
+  mkv: "mkv",
 };
 
 export const FORMAT_LABEL: Readonly<Record<string, string>> = {
@@ -30,12 +38,50 @@ export const FORMAT_LABEL: Readonly<Record<string, string>> = {
   heic: "HEIC",
   tiff: "TIFF",
   gif: "GIF",
+  webm: "WebM",
+  mp4: "MP4",
+  mov: "MOV",
+  mkv: "MKV",
   optimize: "Optimize (Same Format)",
 };
 
-export const LOSSLESS_CAPABLE: ReadonlySet<string> = new Set(["webp", "avif", "heic"]);
+export const IMAGE_TARGET_FORMATS: ReadonlySet<string> = new Set([
+  "webp",
+  "jpeg",
+  "png",
+  "avif",
+  "heic",
+  "tiff",
+  "gif",
+]);
+export const VIDEO_TARGET_FORMATS: ReadonlySet<string> = new Set([
+  "webm",
+  "mp4",
+  "mov",
+  "gif",
+  "webp",
+]);
+
+export const LOSSLESS_CAPABLE: ReadonlySet<string> = new Set([
+  "webp",
+  "avif",
+  "heic",
+  "webm",
+  "mp4",
+  "mov",
+  "mkv",
+]);
 export const ALWAYS_LOSSLESS: ReadonlySet<string> = new Set(["png", "tiff", "gif"]);
-export const QUALITY_FORMATS: ReadonlySet<string> = new Set(["webp", "jpeg", "avif", "heic"]);
+export const QUALITY_FORMATS: ReadonlySet<string> = new Set([
+  "webp",
+  "jpeg",
+  "avif",
+  "heic",
+  "mp4",
+  "webm",
+  "mov",
+  "mkv",
+]);
 export const ALPHA_CAPABLE: ReadonlySet<string> = new Set([
   "webp",
   "png",
@@ -45,6 +91,7 @@ export const ALPHA_CAPABLE: ReadonlySet<string> = new Set([
   "gif",
 ]);
 export const ANIMATION_CAPABLE: ReadonlySet<string> = new Set(["webp", "gif"]);
+export const AUDIO_CAPABLE: ReadonlySet<string> = new Set(["mp4", "webm", "mov", "mkv"]);
 
 export interface OperationConfig {
   readonly mode: "convert" | "optimize";
@@ -56,7 +103,7 @@ export interface OperationConfig {
 }
 
 export interface PlannedItem {
-  readonly source: ImageInfo;
+  readonly source: MediaInfo;
   readonly effectiveFormat: string;
   readonly outputPath: string;
   readonly outputFilename: string;
@@ -65,6 +112,14 @@ export interface PlannedItem {
   readonly modeLabel: string;
   readonly warnings: readonly string[];
   readonly blockingError: string | null;
+}
+
+export function formatDuration(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return "";
+  if (seconds < 60) return `${seconds.toFixed(1)}s`;
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.round(seconds % 60);
+  return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
 }
 
 export function clampQuality(value: number | null | undefined, fmt: string): number | null {
@@ -118,11 +173,19 @@ export function planUniquePath(
 }
 
 export function checkToolRequirement(
+  mediaKind: MediaKind,
   sourceFmt: string,
   targetFmt: string,
   isAnimated: boolean,
   tools: AvailableTools,
 ): readonly [string | null, string | null] {
+  if (mediaKind === "video") {
+    if (!tools.ffmpeg) {
+      return [`Video conversion requires ffmpeg. ${missingHint("ffmpeg")}`, null];
+    }
+    return [null, null];
+  }
+
   if (sourceFmt === "svg" && !tools.magick) {
     return [`Converting SVG requires ImageMagick. ${missingHint("magick")}`, null];
   }
@@ -169,7 +232,7 @@ export function checkToolRequirement(
 }
 
 export function planBatch(
-  images: readonly ImageInfo[],
+  items: readonly MediaInfo[],
   config: OperationConfig,
   tools: AvailableTools,
   existsFn: (p: string) => boolean = fs.existsSync,
@@ -177,10 +240,10 @@ export function planBatch(
   const reserved = new Set<string>();
   const plans: PlannedItem[] = [];
 
-  for (const img of images) {
-    if (img.error) {
+  for (const media of items) {
+    if (media.error) {
       plans.push({
-        source: img,
+        source: media,
         effectiveFormat: "",
         outputPath: "",
         outputFilename: "—",
@@ -188,17 +251,49 @@ export function planBatch(
         lossless: false,
         modeLabel: "Error",
         warnings: [],
-        blockingError: img.error,
+        blockingError: media.error,
       });
       continue;
     }
 
     const isOptimize = config.mode === "optimize" || config.targetFormat === "optimize";
-    const effectiveFmt = isOptimize ? img.formatName : config.targetFormat;
+    const effectiveFmt = isOptimize ? media.formatName : config.targetFormat;
+
+    if (!isOptimize && media.mediaKind === "video" && !VIDEO_TARGET_FORMATS.has(effectiveFmt)) {
+      const label = FORMAT_LABEL[effectiveFmt] ?? effectiveFmt.toUpperCase();
+      plans.push({
+        source: media,
+        effectiveFormat: effectiveFmt,
+        outputPath: "",
+        outputFilename: "—",
+        quality: null,
+        lossless: false,
+        modeLabel: "Incompatible",
+        warnings: [],
+        blockingError: `Cannot convert video to ${label} — choose WebM, MP4, MOV, GIF, WebP, or Optimize`,
+      });
+      continue;
+    }
+
+    if (!isOptimize && media.mediaKind === "image" && !IMAGE_TARGET_FORMATS.has(effectiveFmt)) {
+      const label = FORMAT_LABEL[effectiveFmt] ?? effectiveFmt.toUpperCase();
+      plans.push({
+        source: media,
+        effectiveFormat: effectiveFmt,
+        outputPath: "",
+        outputFilename: "—",
+        quality: null,
+        lossless: false,
+        modeLabel: "Incompatible",
+        warnings: [],
+        blockingError: `Cannot convert image to ${label} — choose an image format or Optimize`,
+      });
+      continue;
+    }
 
     if (!(effectiveFmt in FORMAT_EXT)) {
       plans.push({
-        source: img,
+        source: media,
         effectiveFormat: effectiveFmt,
         outputPath: "",
         outputFilename: "—",
@@ -206,7 +301,7 @@ export function planBatch(
         lossless: false,
         modeLabel: "Unsupported",
         warnings: [],
-        blockingError: `Unsupported format: .${img.ext || "unknown"}`,
+        blockingError: `Unsupported format: .${media.ext || "unknown"}`,
       });
       continue;
     }
@@ -225,29 +320,34 @@ export function planBatch(
     }
 
     const modeLabel = lossless ? "Lossless" : `Lossy q=${quality}`;
-    const targetExt = isOptimize && img.ext ? img.ext : FORMAT_EXT[effectiveFmt];
-    const suffix = isOptimize || effectiveFmt === img.formatName ? "-optimized" : "";
-    const outPath = planUniquePath(img.path, targetExt, suffix, reserved, existsFn);
+    const targetExt = isOptimize && media.ext ? media.ext : FORMAT_EXT[effectiveFmt];
+    const suffix = isOptimize || effectiveFmt === media.formatName ? "-optimized" : "";
+    const outPath = planUniquePath(media.path, targetExt, suffix, reserved, existsFn);
 
     const warnings: string[] = [];
     const [blockingErr, toolWarn] = checkToolRequirement(
-      img.formatName,
+      media.mediaKind,
+      media.formatName,
       effectiveFmt,
-      img.isAnimated,
+      media.isAnimated,
       tools,
     );
     if (toolWarn) warnings.push(toolWarn);
-    if (img.hasAlpha && !ALPHA_CAPABLE.has(effectiveFmt)) {
-      warnings.push("Has transparency — JPEG flattens alpha onto white");
-    }
-    if (img.isAnimated && !ANIMATION_CAPABLE.has(effectiveFmt)) {
-      warnings.push(
-        `Animated ${img.formatName.toUpperCase()} — ${effectiveFmt.toUpperCase()} keeps only frame 1`,
-      );
+    if (media.mediaKind === "image") {
+      if (media.hasAlpha && !ALPHA_CAPABLE.has(effectiveFmt)) {
+        warnings.push("Has transparency — JPEG flattens alpha onto white");
+      }
+      if (media.isAnimated && !ANIMATION_CAPABLE.has(effectiveFmt)) {
+        warnings.push(
+          `Animated ${media.formatName.toUpperCase()} — ${effectiveFmt.toUpperCase()} keeps only frame 1`,
+        );
+      }
+    } else if (media.hasAudio && !AUDIO_CAPABLE.has(effectiveFmt)) {
+      warnings.push(`${FORMAT_LABEL[effectiveFmt] ?? effectiveFmt.toUpperCase()} drops audio track`);
     }
 
     plans.push({
-      source: img,
+      source: media,
       effectiveFormat: effectiveFmt,
       outputPath: outPath,
       outputFilename: path.basename(outPath),

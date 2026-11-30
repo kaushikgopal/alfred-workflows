@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Instant 'Optimize Image' Alfred File Action entry point. */
+/** Instant 'Optimize' Alfred Universal Action entry point for images and videos. */
 
 import path from "node:path";
 import { executeBatch } from "../lib/engine.ts";
@@ -9,8 +9,8 @@ import {
   planBatch,
   type OperationConfig,
 } from "../lib/planner.ts";
-import { probeImages } from "../lib/probe.ts";
-import { detectTools } from "../lib/tools.ts";
+import { probeMediaBatch } from "../lib/probe.ts";
+import { detectTools, isMainModule } from "../lib/tools.ts";
 
 function emitAlfredOutput(title: string, text: string, arg = ""): void {
   const payload = {
@@ -28,12 +28,12 @@ function emitAlfredOutput(title: string, text: string, arg = ""): void {
 export async function main(argv: readonly string[]): Promise<number> {
   const paths = argv.filter(Boolean);
   if (paths.length === 0) {
-    emitAlfredOutput("Optimize Image", "No image files were passed.");
+    emitAlfredOutput("Optimize", "No media files were passed.");
     return 0;
   }
 
   const tools = detectTools();
-  const images = await probeImages(paths, tools);
+  const items = await probeMediaBatch(paths, tools);
   const config: OperationConfig = {
     mode: "optimize",
     targetFormat: "optimize",
@@ -42,7 +42,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     keepExif: true,
     skipIfLarger: true,
   };
-  const plans = planBatch(images, config, tools);
+  const plans = planBatch(items, config, tools);
   const results = await executeBatch(plans, config, tools, false);
 
   const okItems = results.filter((r) => r.status === "ok");
@@ -84,11 +84,11 @@ export async function main(argv: readonly string[]): Promise<number> {
     parts.push(`${errorItems.length} failed (${firstErr})`);
   }
 
-  const title = errorItems.length === 0 ? "Optimize Image" : "Optimize Image (with errors)";
+  const title = errorItems.length === 0 ? "Optimize" : "Optimize (with errors)";
   emitAlfredOutput(title, parts.length > 0 ? parts.join(" · ") : "Nothing to do");
   return 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMainModule(import.meta.url)) {
   process.exitCode = await main(process.argv.slice(2));
 }

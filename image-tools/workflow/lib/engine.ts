@@ -1,4 +1,4 @@
-/** Image conversion and optimization execution engine with atomic, non-clobbering writes. */
+/** Image and video conversion/optimization execution engine with atomic, non-clobbering writes. */
 
 import { execFile } from "node:child_process";
 import crypto from "node:crypto";
@@ -20,6 +20,107 @@ export interface ExecutionResult {
   readonly outputPath: string | null;
   readonly outputBytes: number | null;
   readonly message: string;
+}
+
+function h264Crf(quality: number): number {
+  const clamped = Math.max(1, Math.min(100, quality));
+  return Math.round(51 - (clamped / 100) * 35);
+}
+
+function vp9Crf(quality: number): number {
+  const clamped = Math.max(1, Math.min(100, quality));
+  return Math.round(63 - (clamped / 100) * 41);
+}
+
+export function buildFfmpegArgs(
+  src: string,
+  dst: string,
+  dstFmt: string,
+  quality: number | null,
+  lossless: boolean,
+  keepMetadata: boolean,
+): string[] {
+  const metaArgs = ["-map_metadata", keepMetadata ? "0" : "-1"];
+
+  if (dstFmt === "gif") {
+    return [
+      "-y",
+      "-i",
+      src,
+      "-vf",
+      "fps=15,scale='min(800,iw)':-1:flags=lanczos,split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=5",
+      "-loop",
+      "0",
+      dst,
+    ];
+  }
+
+  if (dstFmt === "webp") {
+    const args = [
+      "-y",
+      "-i",
+      src,
+      "-vf",
+      "fps=15,scale='min(800,iw)':-1:flags=lanczos",
+      "-c:v",
+      "libwebp",
+      "-lossless",
+      lossless ? "1" : "0",
+    ];
+    if (!lossless) {
+      args.push("-q:v", String(quality ?? 86));
+    }
+    args.push("-loop", "0", "-an", dst);
+    return args;
+  }
+
+  if (dstFmt === "webm") {
+    const args = ["-y", "-i", src, "-c:v", "libvpx-vp9"];
+    if (lossless) {
+      args.push("-lossless", "1");
+    } else {
+      args.push("-crf", String(vp9Crf(quality ?? 80)), "-b:v", "0");
+    }
+    args.push(
+      "-row-mt",
+      "1",
+      "-deadline",
+      "good",
+      "-cpu-used",
+      "2",
+      "-pix_fmt",
+      "yuv420p",
+      "-c:a",
+      "libopus",
+      "-b:a",
+      "128k",
+      ...metaArgs,
+      dst,
+    );
+    return args;
+  }
+
+  // mp4, mov, mkv (H.264 + AAC)
+  const args = [
+    "-y",
+    "-i",
+    src,
+    "-vf",
+    "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+    "-c:v",
+    "libx264",
+    "-crf",
+    lossless ? "0" : String(h264Crf(quality ?? 80)),
+    "-preset",
+    "medium",
+    "-pix_fmt",
+    "yuv420p",
+  ];
+  if (dstFmt === "mp4" || dstFmt === "mov") {
+    args.push("-movflags", "+faststart");
+  }
+  args.push("-c:a", "aac", "-b:a", "128k", ...metaArgs, dst);
+  return args;
 }
 
 function runCommand(cmd: readonly string[]): Promise<readonly [number, string]> {
@@ -66,6 +167,16 @@ async function encodeToTemp(
   const ext = path.extname(plan.outputFilename) || `.${dstFmt}`;
   const tmpOut = path.join(workDir, `out${ext}`);
   const keepExif = config.keepExif ?? true;
+
+  // 0. Video source -> ffmpeg (WebM, MP4, MOV, MKV, GIF, animated WebP)
+  if (plan.source.mediaKind === "video") {
+    if (!tools.ffmpeg) {
+      return [null, "Video conversion requires ffmpeg (brew install ffmpeg)"];
+    }
+    const args = buildFfmpegArgs(src, tmpOut, dstFmt, plan.quality, plan.lossless, keepExif);
+    const [code, err] = await runCommand([tools.ffmpeg, ...args]);
+    return code === 0 ? [tmpOut, null] : [null, err || "ffmpeg failed"];
+  }
 
   // 1. Animated GIF -> WebP via gif2webp (or magick)
   if (dstFmt === "webp" && plan.source.isAnimated && srcFmt === "gif") {

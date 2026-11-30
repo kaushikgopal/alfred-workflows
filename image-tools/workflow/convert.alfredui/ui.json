@@ -31,7 +31,7 @@
     }
   },
   "window": {
-    "title": "Convert / Optimize Images",
+    "title": "Convert / Optimize Media",
     "movablebybackground": true,
     "size": {
       "width": 760,
@@ -109,7 +109,7 @@
             {
               "id": "header_label",
               "type": "label",
-              "text": "Convert / Optimize Images",
+              "text": "Convert / Optimize Media",
               "font": {
                 "size": "large",
                 "weight": "semibold"
@@ -136,7 +136,7 @@
           },
           "id": "file_list",
           "type": "dataview",
-          "placeholder": "No images selected",
+          "placeholder": "No files selected",
           "padding": 4,
           "spacing": 4,
           "cell": {
@@ -209,6 +209,10 @@
                     { "text": "HEIC (.heic)", "value": "heic" },
                     { "text": "TIFF (.tiff)", "value": "tiff" },
                     { "text": "GIF (.gif)", "value": "gif" },
+                    { "type": "separator" },
+                    { "text": "WebM (.webm)", "value": "webm" },
+                    { "text": "MP4 (.mp4)", "value": "mp4" },
+                    { "text": "MOV (.mov)", "value": "mov" },
                     { "type": "separator" },
                     { "text": "Keep Original Format (Optimize)", "value": "optimize" }
                   ],
@@ -291,7 +295,7 @@
                 {
                   "id": "exif_check",
                   "type": "checkbox",
-                  "text": "Keep EXIF",
+                  "text": "Keep Metadata",
                   "checked": true,
                   "events": [
                     {

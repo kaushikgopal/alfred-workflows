@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Alfred 6 UI bridge for 'Convert Image' (and advanced Optimize). */
+/** Alfred 6 UI bridge for 'Convert' (and advanced Optimize) on images and videos. */
 
 import path from "node:path";
 import { executeBatch, type ExecutionResult } from "../lib/engine.ts";
@@ -7,15 +7,18 @@ import {
   ALWAYS_LOSSLESS,
   DEFAULT_QUALITY,
   FORMAT_LABEL,
+  IMAGE_TARGET_FORMATS,
   LOSSLESS_CAPABLE,
+  VIDEO_TARGET_FORMATS,
   formatBytes,
   formatDelta,
+  formatDuration,
   planBatch,
   type OperationConfig,
   type PlannedItem,
 } from "../lib/planner.ts";
-import { probeImages } from "../lib/probe.ts";
-import { detectTools } from "../lib/tools.ts";
+import { probeMediaBatch, type MediaInfo } from "../lib/probe.ts";
+import { detectTools, isMainModule } from "../lib/tools.ts";
 
 export function parseFileArgs(rawArgs: readonly string[]): string[] {
   const out: string[] = [];
@@ -119,8 +122,13 @@ function rowFromPlan(
     formatBytes(src.sizeBytes),
     plan.modeLabel,
   ];
-  if (src.hasAlpha) metaParts.push("Alpha");
-  if (src.isAnimated) metaParts.push("Animated");
+  if (src.mediaKind === "video") {
+    if (src.durationSec !== null) metaParts.push(formatDuration(src.durationSec));
+    if (src.hasAudio) metaParts.push("Audio");
+  } else {
+    if (src.hasAlpha) metaParts.push("Alpha");
+    if (src.isAnimated) metaParts.push("Animated");
+  }
 
   let detail: string;
   if (statusOverride !== null) {
@@ -199,9 +207,32 @@ function controlsUpdate(
   };
 }
 
+function resolveInitFormat(requestedFmt: string, items: readonly MediaInfo[]): string {
+  const validItems = items.filter((item) => !item.error);
+  if (validItems.length === 0 || requestedFmt === "optimize") return requestedFmt;
+
+  const hasVideo = validItems.some((item) => item.mediaKind === "video");
+  const hasImage = validItems.some((item) => item.mediaKind === "image");
+
+  if (hasVideo && !hasImage && !VIDEO_TARGET_FORMATS.has(requestedFmt)) {
+    return "webm";
+  }
+  if (hasImage && !hasVideo && !IMAGE_TARGET_FORMATS.has(requestedFmt)) {
+    return "webp";
+  }
+  if (
+    hasImage &&
+    hasVideo &&
+    !(IMAGE_TARGET_FORMATS.has(requestedFmt) && VIDEO_TARGET_FORMATS.has(requestedFmt))
+  ) {
+    return "optimize";
+  }
+  return requestedFmt;
+}
+
 export async function buildResponse(
   action: string,
-  targetFmt: string,
+  targetFmtInput: string,
   qualityRaw: string,
   losslessRaw: string,
   keepExifRaw: string,
@@ -209,16 +240,23 @@ export async function buildResponse(
 ): Promise<Record<string, unknown>> {
   const files = parseFileArgs(fileArgs);
   const tools = detectTools();
-  const images = await probeImages(files, tools);
+  const items = await probeMediaBatch(files, tools);
+
+  const targetFmt =
+    action === "init" ? resolveInitFormat(targetFmtInput, items) : targetFmtInput;
+  const effectiveQualityRaw =
+    action === "init" && targetFmt !== targetFmtInput && targetFmt in DEFAULT_QUALITY
+      ? String(DEFAULT_QUALITY[targetFmt])
+      : qualityRaw;
 
   const lossless = parseBool(losslessRaw, false);
   const keepExif = parseBool(keepExifRaw, true);
   const isOptimize = targetFmt === "optimize";
 
   const quality = !isOptimize
-    ? parseQuality(qualityRaw, targetFmt)
-    : qualityRaw.trim()
-      ? parseQuality(qualityRaw, "webp")
+    ? parseQuality(effectiveQualityRaw, targetFmt)
+    : effectiveQualityRaw.trim()
+      ? parseQuality(effectiveQualityRaw, "webp")
       : null;
 
   const config: OperationConfig = {
@@ -229,10 +267,10 @@ export async function buildResponse(
     keepExif,
     skipIfLarger: isOptimize,
   };
-  const plans = planBatch(images, config, tools);
+  const plans = planBatch(items, config, tools);
 
-  const totalIn = images.reduce((acc, img) => acc + img.sizeBytes, 0);
-  const count = images.length;
+  const totalIn = items.reduce((acc, item) => acc + item.sizeBytes, 0);
+  const count = items.length;
   const noun = count === 1 ? "file" : "files";
   const summary = `${count} ${noun} selected · ${formatBytes(totalIn)} total · Copies saved beside originals`;
   const banner = collectWarnings(plans);
@@ -375,6 +413,6 @@ export async function main(argv: readonly string[]): Promise<number> {
   return 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMainModule(import.meta.url)) {
   process.exitCode = await main(process.argv.slice(2));
 }
