@@ -1,4 +1,4 @@
-/** Disposable-fixture test suite for the Image Tools Alfred 6 workflow. */
+/** Disposable-fixture test suite for the Media Optimize & Convert Alfred 6 workflow. */
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -114,7 +114,7 @@ function withTempDir<T>(fn: (dir: string) => Promise<T> | T): Promise<T> {
   });
 }
 
-describe("Image Tools workflow", () => {
+describe("Media Optimize & Convert workflow", () => {
   let tools: AvailableTools;
   let baseTmp: string;
   let fixtures: Fixtures;
@@ -146,7 +146,7 @@ describe("Image Tools workflow", () => {
       bundleid: string;
       objects: Array<{ type: string; config?: { name?: string; filetypes?: string[] } }>;
     };
-    assert.equal(plist.bundleid, "kau.sh.alfred.imagetools");
+    assert.equal(plist.bundleid, "kau.sh.alfred.media-optimize-convert");
     const types = new Set(plist.objects.map((o) => o.type));
     assert.ok(types.has("alfred.workflow.trigger.action"));
     assert.ok(types.has("alfred.workflow.input.scriptfilter"));
@@ -400,7 +400,14 @@ describe("Image Tools workflow", () => {
         { encoding: "utf8", env: { ...process.env, selected_files: png } },
       );
       const imgParsed = JSON.parse(imgOut) as {
-        items: Array<{ arg: string; title: string; valid: boolean; mods?: { alt?: { arg: string } } }>;
+        items: Array<{
+          uid: string;
+          arg: string;
+          title: string;
+          match: string;
+          valid: boolean;
+          mods?: { alt?: { arg: string } };
+        }>;
       };
       const imgArgs = imgParsed.items.map((i) => i.arg);
       assert.ok(imgArgs.includes("webp"));
@@ -408,16 +415,21 @@ describe("Image Tools workflow", () => {
       assert.ok(!imgArgs.includes("webm"));
       assert.equal(imgParsed.items[0].mods?.alt?.arg, png);
 
-      // Video selection -> video formats only (webm, gif, mp4, webp, mov, optimize)
+      const helpRow = imgParsed.items.find((i) => i.uid === "convert-help");
+      assert.ok(helpRow);
+      assert.equal(helpRow.valid, false);
+      assert.match(helpRow.match, /\?/);
+
+      // Video selection -> video formats only (webm, gif, mp4, webp, mov, optimize) + help row
       const vidOut = execFileSync(
         process.execPath,
         [path.join(WORKFLOW_DIR, "bin", "convert_filter.ts")],
         { encoding: "utf8", env: { ...process.env, selected_files: mp4 } },
       );
       const vidParsed = JSON.parse(vidOut) as {
-        items: Array<{ arg: string; title: string }>;
+        items: Array<{ uid: string; arg: string; title: string }>;
       };
-      const vidArgs = vidParsed.items.map((i) => i.arg);
+      const vidArgs = vidParsed.items.filter((i) => i.uid !== "convert-help").map((i) => i.arg);
       assert.deepEqual(vidArgs, ["webm", "gif", "mp4", "webp", "mov", "optimize"]);
 
       // Instant convert_action (↩︎ from Script Filter) converts PNG -> WebP
@@ -439,7 +451,7 @@ describe("Image Tools workflow", () => {
     await withTempDir((d) => {
       const spacedDir = path.join(d, "Application Support", "Alfred");
       fs.mkdirSync(spacedDir, { recursive: true });
-      const linkedWorkflow = path.join(spacedDir, "user.workflow.image-tools");
+      const linkedWorkflow = path.join(spacedDir, "user.workflow.media-optimize-convert");
       fs.symlinkSync(WORKFLOW_DIR, linkedWorkflow);
 
       const jpg = copyFixture("jpg", d);

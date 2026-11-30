@@ -20,11 +20,11 @@ Pushing a tag matching `<slug>-v<version>` triggers `.github/workflows/release.y
 # Tag and push any (or all) of the 5 git-complete workflows:
 git tag world-time-v1.0.0
 git tag app-uninstaller-v1.0.0
-git tag image-tools-v1.0.0
+git tag media-optimize-convert-v1.0.0
 git tag pseudo-xml-surround-v1.0.0
 git tag xdg-base-directories-v1.0.0
 
-git push origin world-time-v1.0.0 app-uninstaller-v1.0.0 image-tools-v1.0.0 pseudo-xml-surround-v1.0.0 xdg-base-directories-v1.0.0
+git push origin world-time-v1.0.0 app-uninstaller-v1.0.0 media-optimize-convert-v1.0.0 pseudo-xml-surround-v1.0.0 xdg-base-directories-v1.0.0
 ```
 
 ### Special Case: `emoji-search`
@@ -42,7 +42,7 @@ python3 emoji-search/workflow/generate-unicode.py --render-icons
 
 ## 3. Post on the Alfred Forum
 
-Post each workflow in **Share your Workflows** (and/or **Submitting Workflows for the Alfred Gallery**) on [alfredforum.com](https://www.alfredforum.com). Start with `world-time`, `app-uninstaller`, and `image-tools` as your flagship submissions.
+Post each workflow in **Share your Workflows** (and/or **Submitting Workflows for the Alfred Gallery**) on [alfredforum.com](https://www.alfredforum.com). Start with `world-time`, `app-uninstaller`, and `media-optimize-convert` as your flagship submissions.
 
 ### Draft 1: World Time
 
@@ -87,20 +87,20 @@ Post each workflow in **Share your Workflows** (and/or **Submitting Workflows fo
 
 ---
 
-### Draft 3: Image Tools (Optimize & Convert)
+### Draft 3: Media Optimize & Convert
 
-> **Title:** Image Tools — Non-destructive image optimization & format conversion via Alfred 6 Universal Actions
+> **Title:** Media Optimize & Convert — Non-destructive image & video optimization & format conversion via Alfred 6 Universal Actions
 >
-> **Repo & Download:** https://github.com/kaushikgopal/alfred-workflows/tree/master/image-tools  
-> **Release:** https://github.com/kaushikgopal/alfred-workflows/releases/tag/image-tools-v1.0.0
+> **Repo & Download:** https://github.com/kaushikgopal/alfred-workflows/tree/master/media-optimize-convert  
+> **Release:** https://github.com/kaushikgopal/alfred-workflows/releases/tag/media-optimize-convert-v1.0.0
 >
 > ## Usage
 >
-> Optimize or convert selected image files (WebP, JPEG, PNG, AVIF, HEIC, TIFF, GIF) via the Universal Action.
+> Optimize or convert selected image or video files via Alfred Universal Actions:
 >
-> - **Optimize Image:** Fast, non-destructive optimization saving collision-safe copies beside originals (skips already-optimal files).
-> - **Convert Image:** Native Alfred 6 UI (`.alfredui`) to choose format, quality, lossless mode, EXIF preservation (ICC color profiles preserved), and live size preview (`⌘P`) before saving (`↩`).
-> - Uses built-in macOS `sips` for JPEG/PNG/HEIC/AVIF/TIFF/GIF; optional Homebrew `webp`, `imagemagick`, and `oxipng` (clearly reported if missing, never auto-installed).
+> - **Optimize:** Fast, non-destructive optimization saving collision-safe copies beside originals (skips already-optimal files).
+> - **Convert:** Raycast-style searchable format list inside Alfred (`↩︎` convert immediately, `⌘↩` lossless, `⌥↩` Alfred 6 UI with quality, metadata toggle, and `⌘P` size preview, `?` for shortcuts).
+> - Uses built-in macOS `sips` for JPEG/PNG/HEIC/AVIF/TIFF/GIF; optional Homebrew `webp`, `ffmpeg` (WebM/MP4/MOV/GIF/animated WebP), `imagemagick`, and `oxipng` (clearly reported if missing, never auto-installed).
 >
 > *(Attach 1–2 Alfred window screenshots)*
 

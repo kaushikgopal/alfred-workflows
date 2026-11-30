@@ -1,4 +1,4 @@
-# Image & Video Tools (Optimize & Convert)
+# Media Optimize & Convert
 
 Non-destructive image and video optimization and format conversion from Finder via Alfred 6 Universal Actions.
 
@@ -31,12 +31,12 @@ If a required tool is missing on another Mac, the workflow reports the exact `br
 ## Install locally (symlink)
 
 ```fish
-ln -s ~/dev/oss/alfred-workflows/image-tools/workflow \
-  "$HOME/Library/Application Support/Alfred/Alfred.alfredpreferences/workflows/user.workflow.kaush-image-tools"
+ln -s ~/dev/oss/alfred-workflows/media-optimize-convert/workflow \
+  "$HOME/Library/Application Support/Alfred/Alfred.alfredpreferences/workflows/user.workflow.kaush-media-optimize-convert"
 ```
 
 ## Run tests
 
 ```fish
-node --test ~/dev/oss/alfred-workflows/image-tools/tests/image_tools.test.ts
+node --test ~/dev/oss/alfred-workflows/media-optimize-convert/tests/media_optimize_convert.test.ts
 ```

@@ -116,7 +116,7 @@ export async function buildFilterItems(
   const candidates = selectCandidateFormats(items);
   const totalBytes = validItems.reduce((acc, item) => acc + item.sizeBytes, 0);
 
-  return candidates.map((fmt) => {
+  const formatItems = candidates.map((fmt) => {
     const isOptimize = fmt.id === "optimize";
     const config: OperationConfig = {
       mode: isOptimize ? "optimize" : "convert",
@@ -197,6 +197,17 @@ export async function buildFilterItems(
       mods,
     };
   });
+
+  const helpItem: AlfredFilterItem = {
+    uid: "convert-help",
+    title: "Shortcuts & Help (?)",
+    subtitle: "↩︎ Convert · ⌘↩ Lossless · ⌥↩ Advanced UI (quality, metadata, ⌘P size)",
+    match: "? help shortcuts keys modifiers",
+    arg: "",
+    valid: false,
+  };
+
+  return [...formatItems, helpItem];
 }
 
 export async function main(argv: readonly string[]): Promise<number> {

@@ -16,7 +16,7 @@ Legacy `.alfredextension` and `.alfredworkflow` files at the repo root are histo
 Package any `<slug>/workflow/` directory into an importable `.alfredworkflow` archive with `./scripts/pack.sh`:
 
 ```fish
-./scripts/pack.sh image-tools "Image Tools.alfredworkflow"
+./scripts/pack.sh media-optimize-convert "Media Optimize & Convert.alfredworkflow"
 ./scripts/pack.sh text-transformer
 ```
 
