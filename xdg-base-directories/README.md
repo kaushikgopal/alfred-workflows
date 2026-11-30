@@ -1,0 +1,18 @@
+# XDG Base Directories
+
+Quickly look up and paste standard XDG Base Directory environment variable names (`$XDG_CONFIG_HOME`, `$XDG_DATA_HOME`, `$XDG_CACHE_HOME`, `$XDG_STATE_HOME`, `$XDG_BIN_HOME`, `$XDG_RUNTIME_DIR`) with their conventional paths and meanings.
+
+## Usage
+
+Browse and paste a literal XDG Base Directory variable name via the `xdg` keyword, or trigger it inline while typing via the `xdg;;` Snippet Trigger.
+
+- `↩` Paste the selected variable name (e.g., `$XDG_CONFIG_HOME`) into the frontmost app.
+
+## Setup
+
+- Zero external dependencies.
+- Open **Configure Workflow** in Alfred to customize the `xdg` keyword, or adjust the `xdg;;` Snippet Trigger in the workflow editor if you use shared snippet affixes.
+
+## Install
+
+Download `XDG Base Directories.alfredworkflow` from [Releases](https://github.com/kaushikgopal/alfred-workflows/releases) (or double-click `xdg-base-directories/XDG Base Directories.alfredworkflow`).

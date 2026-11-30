@@ -170,7 +170,7 @@
 		</array>
 	</dict>
 	<key>createdby</key>
-	<string>kaush</string>
+	<string>Kaushik Gopal</string>
 	<key>description</key>
 	<string>Prompt for XML-like tags and paste a block into the frontmost app.</string>
 	<key>disabled</key>
@@ -284,7 +284,7 @@
 				<key>argumenttype</key>
 				<integer>0</integer>
 				<key>keyword</key>
-				<string>xml;;</string>
+				<string>{var:keyword}</string>
 				<key>skipuniversalaction</key>
 				<true/>
 				<key>subtext</key>
@@ -481,7 +481,7 @@
 				<key>argumenttype</key>
 				<integer>0</integer>
 				<key>keyword</key>
-				<string>xml;;</string>
+				<string>{var:keyword}</string>
 				<key>skipuniversalaction</key>
 				<true/>
 				<key>subtext</key>
@@ -611,12 +611,34 @@
 		</dict>
 	</dict>
 	<key>userconfigurationconfig</key>
-	<array/>
+	<array>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string>xml;;</string>
+				<key>placeholder</key>
+				<string>xml;;</string>
+				<key>required</key>
+				<true/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string>Keyword to prompt for XML-like tags in Alfred.</string>
+			<key>label</key>
+			<string>Keyword</string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>keyword</string>
+		</dict>
+	</array>
 	<key>variablesdontexport</key>
 	<array/>
 	<key>version</key>
-	<string>1.0</string>
+	<string>1.0.0</string>
 	<key>webaddress</key>
-	<string>https://kau.sh</string>
+	<string>https://github.com/kaushikgopal/alfred-workflows/tree/master/pseudo-xml-surround</string>
 </dict>
 </plist>

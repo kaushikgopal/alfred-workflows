@@ -1,0 +1,77 @@
+name: Release Alfred Workflow
+
+on:
+  push:
+    tags:
+      - '*-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Parse tag and validate workflow
+        id: meta
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          SLUG="${TAG%-v*}"
+          VERSION="${TAG##*-v}"
+
+          if [ ! -f "${SLUG}/workflow/info.plist" ]; then
+            echo "::error::Workflow directory '${SLUG}/workflow/info.plist' not found for tag '${TAG}'."
+            exit 1
+          fi
+
+          plutil -lint "${SLUG}/workflow/info.plist"
+
+          PLIST_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :version' "${SLUG}/workflow/info.plist")"
+          PLIST_NAME="$(/usr/libexec/PlistBuddy -c 'Print :name' "${SLUG}/workflow/info.plist")"
+
+          if [ "${PLIST_VERSION}" != "${VERSION}" ]; then
+            echo "::error::Tag version (${VERSION}) does not match info.plist version (${PLIST_VERSION})."
+            exit 1
+          fi
+
+          if [ "${SLUG}" = "emoji-search" ] && [ ! -f "emoji-search/workflow/icons/1f600.png" ]; then
+            echo "::error::emoji-search omits upstream emoji PNGs and generated Unicode SVGs from git. Export the full .alfredworkflow locally from Alfred and upload it to a manual GitHub Release."
+            exit 1
+          fi
+
+          ASSET_NAME="${PLIST_NAME}.alfredworkflow"
+          echo "slug=${SLUG}" >> "${GITHUB_OUTPUT}"
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "name=${PLIST_NAME}" >> "${GITHUB_OUTPUT}"
+          echo "asset_name=${ASSET_NAME}" >> "${GITHUB_OUTPUT}"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Typecheck and test
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+
+      - name: Package workflow
+        run: |
+          ./scripts/pack.sh "${{ steps.meta.outputs.slug }}" "${{ steps.meta.outputs.asset_name }}"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SLUG="${{ steps.meta.outputs.slug }}"
+          NAME="${{ steps.meta.outputs.name }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          ASSET="${SLUG}/${{ steps.meta.outputs.asset_name }}"
+
+          gh release create "${GITHUB_REF_NAME}" "${ASSET}" \
+            --title "${NAME} v${VERSION}" \
+            --notes "Release ${VERSION} of **${NAME}**.\n\nSee [${SLUG}/README.md](https://github.com/${GITHUB_REPOSITORY}/tree/master/${SLUG}) for usage and setup instructions."

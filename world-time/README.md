@@ -1,16 +1,10 @@
 # World Time
 
-Instant offline world clock and Raycast-style timezone converter for Alfred 6.
-
-Runs natively on macOS JavaScript (JXA) with **zero external dependencies** — no Python, Node.js, Homebrew, or Xcode Command Line Tools required.
-
-## Install
-
-1. Double-click `World Time.alfredworkflow` (or run `open "world-time/World Time.alfredworkflow"`).
-2. Import into Alfred.
-3. Optional: open **Configure Workflow** in Alfred to change the trigger keyword (default: `now`), pinned locations, 12h/24h/seconds format, or live refresh.
+Instant offline world clock and timezone converter for Alfred with zero external dependencies.
 
 ## Usage
+
+Check current times across 12,900+ cities, convert times between locations, or calculate timezone differences via the `now` keyword.
 
 | Query | Result |
 | --- | --- |
@@ -29,13 +23,19 @@ Runs natively on macOS JavaScript (JXA) with **zero external dependencies** — 
 | `now 2026-03-15T14:30:00Z in chennai` | ISO 8601 timestamp lookup |
 | `now 1700000000 in tokyo` | Unix epoch timestamp lookup |
 
-### Actions
-
 - `↩` Copy formatted summary (`12:30 PM IST · Chennai, India (Tue, Apr 21)`)
 - `⌘↩` Copy time only (`12:30 PM`)
 - `⌥↩` Copy ISO 8601 timestamp
 - `⌃↩` Copy Unix timestamp
 - `⌘L` Display in Alfred Large Type
+
+## Setup
+
+Runs natively on macOS JavaScript (JXA) with no external dependencies. Open **Configure Workflow** in Alfred to customize the trigger keyword (`now`), pinned locations, 12h/24h/seconds format, or live refresh.
+
+## Install
+
+Download `World Time.alfredworkflow` from [Releases](https://github.com/kaushikgopal/alfred-workflows/releases) (or double-click `world-time/World Time.alfredworkflow`).
 
 ## Development & Validation
 

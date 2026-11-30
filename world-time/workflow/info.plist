@@ -23,7 +23,7 @@
 		</array>
 	</dict>
 	<key>createdby</key>
-	<string>kaush</string>
+	<string>Kaushik Gopal</string>
 	<key>description</key>
 	<string>Instant offline world clock and Raycast-style timezone converter. Zero dependencies.</string>
 	<key>disabled</key>
@@ -247,6 +247,6 @@ UTC</string>
 	<key>version</key>
 	<string>1.0.0</string>
 	<key>webaddress</key>
-	<string>https://github.com/kaushikgopal/alfred-workflows</string>
+	<string>https://github.com/kaushikgopal/alfred-workflows/tree/master/world-time</string>
 </dict>
 </plist>

@@ -47,7 +47,7 @@
 		</array>
 	</dict>
 	<key>createdby</key>
-	<string>kaush</string>
+	<string>Kaushik Gopal</string>
 	<key>description</key>
 	<string>Non-destructive image optimization and format conversion (WebP, JPEG, PNG, AVIF, HEIC, TIFF, GIF) via Alfred 6 Universal Actions.</string>
 	<key>disabled</key>
@@ -213,6 +213,6 @@ Requires macOS built-ins (sips) plus Homebrew webp (cwebp/gif2webp) for WebP out
 	<key>version</key>
 	<string>1.0.0</string>
 	<key>webaddress</key>
-	<string>https://kau.sh</string>
+	<string>https://github.com/kaushikgopal/alfred-workflows/tree/master/image-tools</string>
 </dict>
 </plist>

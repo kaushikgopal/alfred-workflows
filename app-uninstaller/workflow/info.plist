@@ -36,7 +36,7 @@
 		</array>
 	</dict>
 	<key>createdby</key>
-	<string>kaush</string>
+	<string>Kaushik Gopal</string>
 	<key>description</key>
 	<string>Cleanly uninstall macOS applications and their leftover preferences, caches, containers, launch agents, and extensions without third-party uninstaller apps.</string>
 	<key>disabled</key>
@@ -205,6 +205,6 @@ Cleanly uninstall macOS applications and their leftover files (preferences, cach
 	<key>version</key>
 	<string>1.0.0</string>
 	<key>webaddress</key>
-	<string>https://kau.sh</string>
+	<string>https://github.com/kaushikgopal/alfred-workflows/tree/master/app-uninstaller</string>
 </dict>
 </plist>

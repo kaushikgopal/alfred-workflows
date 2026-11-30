@@ -36,7 +36,7 @@
 		</array>
 	</dict>
 	<key>createdby</key>
-	<string>kaush</string>
+	<string>Kaushik Gopal</string>
 	<key>description</key>
 	<string>Choose and paste a literal XDG variable name.</string>
 	<key>disabled</key>
@@ -57,7 +57,7 @@
 				<key>items</key>
 				<string>[{"title": "$XDG_BIN_HOME", "subtitle": "~/.local/bin — user-installed executables (conventional path)", "arg": "$XDG_BIN_HOME"}, {"title": "$XDG_CACHE_HOME", "subtitle": "~/.cache — data you can regenerate", "arg": "$XDG_CACHE_HOME"}, {"title": "$XDG_CONFIG_HOME", "subtitle": "~/.config — settings and preferences", "arg": "$XDG_CONFIG_HOME"}, {"title": "$XDG_DATA_HOME", "subtitle": "~/.local/share — assets, databases, and installed files", "arg": "$XDG_DATA_HOME"}, {"title": "$XDG_RUNTIME_DIR", "subtitle": "No default — session files such as sockets and named pipes", "arg": "$XDG_RUNTIME_DIR"}, {"title": "$XDG_STATE_HOME", "subtitle": "~/.local/state — persistent logs, history, and undo data", "arg": "$XDG_STATE_HOME"}]</string>
 				<key>keyword</key>
-				<string>xdg</string>
+				<string>{var:keyword}</string>
 				<key>matchmode</key>
 				<integer>0</integer>
 				<key>runningsubtext</key>
@@ -140,12 +140,34 @@
 		</dict>
 	</dict>
 	<key>userconfigurationconfig</key>
-	<array/>
+	<array>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string>xdg</string>
+				<key>placeholder</key>
+				<string>xdg</string>
+				<key>required</key>
+				<true/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string>Keyword to list XDG Base Directory variables in Alfred.</string>
+			<key>label</key>
+			<string>Keyword</string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>keyword</string>
+		</dict>
+	</array>
 	<key>variablesdontexport</key>
 	<array/>
 	<key>version</key>
-	<string>1.0</string>
+	<string>1.0.0</string>
 	<key>webaddress</key>
-	<string>https://kau.sh</string>
+	<string>https://github.com/kaushikgopal/alfred-workflows/tree/master/xdg-base-directories</string>
 </dict>
 </plist>

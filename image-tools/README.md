@@ -1,8 +1,10 @@
-# Image Tools (Alfred 6 Workflow)
+# Image Tools (Optimize & Convert)
 
 Non-destructive image optimization and format conversion from Finder via Alfred 6 Universal Actions.
 
-## Universal Actions
+## Usage
+
+Optimize or convert selected image files (WebP, JPEG, PNG, AVIF, HEIC, TIFF, GIF) via the Universal Action.
 
 Select one or more image files in Finder and open Alfred Universal Actions:
 
@@ -14,7 +16,7 @@ Select one or more image files in Finder and open Alfred Universal Actions:
    - Press **`⌘P`** to measure actual encoded sizes in a temporary folder before writing any files.
    - Press **`↩︎`** (or **`⌘↩`**) to convert and review per-file results in place.
 
-## Tool Requirements
+## Setup
 
 - **Built-in macOS (`sips`):** Handles JPEG, PNG, HEIC, AVIF, TIFF, and GIF.
 - **WebP (`brew install webp`):** Required for WebP encoding (`cwebp`, `gif2webp`), because macOS ImageIO only reads WebP.

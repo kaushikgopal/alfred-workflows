@@ -1,11 +1,10 @@
-# App Uninstaller (Alfred 6 Workflow)
+# App Uninstaller
 
-Cleanly uninstall macOS applications and their leftover files (preferences, caches, application support, containers, group containers, saved state, logs, launch agents, and extensions) directly from Alfred 6—no third-party uninstaller app or unsigned binary required.
+Cleanly uninstall macOS applications and their leftover preferences, caches, containers, launch agents, and extensions directly from Alfred 6—no third-party uninstaller app or unsigned binary required.
 
 ## Usage
 
-1. **Keyword (`uninstall`):** Type `uninstall` in Alfred to search installed apps in `/Applications`, `/Applications/Utilities`, and `~/Applications`, then press `↩︎` to inspect leftovers.
-2. **Universal Action (`Uninstall Application`):** Select any `.app` in Alfred or Finder, trigger Universal Actions, and choose **Uninstall Application**.
+Search installed macOS applications and inspect their leftover files via the `uninstall` keyword, or select any `.app` via the Universal Action.
 
 Inside the native Alfred 6 review window (`uninstall.alfredui`):
 - Review every discovered item with category, path, size, and match reason.
@@ -14,11 +13,11 @@ Inside the native Alfred 6 review window (`uninstall.alfredui`):
 - Press **`↩︎`** (or **`⌘↩`**) to move all selected items safely to the macOS **Trash** via Finder (reversible, with Touch ID/password prompt for `/Library` items).
 - Press **`⌘R`** to rescan.
 
-## Permissions & Notes
+## Setup
 
+- **Alfred 6:** Uses a native `.alfredui` preview window.
 - **Full Disk Access:** Grant Alfred Full Disk Access in *System Settings → Privacy & Security → Full Disk Access* so it can inspect sandboxed `~/Library/Containers` and `~/Library/Group Containers`.
-- **System / Protected Apps:** SIP-protected macOS apps (`/System/...`) and Alfred itself are blocked from uninstall.
-- **Vendor Uninstallers:** Apps that install kernel/system extensions or root `LaunchDaemons` are flagged with a warning in the preview.
+- **Safety:** SIP-protected macOS apps (`/System/...`) and Alfred itself are blocked from uninstall. Apps that install kernel/system extensions or root `LaunchDaemons` are flagged with a warning in the preview.
 
 ## Install
 

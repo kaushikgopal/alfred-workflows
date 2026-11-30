@@ -1,4 +1,4 @@
-This repository contains my [Alfred](http://alfredapp.com/) extensions and others' Alfred extensions that I've customized to my taste.
+This repository contains [Alfred](https://www.alfredapp.com/) workflows by [Kaushik Gopal](https://kau.sh) (plus customized extensions). For write-ups and tips, see [kau.sh/tags/alfred](https://kau.sh/tags/alfred).
 
 # INSTALLATION
 

@@ -89,7 +89,7 @@
 		</array>
 	</dict>
 	<key>createdby</key>
-	<string>kaush | iAli</string>
+	<string>Kaushik Gopal | iAli</string>
 	<key>description</key>
 	<string>Search emojis and insert or copy them</string>
 	<key>disabled</key>
@@ -243,11 +243,11 @@
 				<key>focusedappvariablename</key>
 				<string></string>
 				<key>hotkey</key>
-				<integer>49</integer>
+				<integer>0</integer>
 				<key>hotmod</key>
-				<integer>1310720</integer>
+				<integer>0</integer>
 				<key>hotstring</key>
-				<string>Space</string>
+				<string></string>
 				<key>leftcursor</key>
 				<false/>
 				<key>modsmode</key>
@@ -411,6 +411,6 @@ Configure the Hotkey for faster triggering.
 	<key>version</key>
 	<string>26.1</string>
 	<key>webaddress</key>
-	<string>https://kau.sh</string>
+	<string>https://github.com/kaushikgopal/alfred-workflows/tree/master/emoji-search</string>
 </dict>
 </plist>

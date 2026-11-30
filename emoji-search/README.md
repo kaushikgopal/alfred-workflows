@@ -1,6 +1,13 @@
 # Emoji Search (Custom Unicode & Symbol Additions)
 
-Source and maintenance assets for the customized `Emoji Search` Alfred workflow (`kau.sh.alfred.emojisearch`).
+Search emojis, curated symbols, and Unicode characters (by name, glyph, or code point) and insert or copy them in Alfred.
+
+## Usage
+
+Search emojis, curated symbols, and Unicode characters in List View or Grid View via the `emoji` keyword (or configure a Hotkey in Alfred).
+
+- `↩` Paste the selected character into the frontmost app.
+- Open **Configure Workflow** in Alfred to customize the keyword (`emoji`) and switch between **Grid View** and **List View**.
 
 ## What is tracked here
 
