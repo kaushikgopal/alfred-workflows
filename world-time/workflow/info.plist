@@ -121,10 +121,11 @@ Instant offline world clock and Raycast-style timezone converter for Alfred. Run
 
 ### Actions
 
-- `↩` Copy time &amp; location summary
+- `↩` Copy human-readable date &amp; time (e.g. `Dec 1, 2026 (Tue) - 20:08`)
 - `⌘↩` Copy time only
 - `⌥↩` Copy ISO 8601 timestamp
 - `⌃↩` Copy Unix epoch timestamp
+- `⌘Y` / `⇧` Quick Look city detail view (sunrise, sunset, daylight length, solar elevation, DST)
 - `⌘L` Show in Large Type</string>
 	<key>uidata</key>
 	<dict>
@@ -165,6 +166,27 @@ Instant offline world clock and Raycast-style timezone converter for Alfred. Run
 			<string>textfield</string>
 			<key>variable</key>
 			<string>keyword</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>placeholder</key>
+				<string>e.g. Santa Clara, CA or San Francisco (defaults to Mac timezone)</string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string>Optional home city (e.g. Santa Clara, CA). Replaces your Local row when in the same timezone; shown alongside Local when you travel.</string>
+			<key>label</key>
+			<string>Home Location</string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>home_location</string>
 		</dict>
 		<dict>
 			<key>config</key>
@@ -242,6 +264,95 @@ UTC</string>
 			<string>checkbox</string>
 			<key>variable</key>
 			<string>live_refresh</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string>F</string>
+				<key>pairs</key>
+				<array>
+					<array>
+						<string>Fahrenheit (°F)</string>
+						<string>F</string>
+					</array>
+					<array>
+						<string>Celsius (°C)</string>
+						<string>C</string>
+					</array>
+					<array>
+						<string>Both (°F / °C)</string>
+						<string>both</string>
+					</array>
+				</array>
+			</dict>
+			<key>description</key>
+			<string>Temperature unit shown in the ⌘Y Quick Look detail view.</string>
+			<key>label</key>
+			<string>Temperature Unit</string>
+			<key>type</key>
+			<string>popupbutton</string>
+			<key>variable</key>
+			<string>temp_unit</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<true/>
+				<key>required</key>
+				<false/>
+				<key>text</key>
+				<string>Fetch Wikipedia city photos &amp; live weather / AQI / pollen in the background</string>
+			</dict>
+			<key>description</key>
+			<string>Cached locally for the ⌘Y detail view. Turn off for strict offline-only mode.</string>
+			<key>label</key>
+			<string>City Photos &amp; Weather</string>
+			<key>type</key>
+			<string>checkbox</string>
+			<key>variable</key>
+			<string>fetch_city_extras</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>placeholder</key>
+				<string>Optional — falls back to free Open-Meteo (Europe)</string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string>Optional Google Pollen API key for US &amp; global Tree/Grass/Weed pollen (5,000 free req/mo). Leave blank to use free Open-Meteo pollen where available.</string>
+			<key>label</key>
+			<string>Google Pollen API Key</string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>google_pollen_api_key</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string></string>
+				<key>required</key>
+				<false/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string>Optional custom city photos (one per line: City: https://... or City: file:///...). Overrides the automatic Wikipedia / Wikivoyage / landmark photo lookup. Lines starting with # are ignored.</string>
+			<key>label</key>
+			<string>Custom City Photos</string>
+			<key>type</key>
+			<string>textarea</string>
+			<key>variable</key>
+			<string>custom_city_photos</string>
 		</dict>
 	</array>
 	<key>version</key>

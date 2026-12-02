@@ -55,7 +55,41 @@ function makePlaceLabelShort(place) {
   return comma > 0 ? place.label.slice(0, comma) : place.label;
 }
 
-function buildClockItem(date, place, opts, tz) {
+function slugifyPreviewKey(label, timeZone) {
+  return `${label}-${timeZone}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+}
+
+function attachPreview(item, model, deps) {
+  const { tz, preview, writePreview, getCityMeta, weather, tempUnit } = deps;
+  if (!preview || typeof writePreview !== "function") return item;
+  try {
+    const slug = slugifyPreviewKey(model.place.label, model.place.tz);
+    if (typeof getCityMeta === "function") {
+      const meta = getCityMeta(slug, model.place);
+      if (meta) {
+        if (meta.photoUrl) model.photoUrl = meta.photoUrl;
+        if (meta.weather && weather && typeof weather.formatWeatherSummary === "function") {
+          model.weatherSummary = weather.formatWeatherSummary(meta.weather, tempUnit);
+        }
+      }
+    }
+    const html = preview.renderCityDetailHtml(model, tz);
+    const url = writePreview(slug, html);
+    if (url) {
+      item.quicklookurl = url;
+    }
+  } catch (_) {
+    // Never let preview generation break Script Filter results
+  }
+  return item;
+}
+
+function buildClockItem(date, place, opts, deps) {
+  const { tz, sun } = deps;
   const {
     localTz,
     baseTz,
@@ -78,7 +112,7 @@ function buildClockItem(date, place, opts, tz) {
   const diffMin = offsetMin - refOffsetMin;
   const dayDelta = tz.getCalendarDayDelta(date, place.tz, refTz);
   const dayBadge = formatDayBadge(dayDelta);
-  const flag = tz.countryCodeToFlag(place.countryCode);
+  const flag = isHome ? "🏠" : tz.countryCodeToFlag(place.countryCode);
   const dateSuffix = tz.isDifferentCalendarDay(date, place.tz, nowDate, localTz)
     ? ` · ${tz.formatDateWithYear(date, place.tz)}`
     : "";
@@ -88,25 +122,42 @@ function buildClockItem(date, place, opts, tz) {
   const title = `${prefixTitle}${timeStr}${dayBadge} · ${place.label}`;
 
   let subtitle;
-  if (isHome) {
+  let contextLine;
+  if (isHome && place.tz === localTz) {
     subtitle = `🏠 Local · ${utcStr}${dateSuffix}`;
+    contextLine = "🏠 Your time zone";
+  } else if (isHome) {
+    const relStr = tz.formatRelativeDiff(diffMin, refLabel);
+    subtitle = `🏠 Home · ${utcStr} · ${relStr}${dateSuffix}`;
+    contextLine = `🏠 Home · ${relStr}`;
+  } else if (opts.isLocal) {
+    subtitle = `📍 Local · ${utcStr}${dateSuffix}`;
+    contextLine = "📍 Local time";
   } else {
     const relStr = tz.formatRelativeDiff(diffMin, refLabel);
     subtitle = `${flag} ${utcStr} · ${relStr}${dateSuffix}`;
+    contextLine = relStr;
   }
 
-  const copySummary = `${timeStr} ${abbrev} · ${place.label} (${dateStr})`;
+  const humanCopy = tz.formatHumanDateTime(date, place.tz, timeFormat);
   const isoStr = tz.formatIso8601(date, place.tz);
   const unixStr = String(Math.floor(date.getTime() / 1000));
 
-  return {
+  const solarPhase =
+    sun && typeof sun.getSolarDayPhase === "function"
+      ? sun.getSolarDayPhase(place.lat, place.lon, date)
+      : null;
+
+  const item = {
     title,
     subtitle,
-    arg: copySummary,
+    arg: humanCopy,
     valid: true,
-    icon: { path: isHome ? "icons/home.png" : tz.getDayPhaseIcon(date, place.tz) },
+    icon: {
+      path: tz.getDayPhaseIcon(date, place.tz, solarPhase),
+    },
     text: {
-      copy: copySummary,
+      copy: humanCopy,
       largetype: `${timeStr}${dayBadge}\n${place.label}\n${dateStr} · ${tzTag}`,
     },
     mods: {
@@ -127,9 +178,45 @@ function buildClockItem(date, place, opts, tz) {
       },
     },
   };
+
+  if (deps.preview && typeof deps.writePreview === "function") {
+    const solar = sun
+      ? sun.getSolarInfo(place.lat, place.lon, place.tz, date, tz)
+      : null;
+    const iconRel = item.icon.path;
+    const iconUrl =
+      typeof deps.resolveIconUrl === "function"
+        ? deps.resolveIconUrl(iconRel)
+        : deps.iconsBaseUrl
+          ? `${deps.iconsBaseUrl}/${iconRel.replace(/^icons\//, "")}`
+          : "";
+    attachPreview(
+      item,
+      {
+        date,
+        place,
+        contextLine,
+        timeStr,
+        dayBadge,
+        longDate: tz.formatLongDate(date, place.tz),
+        flag,
+        utcStr,
+        abbrev,
+        zoneLongName: tz.getZoneLongName(date, place.tz),
+        dst: tz.findNextDstChange(date, place.tz),
+        solar,
+        timeFormat,
+        iconUrl,
+      },
+      deps
+    );
+  }
+
+  return item;
 }
 
-function buildConversionHeroItem(date, fromPlace, toPlace, timeFormat, tz) {
+function buildConversionHeroItem(date, fromPlace, toPlace, timeFormat, deps) {
+  const { tz, sun } = deps;
   const fromTime = tz.formatTime(date, fromPlace.tz, timeFormat);
   const toTime = tz.formatTime(date, toPlace.tz, timeFormat);
   const fromDate = tz.formatShortDate(date, fromPlace.tz);
@@ -150,18 +237,18 @@ function buildConversionHeroItem(date, fromPlace, toPlace, timeFormat, tz) {
 
   const title = `${fromTime} ${fromShort} → ${toTime}${dayBadge} ${toShort}`;
   const subtitle = `${fromFlag} ${fromDate} (${fromAbbrev}) → ${toFlag} ${toDate} (${toAbbrev}) · ${relStr}`;
-  const copySummary = `${fromTime} ${fromAbbrev} (${fromShort}) → ${toTime} ${toAbbrev} (${toShort}, ${toDate})`;
+  const humanCopy = tz.formatHumanDateTime(date, toPlace.tz, timeFormat);
   const isoStr = tz.formatIso8601(date, toPlace.tz);
   const unixStr = String(Math.floor(date.getTime() / 1000));
 
-  return {
+  const item = {
     title,
     subtitle,
-    arg: copySummary,
+    arg: humanCopy,
     valid: true,
     icon: { path: "icons/convert.png" },
     text: {
-      copy: copySummary,
+      copy: humanCopy,
       largetype: `${fromTime} ${fromShort}\n↓\n${toTime}${dayBadge} ${toShort}\n${toDate} · ${toAbbrev}`,
     },
     mods: {
@@ -182,6 +269,42 @@ function buildConversionHeroItem(date, fromPlace, toPlace, timeFormat, tz) {
       },
     },
   };
+
+  if (deps.preview && typeof deps.writePreview === "function") {
+    const solar = sun
+      ? sun.getSolarInfo(toPlace.lat, toPlace.lon, toPlace.tz, date, tz)
+      : null;
+    const targetPhase = sun ? sun.getSolarDayPhase(toPlace.lat, toPlace.lon, date) : null;
+    const iconRel = tz.getDayPhaseIcon(date, toPlace.tz, targetPhase);
+    const iconUrl =
+      typeof deps.resolveIconUrl === "function"
+        ? deps.resolveIconUrl(iconRel)
+        : deps.iconsBaseUrl
+          ? `${deps.iconsBaseUrl}/${iconRel.replace(/^icons\//, "")}`
+          : "";
+    attachPreview(
+      item,
+      {
+        date,
+        place: toPlace,
+        contextLine: `When it's ${fromTime} in ${fromShort}…`,
+        timeStr: toTime,
+        dayBadge,
+        longDate: tz.formatLongDate(date, toPlace.tz),
+        flag: toFlag,
+        utcStr: tz.formatUtcOffset(tz.getOffsetMinutes(date, toPlace.tz)),
+        abbrev: toAbbrev,
+        zoneLongName: tz.getZoneLongName(date, toPlace.tz),
+        dst: tz.findNextDstChange(date, toPlace.tz),
+        solar,
+        timeFormat,
+        iconUrl,
+      },
+      deps
+    );
+  }
+
+  return item;
 }
 
 function buildNotFoundItem(query) {
@@ -193,14 +316,70 @@ function buildNotFoundItem(query) {
   };
 }
 
-function makeLocalPlace(localTz) {
+const US_STATE_ABBREVS = new Set([
+  "al", "ak", "az", "ar", "ca", "co", "ct", "de", "fl", "ga",
+  "hi", "id", "il", "in", "ia", "ks", "ky", "la", "me", "md",
+  "ma", "mi", "mn", "ms", "mo", "mt", "ne", "nv", "nh", "nj",
+  "nm", "ny", "nc", "nd", "oh", "ok", "or", "pa", "ri", "sc",
+  "sd", "tn", "tx", "ut", "vt", "va", "wa", "wv", "wi", "wy", "dc",
+]);
+
+function resolveHomePlace(homeLocation, localTz, placeIndex) {
+  const trimmedHome = typeof homeLocation === "string" ? homeLocation.trim() : "";
+  if (!trimmedHome || !placeIndex || typeof placeIndex.searchPlaces !== "function") {
+    return null;
+  }
+
+  let match = null;
+  if (trimmedHome.includes(",")) {
+    const [leftRaw, rightRaw] = trimmedHome.split(",");
+    const left = (leftRaw || "").trim();
+    const right = (rightRaw || "").trim().toLowerCase();
+    if (left && US_STATE_ABBREVS.has(right)) {
+      const candidates = placeIndex.searchPlaces(left, 10).filter((m) => m.countryCode === "US");
+      match = candidates.find((m) => m.tz === localTz) || candidates[0] || null;
+    }
+  }
+
+  if (!match) {
+    const candidates = placeIndex.searchPlaces(trimmedHome, 8);
+    match = candidates.find((m) => m.tz === localTz) || candidates[0] || null;
+  }
+
+  if (!match && trimmedHome.includes(",")) {
+    const cityOnly = trimmedHome.split(",")[0].trim();
+    if (cityOnly) {
+      const candidates = placeIndex.searchPlaces(cityOnly, 8);
+      match = candidates.find((m) => m.tz === localTz) || candidates[0] || null;
+    }
+  }
+
+  if (!match) return null;
+  return {
+    label: trimmedHome.includes(",") ? trimmedHome : makePlaceLabelShort(match),
+    countryCode: match.countryCode || "",
+    countryName: match.countryName || "",
+    tz: match.tz,
+    kind: "home",
+    lat: match.lat,
+    lon: match.lon,
+  };
+}
+
+function makeLocalPlace(localTz, placeIndex) {
   const city = localTz.includes("/") ? localTz.split("/").pop().replace(/_/g, " ") : localTz;
+  const coords =
+    placeIndex && typeof placeIndex.getCoordsForTz === "function"
+      ? placeIndex.getCoordsForTz(localTz)
+      : null;
   return {
     label: city,
     countryCode: "",
     countryName: "",
     tz: localTz,
     kind: "local",
+    lat: coords ? coords.lat : null,
+    lon: coords ? coords.lon : null,
   };
 }
 
@@ -229,20 +408,48 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
   const rerunSeconds =
     timeFormat === "12h_sec" || timeFormat === "24h_sec" ? 1 : 10;
 
-  const localPlace = makeLocalPlace(localTz);
+  const rawLocalPlace = makeLocalPlace(localTz, placeIndex);
+  const homePlace = resolveHomePlace(config.homeLocation, localTz, placeIndex);
+  const homeSameAsLocal = Boolean(homePlace && homePlace.tz === localTz);
+  const localPlace = homeSameAsLocal ? homePlace : rawLocalPlace;
+
   const parsed = parser.parseQuery(rawQuery);
   const items = [];
   let shouldRerun = false;
   const clockItem = (date, place, extra = {}) =>
-    buildClockItem(date, place, { localTz, timeFormat, nowDate, ...extra }, tz);
+    buildClockItem(date, place, { localTz, timeFormat, nowDate, ...extra }, deps);
+
+  function pushLocalAndHome(date) {
+    if (homePlace && homeSameAsLocal) {
+      items.push(clockItem(date, homePlace, { isHome: true }));
+    } else if (homePlace) {
+      items.push(clockItem(date, rawLocalPlace, { isLocal: true }));
+      items.push(clockItem(date, homePlace, { isHome: true }));
+    } else {
+      items.push(clockItem(date, rawLocalPlace, { isHome: true }));
+    }
+  }
+
+  function pushPinned(date, skipTzs = []) {
+    const pinned = getPinnedPlaces(config, placeIndex);
+    const homeShort = homePlace ? makePlaceLabelShort(homePlace).toLowerCase() : "";
+    for (let i = 0; i < pinned.length; i++) {
+      if (skipTzs.includes(pinned[i].tz)) continue;
+      if (
+        homePlace &&
+        pinned[i].tz === homePlace.tz &&
+        makePlaceLabelShort(pinned[i]).toLowerCase() === homeShort
+      ) {
+        continue;
+      }
+      items.push(clockItem(date, pinned[i]));
+    }
+  }
 
   if (parsed.kind === "pinned") {
     shouldRerun = true;
-    items.push(clockItem(nowDate, localPlace, { isHome: true }));
-    const pinned = getPinnedPlaces(config, placeIndex);
-    for (let i = 0; i < pinned.length; i++) {
-      items.push(clockItem(nowDate, pinned[i]));
-    }
+    pushLocalAndHome(nowDate);
+    pushPinned(nowDate);
   } else if (parsed.kind === "place") {
     shouldRerun = true;
     const matches = placeIndex.searchPlaces(parsed.placeQuery, 8);
@@ -343,7 +550,7 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
         } else {
           const primaryTarget = targets[0];
           items.push(
-            buildConversionHeroItem(instant, fromPlace, primaryTarget, timeFormat, tz)
+            buildConversionHeroItem(instant, fromPlace, primaryTarget, timeFormat, deps)
           );
           const fromShort = parsed.fromQuery ? makePlaceLabelShort(fromPlace) : "local";
           for (let i = 0; i < targets.length; i++) {
@@ -358,7 +565,7 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
       } else if (parsed.fromQuery) {
         // "5pm chennai" -> convert from Chennai to Local (+ pinned)
         items.push(
-          buildConversionHeroItem(instant, fromPlace, localPlace, timeFormat, tz)
+          buildConversionHeroItem(instant, fromPlace, localPlace, timeFormat, deps)
         );
         items.push(clockItem(instant, localPlace, { isHome: true }));
         items.push(clockItem(instant, fromPlace));

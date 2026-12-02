@@ -132,6 +132,90 @@ function formatDateWithYear(date, timeZone) {
   }).format(date);
 }
 
+function formatLongDate(date, timeZone) {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(date);
+}
+
+function formatHumanDateTime(date, timeZone, timeFormat) {
+  const datePart = formatDateWithYear(date, timeZone);
+  const weekday = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "short",
+  }).format(date);
+  const timePart = formatTime(date, timeZone, timeFormat);
+  return `${datePart} (${weekday}) - ${timePart}`;
+}
+
+function getZoneLongName(date, timeZone) {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      timeZoneName: "long",
+    }).formatToParts(date);
+    for (let i = 0; i < parts.length; i++) {
+      if (parts[i].type === "timeZoneName") {
+        return parts[i].value;
+      }
+    }
+  } catch (_) {
+    // Fallback below
+  }
+  return getZoneAbbrev(date, timeZone);
+}
+
+/**
+ * Find the next UTC offset (DST) transition within `maxDays` days from `fromDate`.
+ * Returns `{ date, shiftMinutes, fromAbbrev, toAbbrev }` or `null`.
+ */
+function findNextDstChange(fromDate, timeZone, maxDays = 185) {
+  const stepMs = 7 * 86400000;
+  const startMs = fromDate.getTime();
+  const endMs = startMs + maxDays * 86400000;
+  const startOffset = getOffsetMinutes(fromDate, timeZone);
+
+  let prevMs = startMs;
+  let nextMs = Math.min(startMs + stepMs, endMs);
+  let foundOffset = null;
+
+  while (prevMs < endMs) {
+    const off = getOffsetMinutes(new Date(nextMs), timeZone);
+    if (off !== startOffset) {
+      foundOffset = off;
+      break;
+    }
+    prevMs = nextMs;
+    nextMs = Math.min(nextMs + stepMs, endMs);
+  }
+
+  if (foundOffset === null) return null;
+
+  // Binary search down to 1-minute precision
+  let lo = prevMs;
+  let hi = nextMs;
+  while (hi - lo > 60000) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (getOffsetMinutes(new Date(mid), timeZone) === startOffset) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+
+  const changeDate = new Date(hi);
+  return {
+    date: changeDate,
+    shiftMinutes: foundOffset - startOffset,
+    fromAbbrev: getZoneAbbrev(new Date(lo), timeZone),
+    toAbbrev: getZoneAbbrev(changeDate, timeZone),
+  };
+}
+
 function isDifferentCalendarDay(dateA, tzA, dateB, tzB) {
   const a = getZoneParts(dateA, tzA);
   const b = getZoneParts(dateB, tzB);
@@ -173,10 +257,14 @@ function formatRelativeDiff(diffMinutes, baseLabel) {
   return `${parts.join(" ")} ${dir} ${baseLabel}`;
 }
 
-function getDayPhaseIcon(date, timeZone) {
+function getDayPhaseIcon(date, timeZone, solarPhase) {
+  if (solarPhase) {
+    return `icons/${solarPhase}.png`;
+  }
   const { hour } = getZoneParts(date, timeZone);
-  if (hour >= 5 && hour < 8) return "icons/dawn.png";
-  if (hour >= 8 && hour < 18) return "icons/day.png";
+  if (hour >= 5 && hour < 9) return "icons/dawn.png";
+  if (hour >= 9 && hour < 14) return "icons/day.png";
+  if (hour >= 14 && hour < 18) return "icons/afternoon.png";
   if (hour >= 18 && hour < 21) return "icons/dusk.png";
   return "icons/night.png";
 }
@@ -212,6 +300,10 @@ const tzModule = {
   formatTime,
   formatShortDate,
   formatDateWithYear,
+  formatLongDate,
+  formatHumanDateTime,
+  getZoneLongName,
+  findNextDstChange,
   isDifferentCalendarDay,
   formatIso8601,
   getCalendarDayDelta,

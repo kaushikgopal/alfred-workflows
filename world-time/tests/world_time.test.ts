@@ -11,12 +11,15 @@ interface Place {
   countryName: string;
   tz: string;
   kind: string;
+  lat: number | null;
+  lon: number | null;
 }
 
 interface PlaceIndex {
   searchPlaces(rawQuery: string, limit?: number): Place[];
   resolvePlace(rawQuery: string): Place | null;
   normalizeQuery(text: string): string;
+  getCoordsForTz(tz: string): { lat: number; lon: number } | null;
 }
 
 interface AlfredMod {
@@ -31,6 +34,7 @@ interface AlfredItem {
   arg?: string;
   valid: boolean;
   icon: { path: string };
+  quicklookurl?: string;
   text?: { copy: string; largetype: string };
   mods?: {
     cmd?: AlfredMod;
@@ -47,6 +51,7 @@ interface AlfredResponse {
 interface WorldTimeConfig {
   localTz: string;
   timeFormat: "12h" | "24h" | "12h_sec" | "24h_sec";
+  homeLocation?: string;
   pinnedLocations: string;
   liveRefresh: boolean;
 }
@@ -61,7 +66,50 @@ function loadCommonJs<T>(filePath: string): T {
   return mod.exports as T;
 }
 
-const tz = loadCommonJs<unknown>(path.join(workflowDir, "lib/tz.js"));
+const tz = loadCommonJs<{
+  formatHumanDateTime(date: Date, timeZone: string, timeFormat: string): string;
+  findNextDstChange(
+    fromDate: Date,
+    timeZone: string
+  ): { date: Date; shiftMinutes: number; fromAbbrev: string; toAbbrev: string } | null;
+}>(path.join(workflowDir, "lib/tz.js"));
+const sun = loadCommonJs<{
+  getSolarInfo(
+    lat: number | null,
+    lon: number | null,
+    timeZone: string,
+    date: Date,
+    tz: unknown
+  ): {
+    sunrise: Date | null;
+    sunset: Date | null;
+    polar: string | null;
+    dayLengthMinutes: number;
+    daylightState: string;
+    elevation: number;
+  } | null;
+}>(path.join(workflowDir, "lib/sun.js"));
+const preview = loadCommonJs<unknown>(path.join(workflowDir, "lib/preview.js"));
+const weather = loadCommonJs<{
+  formatWeatherSummary(
+    data: Record<string, unknown>,
+    tempUnit?: string
+  ): {
+    icon: string;
+    primaryTemp: string;
+    altTemp: string;
+    condition: string;
+    rangeText: string;
+    airLine: string;
+    main: string;
+    secondary: string;
+    pollenLine: string | null;
+  } | null;
+  summarizeGooglePollen(
+    pollenTypeInfo: Array<{ displayName?: string; code?: string; indexInfo?: { value: number; category?: string } }>,
+    plantInfo?: Array<{ displayName?: string; code?: string; indexInfo?: { value: number; category?: string } }>
+  ): { types: Array<{ name: string; value: number; category: string }>; plants: Array<{ name: string; value: number }> } | null;
+}>(path.join(workflowDir, "lib/weather.js"));
 const places = loadCommonJs<{
   createPlaceIndex(raw: unknown): PlaceIndex;
 }>(path.join(workflowDir, "lib/places.js"));
@@ -74,7 +122,13 @@ const alfred = loadCommonJs<{
     nowDate: Date,
     config: WorldTimeConfig,
     placeIndex: PlaceIndex,
-    deps: { tz: unknown; parser: unknown }
+    deps: {
+      tz: unknown;
+      parser: unknown;
+      sun?: unknown;
+      preview?: unknown;
+      writePreview?: (slug: string, html: string) => string;
+    }
   ): AlfredResponse;
 }>(path.join(workflowDir, "lib/alfred.js"));
 
@@ -83,7 +137,7 @@ const rawData: unknown = JSON.parse(
 );
 const placeIndex = places.createPlaceIndex(rawData);
 
-const deps = { tz, parser };
+const deps = { tz, sun, weather, preview, parser };
 
 // Fixed reference instants:
 // Winter (Jan 15, 2026 20:00 UTC -> 12:00 PM PST in SF, 1:30 AM Jan 16 IST in Chennai)
@@ -247,7 +301,7 @@ test("alfred: empty query returns local + pinned with live rerun", () => {
   assert.equal(res.items.length, 7);
   assert.match(res.items[0].title, /12:00 PM · Los Angeles/);
   assert.equal(res.items[0].subtitle, "🏠 Local · UTC -8");
-  assert.equal(res.items[0].icon.path, "icons/home.png");
+  assert.equal(res.items[0].icon.path, "icons/day.png");
   // Same-day remote city omits date suffix
   const nyc = res.items.find((i) => i.title.includes("New York"));
   assert.equal(nyc?.subtitle, "🇺🇸 UTC -5 · 3h ahead of local");
@@ -327,16 +381,187 @@ test("alfred: unknown location returns helpful non-valid fallback item", () => {
   assert.match(res.items[0].title, /No location found/);
 });
 
+test("places: includes accurate coordinates for cities and aliases, null for UTC", () => {
+  const chennai = placeIndex.resolvePlace("chennai");
+  assert.ok(chennai && typeof chennai.lat === "number" && typeof chennai.lon === "number");
+  assert.ok(Math.abs(chennai.lat - 13.08) < 0.2);
+  assert.ok(Math.abs(chennai.lon - 80.27) < 0.2);
+
+  const sf = placeIndex.resolvePlace("sf");
+  assert.ok(sf && typeof sf.lat === "number" && typeof sf.lon === "number");
+  assert.ok(Math.abs(sf.lat - 37.77) < 0.2);
+
+  const utc = placeIndex.resolvePlace("utc");
+  assert.equal(utc?.lat, null);
+  assert.equal(utc?.lon, null);
+});
+
+test("sun & dst: computes offline sunrise/sunset and upcoming DST transitions", () => {
+  const sf = placeIndex.resolvePlace("sf")!;
+  const solar = sun.getSolarInfo(sf.lat, sf.lon, sf.tz, WINTER_NOW, tz);
+  assert.ok(solar && solar.sunrise && solar.sunset);
+  assert.equal(solar.polar, null);
+  // Jan 15 in SF has ~9h 50m daylight
+  assert.ok(solar.dayLengthMinutes > 570 && solar.dayLengthMinutes < 610);
+
+  const dstLa = tz.findNextDstChange(WINTER_NOW, "America/Los_Angeles");
+  assert.ok(dstLa);
+  assert.equal(dstLa.shiftMinutes, 60);
+  assert.equal(dstLa.fromAbbrev, "PST");
+  assert.equal(dstLa.toAbbrev, "PDT");
+
+  const dstIst = tz.findNextDstChange(WINTER_NOW, "Asia/Kolkata");
+  assert.equal(dstIst, null);
+});
+
+test("alfred: Enter copies human-readable date/time and modifiers keep time/ISO/Unix", () => {
+  const dec1 = new Date("2026-12-01T20:08:00Z");
+  const cfg24: WorldTimeConfig = { ...baseConfig, timeFormat: "24h" };
+  const res = alfred.evaluateQuery("in london", dec1, cfg24, placeIndex, deps);
+  assert.equal(res.items[0].arg, "Dec 1, 2026 (Tue) - 20:08");
+  assert.equal(res.items[0].text?.copy, "Dec 1, 2026 (Tue) - 20:08");
+  assert.equal(res.items[0].mods?.cmd?.arg, "20:08");
+  assert.equal(res.items[0].mods?.alt?.arg, "2026-12-01T20:08:00Z");
+  assert.equal(res.items[0].mods?.ctrl?.arg, String(Math.floor(dec1.getTime() / 1000)));
+});
+
+test("alfred: attaches Quick Look HTML detail preview with sunrise/sunset and DST", () => {
+  const written = new Map<string, string>();
+  const res = alfred.evaluateQuery("in chennai", WINTER_NOW, baseConfig, placeIndex, {
+    ...deps,
+    writePreview(slug, html) {
+      written.set(slug, html);
+      return `file:///tmp/${slug}.html`;
+    },
+  });
+  assert.ok(res.items[0].quicklookurl?.startsWith("file:///tmp/"));
+  const html = written.values().next().value as string;
+  assert.match(html, /Chennai/);
+  assert.match(html, /Sun elevation:/);
+  assert.match(html, /Day length:/);
+  assert.match(html, /Asia\/Kolkata/);
+});
+
+test("alfred: solar-aware 5-phase icons distinguish morning, noon, afternoon, evening, and night", () => {
+  // San Francisco on Jul 15, 2026 (PDT = UTC-7):
+  // 07:00 PDT (14:00Z) -> morning/dawn; 12:30 PDT (19:30Z) -> day; 16:30 PDT (23:30Z) -> afternoon;
+  // 20:15 PDT (Jul 16 03:15Z) -> dusk; 23:00 PDT (Jul 16 06:00Z) -> night
+  const cases: Array<[string, string]> = [
+    ["2026-07-15T14:00:00Z", "icons/dawn.png"],
+    ["2026-07-15T19:30:00Z", "icons/day.png"],
+    ["2026-07-15T23:30:00Z", "icons/afternoon.png"],
+    ["2026-07-16T03:15:00Z", "icons/dusk.png"],
+    ["2026-07-16T06:00:00Z", "icons/night.png"],
+  ];
+  for (const [iso, expectedIcon] of cases) {
+    const res = alfred.evaluateQuery("in sf", new Date(iso), baseConfig, placeIndex, deps);
+    assert.equal(res.items[0].icon.path, expectedIcon, `expected ${expectedIcon} at ${iso}`);
+  }
+  // UTC has no coordinates -> falls back cleanly to 5 clock-hour buckets
+  const utcAfternoon = alfred.evaluateQuery("in utc", new Date("2026-07-15T15:30:00Z"), baseConfig, placeIndex, deps);
+  assert.equal(utcAfternoon.items[0].icon.path, "icons/afternoon.png");
+});
+
+test("weather: formats temperature, conditions, AQI, and pollen cleanly", () => {
+  const summary = weather.formatWeatherSummary(
+    {
+      tempC: 16.4,
+      feelsLikeC: 14.0,
+      weatherCode: 2,
+      highC: 19.2,
+      lowC: 11.1,
+      usAqi: 32,
+      pollen: { grass: 28, birch: 4, alder: 0 },
+    },
+    "F"
+  );
+  assert.ok(summary);
+  assert.equal(summary.primaryTemp, "62°F");
+  assert.equal(summary.altTemp, "/16°C");
+  assert.equal(summary.condition, "Partly cloudy");
+  assert.match(summary.rangeText, /H 67° L 52°/);
+  assert.equal(summary.airLine, "AQI 32 (Good) · Pollen: Moderate (Grass 28, Birch 4 gr/m³)");
+
+  const googlePollen = weather.summarizeGooglePollen(
+    [
+      { displayName: "Tree", indexInfo: { value: 4, category: "High" } },
+      { displayName: "Grass", indexInfo: { value: 3, category: "Moderate" } },
+      { displayName: "Weed", indexInfo: { value: 1, category: "Very Low" } },
+    ],
+    [
+      { displayName: "Oak", indexInfo: { value: 4, category: "High" } },
+      { displayName: "Juniper", indexInfo: { value: 3, category: "Moderate" } },
+      { displayName: "Birch", indexInfo: { value: 1, category: "Very Low" } },
+    ]
+  );
+  assert.ok(googlePollen);
+  assert.equal(googlePollen.types.length, 3);
+  assert.equal(googlePollen.plants.length, 2);
+
+  const withGoogle = weather.formatWeatherSummary(
+    {
+      tempC: 20,
+      weatherCode: 0,
+      highC: 22,
+      lowC: 14,
+      usAqi: 25,
+      googlePollen,
+      pollen: { grass: 0 },
+    },
+    "F"
+  );
+  assert.ok(withGoogle);
+  assert.equal(
+    withGoogle.airLine,
+    "AQI 25 (Good) · Pollen: Tree High · Grass Moderate · Weed Very Low (Oak, Juniper)"
+  );
+});
+
+test("alfred: homeLocation replaces local when in same timezone, and shows both when traveling", () => {
+  const scCfg: WorldTimeConfig = { ...baseConfig, homeLocation: "Santa Clara, CA" };
+  const res = alfred.evaluateQuery("", WINTER_NOW, scCfg, placeIndex, deps);
+  assert.match(res.items[0].title, /12:00 PM · Santa Clara, CA/);
+  assert.equal(res.items[0].icon.path, "icons/day.png");
+  assert.equal(res.items.some((i) => i.title.includes("Los Angeles")), false);
+
+  // Deduplicates San Francisco when it's both homeLocation and in pinnedLocations
+  const sfCfg: WorldTimeConfig = { ...baseConfig, homeLocation: "San Francisco" };
+  const sfRes = alfred.evaluateQuery("", WINTER_NOW, sfCfg, placeIndex, deps);
+  assert.match(sfRes.items[0].title, /12:00 PM · San Francisco/);
+  assert.equal(
+    sfRes.items.filter((i) => i.title.includes("San Francisco")).length,
+    1
+  );
+
+  // When traveling to New York, shows Local (New York) AND Home (Santa Clara, CA)
+  const travelCfg: WorldTimeConfig = {
+    ...baseConfig,
+    localTz: "America/New_York",
+    homeLocation: "Santa Clara, CA",
+  };
+  const travelRes = alfred.evaluateQuery("", WINTER_NOW, travelCfg, placeIndex, deps);
+  assert.match(travelRes.items[0].title, /3:00 PM · New York/);
+  assert.match(travelRes.items[0].subtitle, /📍 Local/);
+  assert.match(travelRes.items[1].title, /12:00 PM · Santa Clara, CA/);
+  assert.match(travelRes.items[1].subtitle, /🏠 Home · UTC -8 · 3h behind local/);
+});
+
 test("e2e JXA: ./world_time.js runs via macOS osascript and returns valid Alfred JSON", () => {
   const queries = ["", "in chennai", "in india", "in beijing", "5pm ldn in sf", "diff paris"];
   for (const q of queries) {
     const out = execFileSync("./world_time.js", q ? [q] : [], {
       cwd: workflowDir,
       encoding: "utf8",
+      env: { ...process.env, fetch_city_extras: "0" },
     });
     const parsed = JSON.parse(out) as AlfredResponse;
     assert.ok(Array.isArray(parsed.items), `items array missing for query: ${q}`);
     assert.ok(parsed.items.length > 0, `no items returned for query: ${q}`);
     assert.ok(parsed.items[0].title, `missing title for query: ${q}`);
+    if (q !== "diff paris") {
+      const ql = parsed.items[0].quicklookurl;
+      assert.ok(ql && ql.startsWith("file://"), `missing quicklookurl for query: ${q}`);
+      assert.ok(fs.existsSync(fileURLToPath(ql)), `preview HTML file missing for query: ${q}`);
+    }
   }
 });

@@ -46,15 +46,16 @@ Or check the exact time difference between any two locations (e.g., `now diff ch
 | `now 2026-03-15T14:30:00Z in chennai` | ISO 8601 timestamp lookup |
 | `now 1700000000 in tokyo` | Unix epoch timestamp lookup |
 
-- `↩` Copy formatted summary (`12:30 PM IST · Chennai, India (Tue, Apr 21)`)
-- `⌘↩` Copy time only (`12:30 PM`)
+- `↩` Copy human-readable date & time (`Dec 1, 2026 (Tue) - 20:08`)
+- `⌘↩` Copy time only (`20:08`)
 - `⌥↩` Copy ISO 8601 timestamp
 - `⌃↩` Copy Unix timestamp
+- `⌘Y` / `⇧` Quick Look city detail view (Wikipedia city photo, sunrise/sunset, daylight length, solar elevation, weather, AQI, pollen, and upcoming DST changes)
 - `⌘L` Display in Alfred Large Type
 
 ## Setup
 
-Runs natively on macOS JavaScript (JXA) with no external dependencies. Open **Configure Workflow** in Alfred to customize the trigger keyword (`now`), pinned locations, 12h/24h/seconds format, or live refresh.
+Runs natively on macOS JavaScript (JXA) with no external dependencies. Open **Configure Workflow** in Alfred to customize the trigger keyword (`now`), pinned locations, 12h/24h/seconds format, live refresh, temperature unit, background city photos & weather toggle, and an optional **Google Pollen API Key** (falls back to free Open-Meteo pollen where available).
 
 ## Install
 

@@ -30,11 +30,107 @@ function getEnv(name, fallback) {
   return val.js;
 }
 
+const WEATHER_TTL_MS = 30 * 60 * 1000;
+const POLLEN_TTL_MS = 6 * 60 * 60 * 1000;
+const NONE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+
+function fileAgeMs(path) {
+  const attrs = $.NSFileManager.defaultManager.attributesOfItemAtPathError(path, $());
+  if (!attrs || attrs.isNil()) return Infinity;
+  const mod = attrs.objectForKey($.NSFileModificationDate);
+  if (!mod || mod.isNil()) return Infinity;
+  return Date.now() - mod.timeIntervalSince1970 * 1000;
+}
+
+function makeCacheDir() {
+  return (
+    getEnv("alfred_workflow_cache", "") ||
+    $.NSTemporaryDirectory().js.replace(/\/$/, "") + "/kau.sh.alfred.worldtime"
+  );
+}
+
+function makePreviewWriter(cacheBase) {
+  const fm = $.NSFileManager.defaultManager;
+  const previewDir = cacheBase + "/previews";
+  let dirReady = false;
+
+  return function writePreview(slug, html) {
+    if (!dirReady) {
+      fm.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(
+        previewDir,
+        true,
+        $(),
+        $()
+      );
+      dirReady = true;
+    }
+    const filePath = previewDir + "/" + slug + ".html";
+    const ok = $(html).writeToFileAtomicallyEncodingError(
+      filePath,
+      true,
+      $.NSUTF8StringEncoding,
+      $()
+    );
+    if (!ok) return null;
+    return $.NSURL.fileURLWithPath(filePath).absoluteString.js;
+  };
+}
+
+function spawnBackgroundFetch(cwd, cacheBase, pendingCities) {
+  if (!pendingCities || pendingCities.length === 0) return;
+  try {
+    const task = $.NSTask.alloc.init;
+    task.executableURL = $.NSURL.fileURLWithPath("/usr/bin/osascript");
+    task.arguments = $([
+      "-l",
+      "JavaScript",
+      cwd + "/fetch_meta.js",
+      cacheBase,
+      JSON.stringify(pendingCities),
+    ]);
+    task.standardInput = $.NSFileHandle.fileHandleWithNullDevice;
+    task.standardOutput = $.NSFileHandle.fileHandleWithNullDevice;
+    task.standardError = $.NSFileHandle.fileHandleWithNullDevice;
+    task.launchAndReturnError($());
+  } catch (_) {
+    // Non-fatal: previews still work fully offline
+  }
+}
+
+function readDataUri(filePath, mimeType) {
+  const data = $.NSData.dataWithContentsOfFile(filePath);
+  if (!data || data.isNil()) return "";
+  const b64 = data.base64EncodedStringWithOptions(0);
+  if (!b64 || b64.isNil()) return "";
+  return `data:${mimeType};base64,${b64.js}`;
+}
+
+function parseCustomPhotos(raw) {
+  const map = new Map();
+  if (typeof raw !== "string" || !raw.trim()) return map;
+  const lines = raw.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line || line.startsWith("#")) continue;
+    const colon = line.indexOf(":");
+    if (colon <= 0) continue;
+    const key = line.slice(0, colon).trim().toLowerCase();
+    const val = line.slice(colon + 1).trim();
+    if (key && (val.startsWith("https://") || val.startsWith("http://") || val.startsWith("file://"))) {
+      map.set(key, val);
+    }
+  }
+  return map;
+}
+
 function run(argv) {
   const query = argv && argv.length > 0 ? argv.join(" ") : "";
   const cwd = $.NSFileManager.defaultManager.currentDirectoryPath.js;
 
   const tz = loadCommonJs(cwd + "/lib/tz.js");
+  const sun = loadCommonJs(cwd + "/lib/sun.js");
+  const weather = loadCommonJs(cwd + "/lib/weather.js");
+  const preview = loadCommonJs(cwd + "/lib/preview.js");
   const places = loadCommonJs(cwd + "/lib/places.js");
   const parser = loadCommonJs(cwd + "/lib/parser.js");
   const alfred = loadCommonJs(cwd + "/lib/alfred.js");
@@ -43,15 +139,148 @@ function run(argv) {
   const placeIndex = places.createPlaceIndex(rawData);
 
   const config = {
+    homeLocation: getEnv("home_location", ""),
     pinnedLocations: getEnv("pinned_locations", ""),
     timeFormat: getEnv("time_format", "12h"),
     liveRefresh: getEnv("live_refresh", "1") !== "0",
   };
+  const tempUnit = getEnv("temp_unit", "F");
+  const fetchExtras = getEnv("fetch_city_extras", "1") !== "0";
+  const hasGooglePollenKey = getEnv("google_pollen_api_key", "").trim().length > 0;
+  const customPhotos = parseCustomPhotos(getEnv("custom_city_photos", ""));
+
+  const cacheBase = makeCacheDir();
+  const iconDataCache = new Map();
+  function resolveIconUrl(iconRel) {
+    if (!iconRel) return "";
+    if (iconDataCache.has(iconRel)) return iconDataCache.get(iconRel);
+    const uri = readDataUri(cwd + "/" + iconRel, "image/png");
+    iconDataCache.set(iconRel, uri);
+    return uri;
+  }
+
+  const fm = $.NSFileManager.defaultManager;
+  const imagesDir = cacheBase + "/images";
+  const weatherDir = cacheBase + "/weather";
+  const pollenDir = cacheBase + "/pollen";
+  const pendingBySlug = new Map();
+  const trimmedQuery = query.trim();
+  const allowFetch = fetchExtras && (trimmedQuery.length === 0 || trimmedQuery.length >= 3);
+  const maxPending = trimmedQuery.length === 0 ? 8 : 2;
+
+  function getCityMeta(slug, place) {
+    let photoUrl = "";
+    let weatherData = null;
+
+    const comma = place.label.indexOf(",");
+    const cityShort = comma > 0 ? place.label.slice(0, comma).trim() : place.label;
+    const customPhoto =
+      customPhotos.get(place.label.toLowerCase()) ||
+      customPhotos.get(cityShort.toLowerCase()) ||
+      "";
+
+    const jpgPath = imagesDir + "/" + slug + ".jpg";
+    const nonePath = imagesDir + "/" + slug + ".none";
+    const overridePath = imagesDir + "/" + slug + ".override";
+    let needPhoto = false;
+    let existingOverride = "";
+    if (fm.fileExistsAtPath(overridePath)) {
+      try {
+        existingOverride = readUtf8(overridePath).trim();
+      } catch (_) {
+        existingOverride = "";
+      }
+    }
+
+    if (customPhoto && customPhoto !== existingOverride) {
+      needPhoto = true;
+    } else if (!customPhoto && existingOverride) {
+      needPhoto = true;
+    }
+
+    if (fm.fileExistsAtPath(jpgPath)) {
+      photoUrl = readDataUri(jpgPath, "image/jpeg");
+    } else if (
+      place.tz !== "UTC" &&
+      (customPhoto || !fm.fileExistsAtPath(nonePath) || fileAgeMs(nonePath) >= NONE_TTL_MS)
+    ) {
+      needPhoto = true;
+    }
+
+    const weatherPath = weatherDir + "/" + slug + ".json";
+    let needWeather = false;
+    let needGooglePollen = false;
+    if (typeof place.lat === "number" && typeof place.lon === "number") {
+      if (fm.fileExistsAtPath(weatherPath)) {
+        try {
+          weatherData = JSON.parse(readUtf8(weatherPath));
+        } catch (_) {
+          weatherData = null;
+        }
+        if (fileAgeMs(weatherPath) >= WEATHER_TTL_MS) {
+          needWeather = true;
+        }
+      } else {
+        needWeather = true;
+      }
+
+      if (hasGooglePollenKey) {
+        const pollenPath = pollenDir + "/" + slug + ".json";
+        if (fm.fileExistsAtPath(pollenPath)) {
+          try {
+            const pRec = JSON.parse(readUtf8(pollenPath));
+            if (pRec && pRec.data && weatherData) {
+              weatherData.googlePollen = pRec.data;
+            }
+          } catch (_) {
+            // Ignore malformed pollen cache
+          }
+          if (fileAgeMs(pollenPath) >= POLLEN_TTL_MS) {
+            needGooglePollen = true;
+          }
+        } else {
+          needGooglePollen = true;
+        }
+      }
+    }
+
+    if (
+      allowFetch &&
+      (needPhoto || needWeather || needGooglePollen) &&
+      !pendingBySlug.has(slug) &&
+      pendingBySlug.size < maxPending
+    ) {
+      pendingBySlug.set(slug, {
+        slug,
+        city: cityShort,
+        country: place.countryName || "",
+        lat: place.lat,
+        lon: place.lon,
+        customPhoto: customPhoto || null,
+        needPhoto,
+        needWeather,
+        needGooglePollen,
+      });
+    }
+
+    return { photoUrl, weather: weatherData };
+  }
 
   const result = alfred.evaluateQuery(query, new Date(), config, placeIndex, {
     tz,
+    sun,
+    weather,
+    preview,
     parser,
+    resolveIconUrl,
+    tempUnit,
+    getCityMeta,
+    writePreview: makePreviewWriter(cacheBase),
   });
+
+  if (allowFetch && pendingBySlug.size > 0) {
+    spawnBackgroundFetch(cwd, cacheBase, Array.from(pendingBySlug.values()));
+  }
 
   return JSON.stringify(result);
 }

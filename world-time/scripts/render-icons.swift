@@ -90,7 +90,7 @@ func drawSquircleBadge(_ ctx: CGContext, size s: CGFloat, colors: [CGColor]) {
     ctx.restoreGState()
 }
 
-func drawCircleBadge(_ ctx: CGContext, size s: CGFloat, colors: [CGColor]) {
+func drawCircleBadge(_ ctx: CGContext, size s: CGFloat, colors: [CGColor], vertical: Bool = false) {
     let pad = s * 0.08
     let rect = CGRect(x: pad, y: pad, width: s - pad * 2, height: s - pad * 2)
     let path = CGPath(ellipseIn: rect, transform: nil)
@@ -99,7 +99,9 @@ func drawCircleBadge(_ ctx: CGContext, size s: CGFloat, colors: [CGColor]) {
     ctx.addPath(path)
     ctx.clip()
     let locs: [CGFloat] = colors.count == 3 ? [0.0, 0.55, 1.0] : [0.0, 1.0]
-    fillLinearGradient(ctx, colors: colors, locations: locs, start: CGPoint(x: 0, y: s), end: CGPoint(x: s, y: 0))
+    let start = vertical ? CGPoint(x: s / 2, y: s) : CGPoint(x: 0, y: s)
+    let end = vertical ? CGPoint(x: s / 2, y: 0) : CGPoint(x: s, y: 0)
+    fillLinearGradient(ctx, colors: colors, locations: locs, start: start, end: end)
     ctx.restoreGState()
 
     ctx.saveGState()
@@ -108,6 +110,26 @@ func drawCircleBadge(_ ctx: CGContext, size s: CGFloat, colors: [CGColor]) {
     ctx.setLineWidth(s * 0.02)
     ctx.strokePath()
     ctx.restoreGState()
+}
+
+func drawSFSymbol(_ ctx: CGContext, size s: CGFloat, symbolName: String, paletteColors: [NSColor], pointSize: CGFloat = 52) {
+    let baseConfig = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold)
+    let colorConfig = NSImage.SymbolConfiguration(paletteColors: paletteColors)
+    let config = baseConfig.applying(colorConfig)
+    guard let img = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)?.withSymbolConfiguration(config) else {
+        return
+    }
+    let imgSize = img.size
+    let maxDim = s * 0.56
+    let scale = min(maxDim / max(imgSize.width, 1), maxDim / max(imgSize.height, 1))
+    let w = imgSize.width * scale
+    let h = imgSize.height * scale
+    let rect = CGRect(x: (s - w) / 2, y: (s - h) / 2, width: w, height: h)
+
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+    img.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1.0)
+    NSGraphicsContext.restoreGraphicsState()
 }
 
 // 1. Main Workflow Icon (256x256): Globe + World Clock
@@ -207,73 +229,34 @@ try renderPNG(size: 256, to: workflowDir.appendingPathComponent("icon.png")) { c
     ctx.fillEllipse(in: CGRect(x: cx - innerHubR, y: cy - innerHubR, width: innerHubR * 2, height: innerHubR * 2))
 }
 
-// 2. Day icon
+// 2. Morning / Dawn icon (SF Symbol: sunrise.fill)
+try renderPNG(size: 128, to: iconsDir.appendingPathComponent("dawn.png")) { ctx, s in
+    drawCircleBadge(ctx, size: s, colors: [color(56, 189, 248), color(251, 146, 60)], vertical: true)
+    drawSFSymbol(ctx, size: s, symbolName: "sunrise.fill", paletteColors: [.white, NSColor(calibratedRed: 1, green: 0.94, blue: 0.65, alpha: 1)])
+}
+
+// 3. Noon / Midday icon (SF Symbol: sun.max.fill)
 try renderPNG(size: 128, to: iconsDir.appendingPathComponent("day.png")) { ctx, s in
     drawCircleBadge(ctx, size: s, colors: [color(56, 189, 248), color(14, 165, 233)])
-    let cx = s / 2, cy = s / 2, sunR = s * 0.17
-    ctx.setFillColor(color(254, 240, 138))
-    ctx.fillEllipse(in: CGRect(x: cx - sunR, y: cy - sunR, width: sunR * 2, height: sunR * 2))
-    ctx.setStrokeColor(color(254, 240, 138))
-    ctx.setLineWidth(s * 0.045)
-    ctx.setLineCap(.round)
-    for i in 0..<8 {
-        let a = CGFloat(i) * (.pi / 4)
-        ctx.move(to: CGPoint(x: cx + cos(a) * s * 0.24, y: cy + sin(a) * s * 0.24))
-        ctx.addLine(to: CGPoint(x: cx + cos(a) * s * 0.31, y: cy + sin(a) * s * 0.31))
-    }
-    ctx.strokePath()
+    drawSFSymbol(ctx, size: s, symbolName: "sun.max.fill", paletteColors: [NSColor(calibratedRed: 1, green: 0.95, blue: 0.54, alpha: 1)])
 }
 
-// 3. Dawn icon
-try renderPNG(size: 128, to: iconsDir.appendingPathComponent("dawn.png")) { ctx, s in
-    drawCircleBadge(ctx, size: s, colors: [color(251, 146, 60), color(244, 114, 182), color(99, 102, 241)])
-    let cx = s / 2, hy = s * 0.44, r = s * 0.18
-    ctx.saveGState()
-    ctx.clip(to: CGRect(x: 0, y: hy, width: s, height: s - hy))
-    ctx.setFillColor(color(254, 243, 199))
-    ctx.fillEllipse(in: CGRect(x: cx - r, y: hy - r, width: r * 2, height: r * 2))
-    ctx.restoreGState()
-    ctx.setStrokeColor(color(255, 255, 255, 0.9))
-    ctx.setLineWidth(s * 0.045)
-    ctx.setLineCap(.round)
-    ctx.move(to: CGPoint(x: s * 0.24, y: hy))
-    ctx.addLine(to: CGPoint(x: s * 0.76, y: hy))
-    ctx.strokePath()
+// 4. Afternoon icon (SF Symbol: sun.haze.fill)
+try renderPNG(size: 128, to: iconsDir.appendingPathComponent("afternoon.png")) { ctx, s in
+    drawCircleBadge(ctx, size: s, colors: [color(245, 158, 11), color(217, 119, 6)], vertical: true)
+    drawSFSymbol(ctx, size: s, symbolName: "sun.haze.fill", paletteColors: [.white, NSColor(calibratedRed: 1, green: 0.96, blue: 0.7, alpha: 1)])
 }
 
-// 4. Dusk icon
+// 5. Evening / Dusk icon (SF Symbol: sunset.fill)
 try renderPNG(size: 128, to: iconsDir.appendingPathComponent("dusk.png")) { ctx, s in
-    drawCircleBadge(ctx, size: s, colors: [color(234, 88, 12), color(147, 51, 234), color(30, 27, 75)])
-    let cx = s / 2, hy = s * 0.44, r = s * 0.18
-    ctx.saveGState()
-    ctx.clip(to: CGRect(x: 0, y: hy, width: s, height: s - hy))
-    ctx.setFillColor(color(253, 186, 116))
-    ctx.fillEllipse(in: CGRect(x: cx - r, y: hy - r, width: r * 2, height: r * 2))
-    ctx.restoreGState()
-    ctx.setStrokeColor(color(255, 255, 255, 0.85))
-    ctx.setLineWidth(s * 0.045)
-    ctx.setLineCap(.round)
-    ctx.move(to: CGPoint(x: s * 0.24, y: hy))
-    ctx.addLine(to: CGPoint(x: s * 0.76, y: hy))
-    ctx.strokePath()
+    drawCircleBadge(ctx, size: s, colors: [color(49, 46, 129), color(147, 51, 234), color(234, 88, 12)], vertical: true)
+    drawSFSymbol(ctx, size: s, symbolName: "sunset.fill", paletteColors: [.white, NSColor(calibratedRed: 1, green: 0.78, blue: 0.45, alpha: 1)])
 }
 
-// 5. Night icon
+// 6. Night icon (SF Symbol: moon.stars.fill)
 try renderPNG(size: 128, to: iconsDir.appendingPathComponent("night.png")) { ctx, s in
     drawCircleBadge(ctx, size: s, colors: [color(30, 41, 59), color(15, 23, 42)])
-    let cx = s * 0.48, cy = s * 0.50, r = s * 0.22
-    // Draw crescent moon using transparency layer
-    ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-    ctx.setFillColor(color(226, 232, 240))
-    ctx.fillEllipse(in: CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2))
-    ctx.setBlendMode(.clear)
-    ctx.fillEllipse(in: CGRect(x: cx - r * 0.35, y: cy - r * 0.65, width: r * 1.85, height: r * 1.85))
-    ctx.endTransparencyLayer()
-    ctx.setBlendMode(.normal)
-    // Two tiny stars
-    ctx.setFillColor(color(253, 224, 71, 0.95))
-    ctx.fillEllipse(in: CGRect(x: s * 0.63, y: s * 0.62, width: s * 0.06, height: s * 0.06))
-    ctx.fillEllipse(in: CGRect(x: s * 0.71, y: s * 0.48, width: s * 0.045, height: s * 0.045))
+    drawSFSymbol(ctx, size: s, symbolName: "moon.stars.fill", paletteColors: [NSColor(calibratedRed: 0.9, green: 0.93, blue: 0.98, alpha: 1), NSColor(calibratedRed: 0.99, green: 0.88, blue: 0.28, alpha: 1)])
 }
 
 // 6. Home icon

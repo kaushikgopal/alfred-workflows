@@ -414,6 +414,8 @@ def load_cities(path: Path | None) -> list[dict]:
             continue
         name = parts[1].strip()
         ascii_name = parts[2].strip() or name
+        lat = round(float(parts[4]), 2)
+        lon = round(float(parts[5]), 2)
         feature_code = parts[7].strip()
         country_code = parts[8].strip()
         pop = int(parts[14] or 0)
@@ -426,6 +428,8 @@ def load_cities(path: Path | None) -> list[dict]:
             {
                 "name": name,
                 "ascii": ascii_name,
+                "lat": lat,
+                "lon": lon,
                 "cc": country_code,
                 "pop": pop,
                 "tz": tz,
@@ -470,39 +474,91 @@ def build_index(cities_path: Path | None, countries_path: Path | None) -> dict:
     tz_list = sorted(tz_set)
     tz_to_idx = {tz: i for i, tz in enumerate(tz_list)}
 
-    # Build compact cities list: [name, cc, tzIdx] or [name, cc, tzIdx, asciiLower]
+    # Representative coordinates per timezone (highest-population city in that zone)
+    # and per country (capital preferred, else highest-population city).
+    tz_best_coords: dict[str, list[float]] = {}
+    country_best_coords: dict[str, list[float]] = {}
+    city_coords_by_name_tz: dict[tuple[str, str], list[float]] = {}
+    for row in cities_dedup:
+        coords = [row["lat"], row["lon"]]
+        tz_best_coords.setdefault(row["tz"], coords)
+        if row["capital"] or row["cc"] not in country_best_coords:
+            if row["capital"] and row["cc"] in country_best_coords:
+                # Only overwrite if we haven't already stored a capital
+                pass
+            country_best_coords.setdefault(row["cc"], coords)
+        norm_name = normalize(row["name"])
+        norm_ascii = normalize(row["ascii"])
+        city_coords_by_name_tz.setdefault((norm_name, row["tz"]), coords)
+        city_coords_by_name_tz.setdefault((norm_ascii, row["tz"]), coords)
+
+    # Prefer capital coordinates for countries when available
+    for row in cities_dedup:
+        if row["capital"]:
+            country_best_coords[row["cc"]] = [row["lat"], row["lon"]]
+
+    tz_coords: list[list[float] | None] = [tz_best_coords.get(tz) for tz in tz_list]
+
+    def resolve_coords(display: str, cc: str, tz: str) -> list[float] | None:
+        if tz == "UTC":
+            return None
+        base = display.split("(")[0].split("/")[0].strip()
+        found = city_coords_by_name_tz.get((normalize(base), tz))
+        if found:
+            return found
+        return tz_best_coords.get(tz) or country_best_coords.get(cc)
+
+    # Build compact cities list: [name, cc, tzIdx, lat, lon] or [..., asciiLower]
     compact_cities: list[list] = []
     for row in cities_dedup:
         name = row["name"]
         norm_name = normalize(name)
         norm_ascii = normalize(row["ascii"])
-        entry: list = [name, row["cc"], tz_to_idx[row["tz"]]]
+        entry: list = [name, row["cc"], tz_to_idx[row["tz"]], row["lat"], row["lon"]]
         if norm_ascii != name.lower() or norm_name != name.lower():
             entry.append(norm_ascii if norm_ascii else norm_name)
         compact_cities.append(entry)
 
-    # Build compact countries map: cc -> [countryName, primaryTzIdx]
+    # Build compact countries map: cc -> [countryName, primaryTzIdx, lat, lon]
     compact_countries: dict[str, list] = {}
     for cc, cname in sorted(country_names.items()):
         weights = country_tz_weights.get(cc)
         if not weights:
             continue
         primary_tz = weights.most_common(1)[0][0]
-        compact_countries[cc] = [cname, tz_to_idx[primary_tz]]
+        coords = country_best_coords.get(cc) or tz_best_coords.get(primary_tz)
+        if coords:
+            compact_countries[cc] = [cname, tz_to_idx[primary_tz], coords[0], coords[1]]
+        else:
+            compact_countries[cc] = [cname, tz_to_idx[primary_tz]]
 
-    # Build compact aliases map: key -> [displayName, cc, tzIdx]
+    # Build compact aliases map: key -> [displayName, cc, tzIdx, lat?, lon?]
     compact_aliases: dict[str, list] = {}
     for key, (display, cc, tz) in sorted(CURATED_ALIASES.items()):
         if tz in tz_to_idx:
-            compact_aliases[normalize(key)] = [display, cc, tz_to_idx[tz]]
+            coords = resolve_coords(display, cc, tz)
+            if coords:
+                compact_aliases[normalize(key)] = [display, cc, tz_to_idx[tz], coords[0], coords[1]]
+            else:
+                compact_aliases[normalize(key)] = [display, cc, tz_to_idx[tz]]
 
-    # Build multi-zone countries map: cc -> [[label, tzIdx], ...]
+    # Build multi-zone countries map: cc -> [[label, tzIdx, lat?, lon?], ...]
     compact_multi: dict[str, list] = {}
     for cc, zones in MULTI_ZONE_COUNTRIES.items():
-        compact_multi[cc] = [[label, tz_to_idx[tz]] for label, tz in zones if tz in tz_to_idx]
+        entries: list[list] = []
+        for label, tz in zones:
+            if tz not in tz_to_idx:
+                continue
+            coords = resolve_coords(label, cc, tz)
+            if coords:
+                entries.append([label, tz_to_idx[tz], coords[0], coords[1]])
+            else:
+                entries.append([label, tz_to_idx[tz]])
+        compact_multi[cc] = entries
 
     return {
         "tzs": tz_list,
+        "tzCoords": tz_coords,
         "countries": compact_countries,
         "cities": compact_cities,
         "aliases": compact_aliases,
