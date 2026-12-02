@@ -515,6 +515,19 @@ test("weather: formats temperature, conditions, AQI, and pollen cleanly", () => 
     withGoogle.airLine,
     "AQI 25 (Good) · Pollen: Tree High · Grass Moderate · Weed Very Low (Oak, Juniper)"
   );
+
+  // Off-season Google Pollen omits indexInfo on all types -> renders "Pollen: None"
+  const offSeason = weather.summarizeGooglePollen([
+    { code: "GRASS", displayName: "Grass" },
+    { code: "TREE", displayName: "Tree" },
+    { code: "WEED", displayName: "Weed" },
+  ]);
+  assert.ok(offSeason);
+  const withOffSeason = weather.formatWeatherSummary(
+    { tempC: 14, weatherCode: 0, usAqi: 35, googlePollen: offSeason },
+    "F"
+  );
+  assert.equal(withOffSeason?.airLine, "AQI 35 (Good) · Pollen: None");
 });
 
 test("alfred: homeLocation replaces local when in same timezone, and shows both when traveling", () => {

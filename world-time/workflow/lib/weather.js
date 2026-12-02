@@ -128,6 +128,10 @@ function upiCategory(value, category) {
 function formatGooglePollenCompact(googlePollen) {
   if (!googlePollen) return null;
   if (Array.isArray(googlePollen.types) && googlePollen.types.length > 0) {
+    const anyActive = googlePollen.types.some((t) => typeof t.value === "number" && t.value > 0);
+    if (!anyActive) {
+      return "Pollen: None";
+    }
     const parts = googlePollen.types.map((t) => {
       const cat = upiCategory(t.value, t.category);
       return `${t.name} ${cat}`;
@@ -175,12 +179,13 @@ function summarizeGooglePollen(pollenTypeInfo, plantInfo) {
   const types = [];
   for (let i = 0; i < pollenTypeInfo.length; i++) {
     const item = pollenTypeInfo[i];
-    const idx = item && item.indexInfo;
-    if (!idx || typeof idx.value !== "number") continue;
+    if (!item || (!item.displayName && !item.code)) continue;
+    const idx = item.indexInfo;
+    const hasVal = idx && typeof idx.value === "number";
     types.push({
       name: item.displayName || item.code || "Pollen",
-      value: idx.value,
-      category: upiCategory(idx.value, idx.category),
+      value: hasVal ? idx.value : 0,
+      category: hasVal ? upiCategory(idx.value, idx.category) : "None",
       inSeason: Boolean(item.inSeason),
     });
   }

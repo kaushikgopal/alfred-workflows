@@ -307,12 +307,13 @@ function fetchGooglePollen(lat, lon, apiKey) {
   const parsedTypes = [];
   for (let i = 0; i < types.length; i++) {
     const item = types[i];
-    const idx = item && item.indexInfo;
-    if (!idx || typeof idx.value !== "number") continue;
+    if (!item || (!item.displayName && !item.code)) continue;
+    const idx = item.indexInfo;
+    const hasVal = idx && typeof idx.value === "number";
     parsedTypes.push({
       name: item.displayName || item.code || "Pollen",
-      value: idx.value,
-      category: idx.category || "",
+      value: hasVal ? idx.value : 0,
+      category: hasVal && idx.category ? idx.category : hasVal ? "" : "None",
       inSeason: Boolean(item.inSeason),
     });
   }
