@@ -33,6 +33,28 @@ function getEnv(name, fallback) {
 const WEATHER_TTL_MS = 30 * 60 * 1000;
 const POLLEN_TTL_MS = 6 * 60 * 60 * 1000;
 const NONE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+const CACHE_SCHEMA_VERSION = "2";
+
+function ensureCacheSchema(cacheBase) {
+  const fm = $.NSFileManager.defaultManager;
+  const marker = cacheBase + "/.schema_version";
+  if (fm.fileExistsAtPath(marker)) {
+    try {
+      if (readUtf8(marker).trim() === CACHE_SCHEMA_VERSION) return;
+    } catch (_) {
+      // Fall through and reset stale weather/pollen caches
+    }
+  }
+  fm.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(cacheBase, true, $(), $());
+  fm.removeItemAtPathError(cacheBase + "/weather", $());
+  fm.removeItemAtPathError(cacheBase + "/pollen", $());
+  $(CACHE_SCHEMA_VERSION).writeToFileAtomicallyEncodingError(
+    marker,
+    true,
+    $.NSUTF8StringEncoding,
+    $()
+  );
+}
 
 function fileAgeMs(path) {
   const attrs = $.NSFileManager.defaultManager.attributesOfItemAtPathError(path, $());
@@ -150,6 +172,7 @@ function run(argv) {
   const customPhotos = parseCustomPhotos(getEnv("custom_city_photos", ""));
 
   const cacheBase = makeCacheDir();
+  ensureCacheSchema(cacheBase);
   const iconDataCache = new Map();
   function resolveIconUrl(iconRel) {
     if (!iconRel) return "";

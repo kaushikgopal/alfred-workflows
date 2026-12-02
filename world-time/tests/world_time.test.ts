@@ -559,6 +559,27 @@ test("alfred: homeLocation replaces local when in same timezone, and shows both 
   assert.match(travelRes.items[1].subtitle, /🏠 Home · UTC -8 · 3h behind local/);
 });
 
+test("clear_cache.sh removes cached images, weather, pollen, and previews", () => {
+  const tmpCache = fs.mkdtempSync("/tmp/world-time-cache-test-");
+  try {
+    for (const sub of ["images", "weather", "pollen", "previews"]) {
+      fs.mkdirSync(path.join(tmpCache, sub), { recursive: true });
+      fs.writeFileSync(path.join(tmpCache, sub, "sample.txt"), "x");
+    }
+    const out = execFileSync("./clear_cache.sh", [], {
+      cwd: workflowDir,
+      encoding: "utf8",
+      env: { ...process.env, alfred_workflow_cache: tmpCache },
+    });
+    assert.match(out, /Cleared World Time cache/);
+    for (const sub of ["images", "weather", "pollen", "previews"]) {
+      assert.equal(fs.existsSync(path.join(tmpCache, sub)), false);
+    }
+  } finally {
+    fs.rmSync(tmpCache, { recursive: true, force: true });
+  }
+});
+
 test("e2e JXA: ./world_time.js runs via macOS osascript and returns valid Alfred JSON", () => {
   const queries = ["", "in chennai", "in india", "in beijing", "5pm ldn in sf", "diff paris"];
   for (const q of queries) {
