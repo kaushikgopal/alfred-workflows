@@ -11,17 +11,17 @@ Optimize or convert selected image or video files via the Universal Actions:
 ![Convert and Optimize Media UI in Alfred 6](images/media-convert.png)
 *[Watch demo video](images/media-convert.mp4)*
 
-- **Images:** WebP, JPEG, PNG, AVIF, HEIC, TIFF, GIF
+- **Images:** WebP, JPEG, PNG, PDF (single or combined multi-page with optional max MB target), AVIF, HEIC, TIFF, GIF
 - **Videos:** WebM, MP4, MOV, GIF, animated WebP (plus MKV optimization)
 
 Select one or more image or video files in Finder and open Alfred Universal Actions:
 
 1. **Optimize** — Runs immediately with visually near-lossless defaults (`WebP q=86`, `JPEG q=85`, `HEIC/AVIF q=82`, lossless `PNG`, `MP4/MOV/WebM q=80`). Saves copies beside originals (`name-optimized.ext`, collision-safe `-2`, `-3`, …). Skips files that are already optimal.
 2. **Convert** — Modeled on Raycast’s [Image Modification (`sips`)](https://www.raycast.com/HelloImSteven/sips) workflow:
-   - Opens a searchable format list right inside Alfred, automatically filtered to valid formats for the selected media (images → **WebP, JPEG, PNG, AVIF, HEIC, GIF, TIFF, Optimize**; videos → **WebM, GIF, MP4, WebP, MOV, Optimize**; mixed → **WebP, GIF, Optimize**).
-   - Type a format (e.g. `webm`, `gif`, `webp`, `jpg`) and press **`↩︎`** to convert immediately with a macOS notification.
+   - Opens a searchable format list right inside Alfred, automatically filtered to valid formats for the selected media (images → **WebP, JPEG, PNG, PDF, AVIF, HEIC, GIF, TIFF, Optimize**; videos → **WebM, GIF, MP4, WebP, MOV, Optimize**; mixed → **WebP, GIF, Optimize**).
+   - Type a format (e.g. `pdf`, `webm`, `gif`, `webp`, `jpg`) and press **`↩︎`** to convert immediately with a macOS notification. Selecting multiple images and choosing **PDF** combines them into a single multi-page PDF beside the first image.
    - Press **`⌘↩`** to convert lossless (when supported).
-   - Press **`⌥↩`** to open the native Alfred 6 UI (`convert.alfredui`) pre-selected to that format for custom **Quality**, **Keep Metadata**, and **`⌘P`** size measurement before saving.
+   - Press **`⌥↩`** to open the native Alfred 6 UI (`convert.alfredui`) pre-selected to that format for custom **Quality**, **Max MB** (for PDF, splitting the target size across all `n` images), **Keep Metadata**, and **`⌘P`** size measurement before saving.
 
 ## Setup
 

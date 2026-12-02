@@ -10,6 +10,7 @@ export const DEFAULT_QUALITY: Readonly<Record<string, number>> = {
   jpeg: 85,
   avif: 82,
   heic: 82,
+  pdf: 85,
   mp4: 80,
   webm: 80,
   mov: 80,
@@ -24,6 +25,7 @@ export const FORMAT_EXT: Readonly<Record<string, string>> = {
   heic: "heic",
   tiff: "tiff",
   gif: "gif",
+  pdf: "pdf",
   webm: "webm",
   mp4: "mp4",
   mov: "mov",
@@ -38,6 +40,7 @@ export const FORMAT_LABEL: Readonly<Record<string, string>> = {
   heic: "HEIC",
   tiff: "TIFF",
   gif: "GIF",
+  pdf: "PDF",
   webm: "WebM",
   mp4: "MP4",
   mov: "MOV",
@@ -53,6 +56,7 @@ export const IMAGE_TARGET_FORMATS: ReadonlySet<string> = new Set([
   "heic",
   "tiff",
   "gif",
+  "pdf",
 ]);
 export const VIDEO_TARGET_FORMATS: ReadonlySet<string> = new Set([
   "webm",
@@ -77,6 +81,7 @@ export const QUALITY_FORMATS: ReadonlySet<string> = new Set([
   "jpeg",
   "avif",
   "heic",
+  "pdf",
   "mp4",
   "webm",
   "mov",
@@ -100,6 +105,30 @@ export interface OperationConfig {
   readonly lossless?: boolean;
   readonly keepExif?: boolean;
   readonly skipIfLarger?: boolean;
+  readonly maxSizeMb?: number | null;
+}
+
+export const PDF_MIN_IMAGE_BUDGET_BYTES = 8 * 1024;
+const PDF_BASE_OVERHEAD_BYTES = 1024;
+const PDF_PER_PAGE_OVERHEAD_BYTES = 1024;
+
+export function parseMaxSizeMb(val: string | number | null | undefined): number | null {
+  if (val === null || val === undefined) return null;
+  if (typeof val === "number") {
+    return Number.isFinite(val) && val > 0 ? val : null;
+  }
+  const cleaned = val.trim().replace(/\s*mb$/i, "");
+  if (!cleaned) return null;
+  const parsed = Number(cleaned);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+export function computePdfImageBudgetBytes(maxSizeMb: number, imageCount: number): number {
+  const count = Math.max(1, Math.trunc(imageCount));
+  const targetBytes = Math.round(maxSizeMb * 1024 * 1024);
+  const overheadBytes = PDF_BASE_OVERHEAD_BYTES + count * PDF_PER_PAGE_OVERHEAD_BYTES;
+  const availableBytes = Math.max(count * PDF_MIN_IMAGE_BUDGET_BYTES, targetBytes - overheadBytes);
+  return Math.floor(availableBytes / count);
 }
 
 export interface PlannedItem {
@@ -224,6 +253,13 @@ export function checkToolRequirement(
     }
   }
 
+  if (targetFmt === "pdf" && !tools.magick && tools.sips) {
+    return [
+      null,
+      "Using macOS sips for PDF. Install ImageMagick (brew install imagemagick) for auto-orientation, white alpha flattening, and tighter MB sizing.",
+    ];
+  }
+
   if (targetFmt !== "webp" && !tools.sips && !tools.magick) {
     return ["Neither sips nor ImageMagick is available.", null];
   }
@@ -239,6 +275,30 @@ export function planBatch(
 ): PlannedItem[] {
   const reserved = new Set<string>();
   const plans: PlannedItem[] = [];
+  const isPdfBatch = config.mode !== "optimize" && config.targetFormat === "pdf";
+  const validImageItems = isPdfBatch
+    ? items.filter((item) => !item.error && item.mediaKind === "image")
+    : [];
+  const sharedPdfPath =
+    isPdfBatch && validImageItems.length > 0
+      ? planUniquePath(
+          validImageItems.length === 1
+            ? validImageItems[0].path
+            : path.join(
+                path.dirname(validImageItems[0].path),
+                `combined-${validImageItems.length}.pdf`,
+              ),
+          "pdf",
+          "",
+          reserved,
+          existsFn,
+        )
+      : null;
+  const pdfMaxSizeMb = isPdfBatch ? parseMaxSizeMb(config.maxSizeMb) : null;
+  const pdfPerImageBudget =
+    pdfMaxSizeMb !== null && validImageItems.length > 0
+      ? computePdfImageBudgetBytes(pdfMaxSizeMb, validImageItems.length)
+      : null;
 
   for (const media of items) {
     if (media.error) {
@@ -319,10 +379,20 @@ export function planBatch(
       quality = clampQuality(config.quality, effectiveFmt);
     }
 
-    const modeLabel = lossless ? "Lossless" : `Lossy q=${quality}`;
+    const modeLabel =
+      effectiveFmt === "pdf"
+        ? pdfPerImageBudget !== null
+          ? `PDF · ≤${formatBytes(pdfPerImageBudget)}/img`
+          : `PDF · q=${quality}`
+        : lossless
+          ? "Lossless"
+          : `Lossy q=${quality}`;
     const targetExt = isOptimize && media.ext ? media.ext : FORMAT_EXT[effectiveFmt];
     const suffix = isOptimize || effectiveFmt === media.formatName ? "-optimized" : "";
-    const outPath = planUniquePath(media.path, targetExt, suffix, reserved, existsFn);
+    const outPath =
+      effectiveFmt === "pdf" && sharedPdfPath
+        ? sharedPdfPath
+        : planUniquePath(media.path, targetExt, suffix, reserved, existsFn);
 
     const warnings: string[] = [];
     const [blockingErr, toolWarn] = checkToolRequirement(
@@ -335,7 +405,8 @@ export function planBatch(
     if (toolWarn) warnings.push(toolWarn);
     if (media.mediaKind === "image") {
       if (media.hasAlpha && !ALPHA_CAPABLE.has(effectiveFmt)) {
-        warnings.push("Has transparency — JPEG flattens alpha onto white");
+        const targetLabel = FORMAT_LABEL[effectiveFmt] ?? effectiveFmt.toUpperCase();
+        warnings.push(`Has transparency — ${targetLabel} flattens alpha onto white`);
       }
       if (media.isAnimated && !ANIMATION_CAPABLE.has(effectiveFmt)) {
         warnings.push(

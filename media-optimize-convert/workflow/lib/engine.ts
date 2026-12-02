@@ -123,7 +123,7 @@ export function buildFfmpegArgs(
   return args;
 }
 
-function runCommand(cmd: readonly string[]): Promise<readonly [number, string]> {
+export function runCommand(cmd: readonly string[]): Promise<readonly [number, string]> {
   const [bin, ...args] = cmd;
   return new Promise((resolve) => {
     execFile(bin, args, { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
@@ -373,7 +373,7 @@ async function encodeToTemp(
   return [null, "No compatible encoder found"];
 }
 
-function atomicMoveNoClobber(srcTmp: string, dstPath: string): string {
+export function atomicMoveNoClobber(srcTmp: string, dstPath: string): string {
   const dstDir = path.dirname(dstPath);
   const parsed = path.parse(dstPath);
   const staged = path.join(

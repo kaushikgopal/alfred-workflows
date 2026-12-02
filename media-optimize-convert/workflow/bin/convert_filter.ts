@@ -49,6 +49,7 @@ const IMAGE_FORMATS: readonly FormatMeta[] = [
   { id: "webp", extLabel: ".webp", keywords: "webp web image modern", summary: "Modern web image" },
   { id: "jpeg", extLabel: ".jpg", keywords: "jpeg jpg photo", summary: "Universal photo format" },
   { id: "png", extLabel: ".png", keywords: "png lossless alpha transparent", summary: "Lossless with alpha" },
+  { id: "pdf", extLabel: ".pdf", keywords: "pdf document merge combine pages", summary: "Combine into PDF" },
   { id: "avif", extLabel: ".avif", keywords: "avif modern small", summary: "High-efficiency modern image" },
   { id: "heic", extLabel: ".heic", keywords: "heic heif apple", summary: "Apple high-efficiency image" },
   { id: "gif", extLabel: ".gif", keywords: "gif animated", summary: "GIF image / animation" },
@@ -130,13 +131,24 @@ export async function buildFilterItems(
     const firstBlocking = plans.find((p) => p.blockingError)?.blockingError ?? null;
     const firstWarning = plans.find((p) => p.warnings.length > 0)?.warnings[0] ?? null;
 
+    const isPdf = fmt.id === "pdf";
     const title = isOptimize
       ? "Optimize (Keep Original Format)"
-      : `Convert to ${FORMAT_LABEL[fmt.id] ?? fmt.id.toUpperCase()} (${fmt.extLabel})`;
+      : isPdf && plans.length > 1
+        ? `Combine into PDF (.pdf)`
+        : `Convert to ${FORMAT_LABEL[fmt.id] ?? fmt.id.toUpperCase()} (${fmt.extLabel})`;
 
     let subtitle: string;
     if (firstBlocking) {
       subtitle = `✗ ${firstBlocking}`;
+    } else if (isPdf) {
+      const pdfName = plans.find((p) => !p.blockingError)?.outputFilename ?? "output.pdf";
+      const preview =
+        plans.length === 1
+          ? `${plans[0].source.filename} → ${pdfName}`
+          : `${plans.length} images (${formatBytes(totalBytes)}) → ${pdfName} (${plans.length} pages)`;
+      const pdfNote = `q=${DEFAULT_QUALITY.pdf} · ⌥↩ Set max MB size`;
+      subtitle = firstWarning ? `${preview} · ⚠ ${firstWarning}` : `${preview} · ${pdfNote}`;
     } else {
       const preview =
         plans.length === 1
@@ -157,8 +169,10 @@ export async function buildFilterItems(
     const mods: AlfredFilterItem["mods"] = {
       alt: {
         valid: true,
-        arg: rawJoined,
-        subtitle: `Open advanced UI for ${FORMAT_LABEL[fmt.id] ?? fmt.id.toUpperCase()} (quality, metadata, ⌘P size preview)`,
+        arg: `format:${fmt.id}\t${rawJoined}`,
+        subtitle: isPdf
+          ? "Open advanced UI for PDF (set max MB size, quality, ⌘P size preview)"
+          : `Open advanced UI for ${FORMAT_LABEL[fmt.id] ?? fmt.id.toUpperCase()} (quality, metadata, ⌘P size preview)`,
         variables: {
           target_format: fmt.id,
           selected_files: rawJoined,

@@ -28,6 +28,11 @@
       "default": "1",
       "persist": true,
       "scriptenv": true
+    },
+    "max_size_mb": {
+      "default": "",
+      "persist": false,
+      "scriptenv": true
     }
   },
   "window": {
@@ -55,6 +60,7 @@
               "{var:quality}",
               "{var:lossless}",
               "{var:keep_exif}",
+              "max_size_mb={var:max_size_mb}",
               "{var:selected_files}"
             ]
           }
@@ -74,6 +80,7 @@
               "{value:quality_field.text}",
               "{value:lossless_check.checked}",
               "{value:exif_check.checked}",
+              "max_size_mb={value:max_size_field.text}",
               "{var:selected_files}"
             ]
           }
@@ -91,6 +98,7 @@
               "{value:quality_field.text}",
               "{value:lossless_check.checked}",
               "{value:exif_check.checked}",
+              "max_size_mb={value:max_size_field.text}",
               "{var:selected_files}"
             ]
           }
@@ -209,6 +217,7 @@
                     { "text": "HEIC (.heic)", "value": "heic" },
                     { "text": "TIFF (.tiff)", "value": "tiff" },
                     { "text": "GIF (.gif)", "value": "gif" },
+                    { "text": "PDF (.pdf)", "value": "pdf" },
                     { "type": "separator" },
                     { "text": "WebM (.webm)", "value": "webm" },
                     { "text": "MP4 (.mp4)", "value": "mp4" },
@@ -229,6 +238,7 @@
                           "{value:quality_field.text}",
                           "{value:lossless_check.checked}",
                           "{value:exif_check.checked}",
+                          "max_size_mb={value:max_size_field.text}",
                           "{var:selected_files}"
                         ]
                       }
@@ -262,6 +272,44 @@
                           "{value:quality_field.text}",
                           "{value:lossless_check.checked}",
                           "{value:exif_check.checked}",
+                          "max_size_mb={value:max_size_field.text}",
+                          "{var:selected_files}"
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "max_size_label",
+                  "type": "label",
+                  "text": "Max MB:",
+                  "hidden": true
+                },
+                {
+                  "id": "max_size_field",
+                  "type": "textfield",
+                  "text": "",
+                  "placeholder": "e.g. 1",
+                  "hidden": true,
+                  "constraints": {
+                    "size": {
+                      "width": 60
+                    }
+                  },
+                  "events": [
+                    {
+                      "triggers": "typingstopped",
+                      "action": {
+                        "type": "script",
+                        "src": "./scripts/bridge.sh",
+                        "flattenarrayargs": true,
+                        "args": [
+                          "refresh",
+                          "{value:format_picker.selected.value}",
+                          "{value:quality_field.text}",
+                          "{value:lossless_check.checked}",
+                          "{value:exif_check.checked}",
+                          "max_size_mb={value:max_size_field.text}",
                           "{var:selected_files}"
                         ]
                       }
@@ -286,6 +334,7 @@
                           "{value:quality_field.text}",
                           "{value:lossless_check.checked}",
                           "{value:exif_check.checked}",
+                          "max_size_mb={value:max_size_field.text}",
                           "{var:selected_files}"
                         ]
                       }
@@ -310,6 +359,7 @@
                           "{value:quality_field.text}",
                           "{value:lossless_check.checked}",
                           "{value:exif_check.checked}",
+                          "max_size_mb={value:max_size_field.text}",
                           "{var:selected_files}"
                         ]
                       }
@@ -385,6 +435,7 @@
                                 "{value:quality_field.text}",
                                 "{value:lossless_check.checked}",
                                 "{value:exif_check.checked}",
+                                "max_size_mb={value:max_size_field.text}",
                                 "{var:selected_files}"
                               ]
                             }
@@ -423,6 +474,7 @@
                                 "{value:quality_field.text}",
                                 "{value:lossless_check.checked}",
                                 "{value:exif_check.checked}",
+                                "max_size_mb={value:max_size_field.text}",
                                 "{var:selected_files}"
                               ]
                             }

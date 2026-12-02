@@ -3,6 +3,7 @@
 
 import path from "node:path";
 import { executeBatch, type ExecutionResult } from "../lib/engine.ts";
+import { executePdfBatch } from "../lib/pdf.ts";
 import {
   ALWAYS_LOSSLESS,
   DEFAULT_QUALITY,
@@ -10,9 +11,11 @@ import {
   IMAGE_TARGET_FORMATS,
   LOSSLESS_CAPABLE,
   VIDEO_TARGET_FORMATS,
+  computePdfImageBudgetBytes,
   formatBytes,
   formatDelta,
   formatDuration,
+  parseMaxSizeMb,
   planBatch,
   type OperationConfig,
   type PlannedItem,
@@ -20,7 +23,9 @@ import {
 import { probeMediaBatch, type MediaInfo } from "../lib/probe.ts";
 import { detectTools, isMainModule } from "../lib/tools.ts";
 
-export function parseFileArgs(rawArgs: readonly string[]): string[] {
+const FORMAT_TOKEN_RE = /^format:([a-z0-9_-]+)$/i;
+
+function splitRawArgs(rawArgs: readonly string[]): string[] {
   const out: string[] = [];
   for (const item of rawArgs) {
     if (!item) continue;
@@ -48,6 +53,19 @@ export function parseFileArgs(rawArgs: readonly string[]): string[] {
       out.push(item);
     }
   }
+  return out;
+}
+
+export function extractRequestedFormat(rawArgs: readonly string[]): string | null {
+  for (const token of splitRawArgs(rawArgs)) {
+    const match = FORMAT_TOKEN_RE.exec(token);
+    if (match) return match[1].toLowerCase();
+  }
+  return null;
+}
+
+export function parseFileArgs(rawArgs: readonly string[]): string[] {
+  const out = splitRawArgs(rawArgs).filter((p) => !FORMAT_TOKEN_RE.test(p));
 
   const seen = new Set<string>();
   const unique: string[] = [];
@@ -111,11 +129,12 @@ function rowFromPlan(
   plan: PlannedItem,
   statusOverride: string | null = null,
   statusColor: string | null = null,
+  titleOverride: string | null = null,
 ): UiRow {
   const src = plan.source;
-  const arrowLine = !plan.blockingError
-    ? `${src.filename}  →  ${plan.outputFilename}`
-    : src.filename;
+  const arrowLine =
+    titleOverride ??
+    (!plan.blockingError ? `${src.filename}  →  ${plan.outputFilename}` : src.filename);
   const metaParts = [
     src.formatName.toUpperCase() || "FILE",
     dimensionsStr(plan),
@@ -178,8 +197,10 @@ function controlsUpdate(
   targetFmt: string,
   qualityVal: number | null,
   lossless: boolean,
+  itemCount: number,
 ): Record<string, Record<string, unknown>> {
   const isOptimize = targetFmt === "optimize";
+  const isPdf = targetFmt === "pdf";
   const losslessAllowed = LOSSLESS_CAPABLE.has(targetFmt) || isOptimize;
   const alwaysLossless = ALWAYS_LOSSLESS.has(targetFmt);
 
@@ -188,7 +209,9 @@ function controlsUpdate(
 
   const btnLabel = isOptimize
     ? "Optimize"
-    : `Convert to ${FORMAT_LABEL[targetFmt] ?? targetFmt.toUpperCase()}`;
+    : isPdf && itemCount > 1
+      ? "Create PDF"
+      : `Convert to ${FORMAT_LABEL[targetFmt] ?? targetFmt.toUpperCase()}`;
 
   const qualityField: Record<string, unknown> = { enabled: qualityEnabled };
   if (qualityVal !== null) {
@@ -201,6 +224,13 @@ function controlsUpdate(
       checked: effectiveLossless,
     },
     quality_field: qualityField,
+    max_size_label: {
+      hidden: !isPdf,
+    },
+    max_size_field: {
+      hidden: !isPdf,
+      enabled: isPdf,
+    },
     convert_btn: {
       text: btnLabel,
     },
@@ -237,13 +267,16 @@ export async function buildResponse(
   losslessRaw: string,
   keepExifRaw: string,
   fileArgs: readonly string[],
+  maxSizeMbRaw = "",
 ): Promise<Record<string, unknown>> {
+  const requestedFmt = action === "init" ? extractRequestedFormat(fileArgs) : null;
   const files = parseFileArgs(fileArgs);
   const tools = detectTools();
   const items = await probeMediaBatch(files, tools);
 
+  const initBaseFmt = requestedFmt ?? targetFmtInput;
   const targetFmt =
-    action === "init" ? resolveInitFormat(targetFmtInput, items) : targetFmtInput;
+    action === "init" ? resolveInitFormat(initBaseFmt, items) : targetFmtInput;
   const effectiveQualityRaw =
     action === "init" && targetFmt !== targetFmtInput && targetFmt in DEFAULT_QUALITY
       ? String(DEFAULT_QUALITY[targetFmt])
@@ -252,6 +285,8 @@ export async function buildResponse(
   const lossless = parseBool(losslessRaw, false);
   const keepExif = parseBool(keepExifRaw, true);
   const isOptimize = targetFmt === "optimize";
+  const isPdf = targetFmt === "pdf";
+  const maxSizeMb = isPdf ? parseMaxSizeMb(maxSizeMbRaw) : null;
 
   const quality = !isOptimize
     ? parseQuality(effectiveQualityRaw, targetFmt)
@@ -266,29 +301,61 @@ export async function buildResponse(
     lossless,
     keepExif,
     skipIfLarger: isOptimize,
+    maxSizeMb,
   };
   const plans = planBatch(items, config, tools);
 
   const totalIn = items.reduce((acc, item) => acc + item.sizeBytes, 0);
   const count = items.length;
   const noun = count === 1 ? "file" : "files";
-  const summary = `${count} ${noun} selected · ${formatBytes(totalIn)} total · Copies saved beside originals`;
-  const banner = collectWarnings(plans);
+  const validPdfPlans = isPdf ? plans.filter((p) => !p.blockingError) : [];
 
-  const idsUpdate: Record<string, unknown> = controlsUpdate(targetFmt, quality, lossless);
+  let summary: string;
+  if (isPdf && validPdfPlans.length > 0) {
+    const pdfName = validPdfPlans[0].outputFilename;
+    const pageWord = validPdfPlans.length === 1 ? "page" : "pages";
+    if (maxSizeMb !== null) {
+      const budget = computePdfImageBudgetBytes(maxSizeMb, validPdfPlans.length);
+      summary = `${count} ${noun} → ${pdfName} (${validPdfPlans.length} ${pageWord}) · Max ${maxSizeMb} MB (~${formatBytes(budget)}/image)`;
+    } else {
+      summary = `${count} ${noun} → ${pdfName} (${validPdfPlans.length} ${pageWord}) · ${formatBytes(totalIn)} total`;
+    }
+  } else {
+    summary = `${count} ${noun} selected · ${formatBytes(totalIn)} total · Copies saved beside originals`;
+  }
+
+  let banner = collectWarnings(plans);
+  if (isPdf && maxSizeMbRaw.trim() !== "" && maxSizeMb === null) {
+    const sizeWarn = "Max MB must be a positive number (e.g. 1 or 2.5)";
+    banner = banner ? `${banner}  •  ${sizeWarn}` : `⚠ ${sizeWarn}`;
+  }
+
+  const idsUpdate: Record<string, unknown> = controlsUpdate(targetFmt, quality, lossless, count);
   idsUpdate.summary_label = { text: summary };
   idsUpdate.warning_label = { text: banner, hidden: !banner };
 
   if (action === "init") {
     idsUpdate.format_picker = { selected: targetFmt };
     idsUpdate.exif_check = { checked: keepExif };
+    if (maxSizeMbRaw.trim()) {
+      (idsUpdate.max_size_field as Record<string, unknown>).text = maxSizeMbRaw.trim();
+    }
   }
 
   if (action === "init" || action === "refresh") {
-    const rows = plans.map((p) => rowFromPlan(p));
+    let pageCounter = 0;
+    const rows = plans.map((p) => {
+      if (isPdf && !p.blockingError && validPdfPlans.length > 1) {
+        pageCounter++;
+        return rowFromPlan(p, null, null, `${p.source.filename}  →  Page ${pageCounter} of ${p.outputFilename}`);
+      }
+      return rowFromPlan(p);
+    });
     idsUpdate.file_list = { data: { type: "basic", src: rows } };
     idsUpdate.status_label = {
-      text: "Press ↩︎ to convert · ⌘P to measure actual output size",
+      text: isPdf
+        ? "Press ↩︎ to create PDF · ⌘P to measure actual PDF size"
+        : "Press ↩︎ to convert · ⌘P to measure actual output size",
       colour: "secondaryLabelColor",
     };
     idsUpdate.run_progress = { hidden: true, progress: 0.0 };
@@ -298,9 +365,50 @@ export async function buildResponse(
         quality: quality !== null ? String(quality) : "",
         lossless: lossless ? "1" : "0",
         keep_exif: keepExif ? "1" : "0",
+        max_size_mb: maxSizeMb !== null ? String(maxSizeMb) : "",
       },
       update: { relayout: true, ids: idsUpdate },
     };
+  }
+
+  if (isPdf && (action === "measure" || action === "convert")) {
+    const isMeasure = action === "measure";
+    const pdfRes = await executePdfBatch(plans, config, tools, isMeasure);
+    const pageWord = pdfRes.pageCount === 1 ? "page" : "pages";
+    const rows: UiRow[] = pdfRes.pageResults.map((r) => {
+      const title =
+        r.status === "ok" && r.pageNumber !== null && pdfRes.pageCount > 1
+          ? `${r.plan.source.filename}  →  Page ${r.pageNumber} of ${pdfRes.outputFilename}`
+          : r.status === "ok"
+            ? `${r.plan.source.filename}  →  ${pdfRes.outputFilename}`
+            : r.plan.source.filename;
+      if (r.status === "ok") {
+        const detail = isMeasure ? r.message : `✓ ${r.message}`;
+        return rowFromPlan(r.plan, detail, isMeasure ? "systemBlueColor" : "systemGreenColor", title);
+      }
+      return rowFromPlan(r.plan, `✗ ${r.message}`, "systemRedColor", title);
+    });
+
+    let statusText: string;
+    let statusColor: string;
+    if (pdfRes.status === "ok" && pdfRes.outputBytes !== null) {
+      const delta = formatDelta(pdfRes.totalInputBytes, pdfRes.outputBytes);
+      if (isMeasure) {
+        statusText = `Measured PDF (${pdfRes.pageCount} ${pageWord}): ${formatBytes(pdfRes.totalInputBytes)} → ${formatBytes(pdfRes.outputBytes)} (${delta}) · Not saved yet`;
+        statusColor = "systemBlueColor";
+      } else {
+        statusText = `✓ Saved ${pdfRes.outputFilename} (${formatBytes(pdfRes.totalInputBytes)} → ${formatBytes(pdfRes.outputBytes)}, ${delta}) · ${pdfRes.pageCount} ${pageWord}`;
+        statusColor = "systemGreenColor";
+      }
+    } else {
+      statusText = `✗ ${pdfRes.message}`;
+      statusColor = "systemRedColor";
+    }
+
+    idsUpdate.file_list = { data: { type: "basic", src: rows } };
+    idsUpdate.status_label = { text: statusText, colour: statusColor };
+    idsUpdate.run_progress = { hidden: true, progress: 1.0 };
+    return { update: { relayout: true, ids: idsUpdate } };
   }
 
   if (action === "measure") {
@@ -392,7 +500,12 @@ export async function main(argv: readonly string[]): Promise<number> {
   let qualityRaw = argv[2];
   const losslessRaw = argv[3];
   const keepExifRaw = argv[4];
-  const fileArgs = argv.slice(5);
+  let maxSizeMbRaw = process.env.max_size_mb ?? "";
+  let fileArgs = argv.slice(5);
+  if (argv[5]?.startsWith("max_size_mb=")) {
+    maxSizeMbRaw = argv[5].slice("max_size_mb=".length);
+    fileArgs = argv.slice(6);
+  }
 
   if (action === "format_changed") {
     action = "refresh";
@@ -408,6 +521,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     losslessRaw,
     keepExifRaw,
     fileArgs,
+    maxSizeMbRaw,
   );
   process.stdout.write(JSON.stringify(resp));
   return 0;

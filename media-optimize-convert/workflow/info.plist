@@ -108,7 +108,7 @@
 	<key>createdby</key>
 	<string>Kaushik Gopal</string>
 	<key>description</key>
-	<string>Non-destructive image &amp; video optimization and format conversion (WebP, JPEG, PNG, AVIF, HEIC, TIFF, GIF, WebM, MP4, MOV) via Alfred 6 Universal Actions.</string>
+	<string>Non-destructive image &amp; video optimization and format conversion (WebP, JPEG, PNG, PDF, AVIF, HEIC, TIFF, GIF, WebM, MP4, MOV) via Alfred 6 Universal Actions.</string>
 	<key>disabled</key>
 	<false/>
 	<key>name</key>
@@ -253,7 +253,7 @@ exec node ./bin/convert_filter.ts</string>
 				<key>scriptfile</key>
 				<string></string>
 				<key>subtext</key>
-				<string>Type a format (webm, gif, webp, jpg, png…) · ⌘↩ Lossless · ⌥↩ Advanced UI</string>
+				<string>Type a format (webp, jpg, png, pdf, webm, gif…) · ⌘↩ Lossless · ⌥↩ Advanced UI</string>
 				<key>title</key>
 				<string>Convert to…</string>
 				<key>type</key>

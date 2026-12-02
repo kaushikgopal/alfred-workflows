@@ -3,10 +3,12 @@
 
 import path from "node:path";
 import { executeBatch } from "../lib/engine.ts";
+import { executePdfBatch } from "../lib/pdf.ts";
 import {
   FORMAT_LABEL,
   formatBytes,
   formatDelta,
+  parseMaxSizeMb,
   planBatch,
   type OperationConfig,
 } from "../lib/planner.ts";
@@ -47,6 +49,7 @@ export async function main(argv: readonly string[]): Promise<number> {
   const tools = detectTools();
   const items = await probeMediaBatch(paths, tools);
   const isOptimize = targetFmt === "optimize";
+  const maxSizeMb = targetFmt === "pdf" ? parseMaxSizeMb(process.env.max_size_mb) : null;
   const config: OperationConfig = {
     mode: isOptimize ? "optimize" : "convert",
     targetFormat: targetFmt,
@@ -54,8 +57,32 @@ export async function main(argv: readonly string[]): Promise<number> {
     lossless,
     keepExif: true,
     skipIfLarger: isOptimize,
+    maxSizeMb,
   };
   const plans = planBatch(items, config, tools);
+
+  if (targetFmt === "pdf") {
+    const pdfRes = await executePdfBatch(plans, config, tools, false);
+    if (pdfRes.status === "ok" && pdfRes.outputPath) {
+      const pageWord = pdfRes.pageCount === 1 ? "page" : "pages";
+      const firstOkPlan = pdfRes.pageResults.find((r) => r.status === "ok")?.plan ?? plans[0];
+      const title =
+        pdfRes.pageCount === 1
+          ? `Converted ${firstOkPlan.source.filename}`
+          : `Created PDF (${pdfRes.pageCount} ${pageWord})`;
+      const errCount = pdfRes.pageResults.filter((r) => r.status === "error").length;
+      const errSuffix = errCount > 0 ? ` · ${errCount} skipped` : "";
+      emitAlfredOutput(
+        title,
+        `Saved ${pdfRes.outputFilename} (${pdfRes.message})${errSuffix}`,
+        pdfRes.outputPath,
+      );
+    } else {
+      emitAlfredOutput("Failed: Create PDF", pdfRes.message);
+    }
+    return 0;
+  }
+
   const results = await executeBatch(plans, config, tools, false);
 
   const okItems = results.filter((r) => r.status === "ok");

@@ -10,6 +10,13 @@ import { fileURLToPath } from "node:url";
 
 import { buildFfmpegArgs, executeItem } from "../workflow/lib/engine.ts";
 import {
+  buildPdfFromJpegs,
+  executePdfBatch,
+  parseJpegHeader,
+} from "../workflow/lib/pdf.ts";
+import {
+  computePdfImageBudgetBytes,
+  parseMaxSizeMb,
   planBatch,
   planUniquePath,
   type OperationConfig,
@@ -214,6 +221,10 @@ describe("Media Optimize & Convert workflow", () => {
     const vPlans = planBatch([fakeVideo], { mode: "convert", targetFormat: "webm" }, noBrew);
     assert.ok(vPlans[0].blockingError);
     assert.match(vPlans[0].blockingError, /brew install ffmpeg/);
+
+    const pdfPlans = planBatch([img], { mode: "convert", targetFormat: "pdf" }, noBrew);
+    assert.equal(pdfPlans[0].blockingError, null);
+    assert.ok(pdfPlans[0].warnings.some((w) => w.includes("brew install imagemagick")));
   });
 
   it("plans video conversions (WebM, GIF, WebP, Optimize) and rejects image-only targets", () => {
@@ -413,7 +424,7 @@ describe("Media Optimize & Convert workflow", () => {
       assert.ok(imgArgs.includes("webp"));
       assert.ok(imgArgs.includes("jpeg"));
       assert.ok(!imgArgs.includes("webm"));
-      assert.equal(imgParsed.items[0].mods?.alt?.arg, png);
+      assert.equal(imgParsed.items[0].mods?.alt?.arg, `format:${imgParsed.items[0].arg}\t${png}`);
 
       const helpRow = imgParsed.items.find((i) => i.uid === "convert-help");
       assert.ok(helpRow);
@@ -533,6 +544,219 @@ describe("Media Optimize & Convert workflow", () => {
       ) as UiResponse;
       assert.match(convJson.update.ids.file_list.data.src[0]["row_detail.text"], /✓ Saved/);
       assert.equal(fs.existsSync(path.join(d, "alpha-p3.webp")), true);
+    });
+  });
+
+  it("parses max PDF size and splits per-image byte budget across N images", () => {
+    assert.equal(parseMaxSizeMb("1"), 1);
+    assert.equal(parseMaxSizeMb("2.5"), 2.5);
+    assert.equal(parseMaxSizeMb("1MB"), 1);
+    assert.equal(parseMaxSizeMb(" 0.5 mb "), 0.5);
+    assert.equal(parseMaxSizeMb(""), null);
+    assert.equal(parseMaxSizeMb("0"), null);
+    assert.equal(parseMaxSizeMb("-2"), null);
+    assert.equal(parseMaxSizeMb("abc"), null);
+
+    // 1 MB across 4 images: (1_048_576 - 1024 - 4*1024) / 4 = 260_864 bytes
+    const budget4 = computePdfImageBudgetBytes(1, 4);
+    assert.equal(budget4, 260_864);
+    assert.ok(budget4 * 4 < 1024 * 1024);
+
+    // Extreme cap floors at 8 KB per image
+    assert.equal(computePdfImageBudgetBytes(0.001, 5), 8 * 1024);
+  });
+
+  it("plans multi-image PDF into a single shared collision-safe output and rejects videos", async () => {
+    const pngInfo = await probeImage(fixtures.png, tools);
+    const jpgInfo = await probeImage(fixtures.jpg, tools);
+    const cfg: OperationConfig = { mode: "convert", targetFormat: "pdf", maxSizeMb: 1 };
+    const plans = planBatch([pngInfo, jpgInfo], cfg, tools, () => false);
+
+    assert.equal(plans.length, 2);
+    assert.equal(plans[0].blockingError, null);
+    assert.equal(plans[1].blockingError, null);
+    assert.equal(plans[0].outputFilename, "combined-2.pdf");
+    assert.equal(plans[1].outputFilename, "combined-2.pdf");
+    assert.equal(plans[0].outputPath, plans[1].outputPath);
+    assert.match(plans[0].modeLabel, /^PDF · ≤/);
+
+    const singlePlan = planBatch([pngInfo], cfg, tools, () => false)[0];
+    assert.equal(singlePlan.outputFilename, "alpha-p3.pdf");
+
+    const video: MediaInfo = {
+      path: "/tmp/clip.mp4",
+      filename: "clip.mp4",
+      sizeBytes: 1_000_000,
+      ext: "mp4",
+      formatName: "mp4",
+      mediaKind: "video",
+      width: 1280,
+      height: 720,
+      durationSec: 5,
+      hasAudio: true,
+      hasAlpha: false,
+      isAnimated: true,
+      iccProfile: null,
+      error: null,
+    };
+    const vPlan = planBatch([video], { mode: "convert", targetFormat: "pdf" }, tools, () => false)[0];
+    assert.ok(vPlan.blockingError);
+    assert.match(vPlan.blockingError, /Cannot convert video to PDF/);
+  });
+
+  it("combines multiple images into a valid multi-page PDF and enforces max MB size cap", async () => {
+    await withTempDir(async (d) => {
+      const png = copyFixture("png", d);
+      const jpg = copyFixture("jpg", d);
+      const gif = copyFixture("gif", d);
+
+      // Verify JPEG header parser and PDF builder directly
+      const jpgBuf = fs.readFileSync(jpg);
+      const hdr = parseJpegHeader(jpgBuf);
+      assert.ok(hdr);
+      assert.equal(hdr.width, 320);
+      assert.equal(hdr.height, 180);
+      const rawPdf = buildPdfFromJpegs([{ jpegBytes: jpgBuf, ...hdr }]);
+      assert.equal(rawPdf.subarray(0, 8).toString("ascii"), "%PDF-1.4");
+      assert.match(rawPdf.toString("latin1"), /\/Count 1/);
+
+      // 1. convert_filter lists PDF for multi-image selection
+      const filterOut = execFileSync(
+        process.execPath,
+        [path.join(WORKFLOW_DIR, "bin", "convert_filter.ts")],
+        { encoding: "utf8", env: { ...process.env, selected_files: `${png}\t${jpg}\t${gif}` } },
+      );
+      const filterJson = JSON.parse(filterOut) as {
+        items: Array<{ arg: string; title: string; subtitle: string }>;
+      };
+      const pdfItem = filterJson.items.find((i) => i.arg === "pdf");
+      assert.ok(pdfItem);
+      assert.equal(pdfItem.title, "Combine into PDF (.pdf)");
+      assert.match(pdfItem.subtitle, /3 pages/);
+
+      // 2. convert_action creates a 3-page PDF from PNG + JPEG + animated GIF
+      const convOut = execFileSync(
+        process.execPath,
+        [path.join(WORKFLOW_DIR, "bin", "convert_action.ts"), "pdf"],
+        { encoding: "utf8", env: { ...process.env, selected_files: `${png}\t${jpg}\t${gif}` } },
+      );
+      const convPayload = JSON.parse(convOut) as {
+        alfredworkflow: { arg: string; variables: { notif_title: string; notif_text: string } };
+      };
+      assert.match(convPayload.alfredworkflow.variables.notif_title, /Created PDF \(3 pages\)/);
+      const pdfPath = convPayload.alfredworkflow.arg;
+      assert.ok(fs.existsSync(pdfPath));
+      assert.equal(path.basename(pdfPath), "combined-3.pdf");
+      const pdfContent = fs.readFileSync(pdfPath);
+      assert.equal(pdfContent.subarray(0, 8).toString("ascii"), "%PDF-1.4");
+      assert.match(pdfContent.toString("latin1"), /\/Count 3/);
+
+      // 3. Size-capped PDF: target 0.04 MB (~41 KB) across 2 high-frequency images
+      const imgs = [await probeImage(png, tools), await probeImage(jpg, tools)];
+      const maxSizeMb = 0.04;
+      const capCfg: OperationConfig = {
+        mode: "convert",
+        targetFormat: "pdf",
+        quality: 85,
+        keepExif: false,
+        maxSizeMb,
+      };
+      const capPlans = planBatch(imgs, capCfg, tools);
+      const capRes = await executePdfBatch(capPlans, capCfg, tools, false);
+      assert.equal(capRes.status, "ok");
+      assert.equal(capRes.pageCount, 2);
+      assert.ok(capRes.outputPath);
+      assert.ok(capRes.outputBytes !== null);
+      assert.ok(
+        capRes.outputBytes <= Math.round(maxSizeMb * 1024 * 1024),
+        `Expected capped PDF (${capRes.outputBytes} B) <= ${Math.round(maxSizeMb * 1024 * 1024)} B`,
+      );
+      assert.equal(capRes.outputFilename, "combined-2.pdf");
+
+      // Collision-safe second combined-2 PDF
+      const capRes2 = await executePdfBatch(planBatch(imgs, capCfg, tools), capCfg, tools, false);
+      assert.equal(capRes2.status, "ok");
+      assert.equal(capRes2.outputFilename, "combined-2-2.pdf");
+    });
+  });
+
+  it("ui_bridge shows Max MB control for PDF and handles PDF measure and convert", async () => {
+    await withTempDir((d) => {
+      const png = copyFixture("png", d);
+      const jpg = copyFixture("jpg", d);
+      const bridge = path.join(WORKFLOW_DIR, "convert.alfredui", "scripts", "bridge.sh");
+
+      interface PdfUiResponse {
+        variables?: { target_format?: string; quality?: string };
+        update: {
+          ids: {
+            format_picker?: { selected: string };
+            summary_label: { text: string };
+            status_label: { text: string };
+            max_size_label: { hidden: boolean };
+            max_size_field: { hidden: boolean; enabled: boolean };
+            convert_btn: { text: string };
+            file_list: { data: { src: Array<{ "row_title.text": string; "row_detail.text": string }> } };
+          };
+        };
+      }
+
+      // Opening advanced UI via ⌥↩ on PDF passes format:pdf in selected_files;
+      // init must pre-select PDF even when Alfred's persisted target_format is webp.
+      const altInitJson = JSON.parse(
+        execFileSync(
+          bridge,
+          ["init", "webp", "86", "0", "1", "max_size_mb=", `format:pdf\t${png}\t${jpg}`],
+          { encoding: "utf8" },
+        ),
+      ) as PdfUiResponse;
+      assert.equal(altInitJson.variables?.target_format, "pdf");
+      assert.equal(altInitJson.variables?.quality, "85");
+      assert.equal(altInitJson.update.ids.format_picker?.selected, "pdf");
+      assert.equal(altInitJson.update.ids.max_size_label.hidden, false);
+      assert.equal(altInitJson.update.ids.max_size_field.hidden, false);
+      assert.equal(altInitJson.update.ids.convert_btn.text, "Create PDF");
+      assert.equal(altInitJson.update.ids.file_list.data.src.length, 2);
+
+      // Switching away from PDF in the picker must honor the newly chosen format, not format:pdf
+      const switchedJson = JSON.parse(
+        execFileSync(
+          bridge,
+          ["format_changed", "jpeg", "85", "0", "1", "max_size_mb=", `format:pdf\t${png}\t${jpg}`],
+          { encoding: "utf8" },
+        ),
+      ) as PdfUiResponse;
+      assert.equal(switchedJson.variables?.target_format, "jpeg");
+      assert.equal(switchedJson.update.ids.max_size_field.hidden, true);
+      assert.equal(switchedJson.update.ids.file_list.data.src.length, 2);
+
+      const initJson = JSON.parse(
+        execFileSync(bridge, ["init", "pdf", "85", "0", "1", "max_size_mb=1", png, jpg], {
+          encoding: "utf8",
+        }),
+      ) as PdfUiResponse;
+      assert.equal(initJson.update.ids.max_size_label.hidden, false);
+      assert.equal(initJson.update.ids.max_size_field.hidden, false);
+      assert.equal(initJson.update.ids.convert_btn.text, "Create PDF");
+      assert.match(initJson.update.ids.summary_label.text, /Max 1 MB/);
+      assert.match(initJson.update.ids.file_list.data.src[0]["row_title.text"], /Page 1 of combined-2\.pdf/);
+      assert.match(initJson.update.ids.file_list.data.src[1]["row_title.text"], /Page 2 of combined-2\.pdf/);
+
+      const measJson = JSON.parse(
+        execFileSync(bridge, ["measure", "pdf", "85", "0", "1", "max_size_mb=1", png, jpg], {
+          encoding: "utf8",
+        }),
+      ) as PdfUiResponse;
+      assert.match(measJson.update.ids.status_label.text, /Measured PDF \(2 pages\)/);
+      assert.equal(fs.existsSync(path.join(d, "combined-2.pdf")), false);
+
+      const convJson = JSON.parse(
+        execFileSync(bridge, ["convert", "pdf", "85", "0", "1", "max_size_mb=1", png, jpg], {
+          encoding: "utf8",
+        }),
+      ) as PdfUiResponse;
+      assert.match(convJson.update.ids.status_label.text, /✓ Saved combined-2\.pdf/);
+      assert.equal(fs.existsSync(path.join(d, "combined-2.pdf")), true);
     });
   });
 });
