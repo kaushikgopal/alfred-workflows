@@ -8,6 +8,45 @@
 	<string>Tools</string>
 	<key>connections</key>
 	<dict>
+		<key>1E2A7B01-8C4D-4F2A-9B11-000000000001</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>1E2A7B01-8C4D-4F2A-9B11-000000000002</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>1E2A7B01-8C4D-4F2A-9B11-000000000002</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>1E2A7B01-8C4D-4F2A-9B11-000000000003</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>1E2A7B01-8C4D-4F2A-9B11-000000000003</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>1E2A7B01-8C4D-4F2A-9B11-000000000002</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
 		<key>94B93CCC-9F61-4F46-8783-6636B4124FFA</key>
 		<array>
 			<dict>
@@ -60,6 +99,16 @@
 				<key>vitoclose</key>
 				<false/>
 			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>1E2A7B01-8C4D-4F2A-9B11-000000000001</string>
+				<key>modifiers</key>
+				<integer>1048576</integer>
+				<key>modifiersubtext</key>
+				<string>Manage tags</string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
 		</array>
 		<key>F58C23A3-26B1-4723-8772-EC4CD6D6719F</key>
 		<array>
@@ -83,6 +132,16 @@
 				<integer>0</integer>
 				<key>modifiersubtext</key>
 				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>1E2A7B01-8C4D-4F2A-9B11-000000000001</string>
+				<key>modifiers</key>
+				<integer>1048576</integer>
+				<key>modifiersubtext</key>
+				<string>Manage tags</string>
 				<key>vitoclose</key>
 				<false/>
 			</dict>
@@ -295,6 +354,96 @@
 			<key>version</key>
 			<integer>1</integer>
 		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>argument</key>
+				<string></string>
+				<key>passthroughargument</key>
+				<false/>
+				<key>variables</key>
+				<dict>
+					<key>target_glyph</key>
+					<string>{query}</string>
+				</dict>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.utility.argument</string>
+			<key>uid</key>
+			<string>1E2A7B01-8C4D-4F2A-9B11-000000000001</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>alfredfiltersresults</key>
+				<false/>
+				<key>alfredfiltersresultsmatchmode</key>
+				<integer>0</integer>
+				<key>argumenttreatemptyqueryasnil</key>
+				<true/>
+				<key>argumenttrimmode</key>
+				<integer>0</integer>
+				<key>argumenttype</key>
+				<integer>1</integer>
+				<key>escaping</key>
+				<integer>102</integer>
+				<key>queuedelaycustom</key>
+				<integer>1</integer>
+				<key>queuedelayimmediatelyinitially</key>
+				<true/>
+				<key>queuedelaymode</key>
+				<integer>0</integer>
+				<key>queuemode</key>
+				<integer>2</integer>
+				<key>runningsubtext</key>
+				<string>Loading tags...</string>
+				<key>script</key>
+				<string></string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string>./edit_tags.js</string>
+				<key>subtext</key>
+				<string>Type to add tag(s), ⌥↵ on a tag to remove</string>
+				<key>title</key>
+				<string>Manage Emoji Tags</string>
+				<key>type</key>
+				<integer>8</integer>
+				<key>withspace</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.scriptfilter</string>
+			<key>uid</key>
+			<string>1E2A7B01-8C4D-4F2A-9B11-000000000002</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>concurrently</key>
+				<false/>
+				<key>escaping</key>
+				<integer>102</integer>
+				<key>script</key>
+				<string></string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string>./save_tags.js</string>
+				<key>type</key>
+				<integer>8</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>1E2A7B01-8C4D-4F2A-9B11-000000000003</string>
+			<key>version</key>
+			<integer>2</integer>
+		</dict>
 	</array>
 	<key>readme</key>
 	<string>## Emoji Search
@@ -302,6 +451,7 @@
 Search for emojis via the `emoji` keyword.
 
 - &lt;kbd&gt;⏎&lt;/kbd&gt;: Paste the emoji to the frontmost app.
+- &lt;kbd&gt;⌘&lt;/kbd&gt;&lt;kbd&gt;⏎&lt;/kbd&gt;: Manage tags for the selected emoji (add new tags or &lt;kbd&gt;⌥&lt;/kbd&gt;&lt;kbd&gt;⏎&lt;/kbd&gt; to remove).
 - &lt;kbd&gt;⌘&lt;/kbd&gt;&lt;kbd&gt;C&lt;/kbd&gt;: Copy the emoji to the clipboard.
 
 Select between `List View` or `Grid View` in the Workflow’s Configuration.
@@ -313,6 +463,27 @@ Configure the Hotkey for faster triggering.
 ⭐ If you find it useful, give it a [star on GitHub](https://github.com/iAli/emoji-search-workflow)</string>
 	<key>uidata</key>
 	<dict>
+		<key>1E2A7B01-8C4D-4F2A-9B11-000000000001</key>
+		<dict>
+			<key>xpos</key>
+			<real>615</real>
+			<key>ypos</key>
+			<real>360</real>
+		</dict>
+		<key>1E2A7B01-8C4D-4F2A-9B11-000000000002</key>
+		<dict>
+			<key>xpos</key>
+			<real>745</real>
+			<key>ypos</key>
+			<real>330</real>
+		</dict>
+		<key>1E2A7B01-8C4D-4F2A-9B11-000000000003</key>
+		<dict>
+			<key>xpos</key>
+			<real>955</real>
+			<key>ypos</key>
+			<real>330</real>
+		</dict>
 		<key>315F3117-9414-4A9A-B7D6-C9078C83849B</key>
 		<dict>
 			<key>xpos</key>
@@ -320,6 +491,45 @@ Configure the Hotkey for faster triggering.
 			<key>ypos</key>
 			<real>215</real>
 		</dict>
+		<key>1E2A7B01-8C4D-4F2A-9B11-000000000001</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>1E2A7B01-8C4D-4F2A-9B11-000000000002</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>1E2A7B01-8C4D-4F2A-9B11-000000000002</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>1E2A7B01-8C4D-4F2A-9B11-000000000003</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>1E2A7B01-8C4D-4F2A-9B11-000000000003</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>1E2A7B01-8C4D-4F2A-9B11-000000000002</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
 		<key>94B93CCC-9F61-4F46-8783-6636B4124FFA</key>
 		<dict>
 			<key>xpos</key>

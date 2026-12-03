@@ -17,6 +17,7 @@ Search emojis, curated symbols, and Unicode characters by name, tag, glyph, or c
 
 **Actions:**
 - `↩` Paste the selected character into the frontmost app.
+- `⌘↩` Open the interactive tag editor for the selected character (type to add tags, `⌥↩` on a tag to remove it; saved to `$alfred_preferences/workflow-data/kau.sh.alfred.emojisearch/custom-tags.json` so edits sync with Alfred Preferences).
 
 ## Setup
 
@@ -31,7 +32,8 @@ Download `Emoji Search.alfredworkflow` from [Releases](https://github.com/kaushi
 ## What is tracked here
 
 - `workflow/info.plist`, `workflow/icon.png`
-- `workflow/emoji.js` (includes the 86 curated symbol entries, original emoji entries, and generated Unicode suffix)
+- `workflow/emoji.js`, `workflow/edit_tags.js`, `workflow/save_tags.js`, `workflow/lib/`
+- `workflow/data/{symbols,emojis,unicode}.json` (86 curated symbols, 1,919 emojis, and generated Unicode entries)
 - `workflow/generate-unicode.py`, `workflow/measure-svg-ink.swift`, `workflow/render-symbol-icons.swift`
 - `workflow/icons/symbol-*.png` (the 86 curated symbol icons that the generator does not recreate)
 - `AGENTS.md` (full maintenance and regeneration instructions)

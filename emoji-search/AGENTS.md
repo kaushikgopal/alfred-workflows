@@ -1,13 +1,13 @@
 # Emoji Search: local Unicode additions
 
-Alfred runs `emoji.js` for both List View and Grid View. The script returns one static list: 86 curated symbols, 1,919 original emoji entries, then the generated Unicode entries. The generated entries use the character as the copy/paste value and match its Unicode name, glyph, and code point (for example, `U+017E` or `017E`).
+Alfred runs `emoji.js` for both List View and Grid View. The script loads three static JSON files under `data/` (`symbols.json` for 86 curated symbols, `emojis.json` for 1,919 original emoji entries, and `unicode.json` for generated Unicode entries) and merges any user tag overrides from `$alfred_preferences/workflow-data/kau.sh.alfred.emojisearch/custom-tags.json`. Pressing `⌘↵` on any item opens the interactive tag editor (`edit_tags.js` / `save_tags.js`).
 
 **Workflow updates can overwrite these edits.** Before updating or reinstalling, back up the customized workflow outside the install folder. After an update, restore the generation scripts and regenerate against the new `emoji.js`. Compare and reapply any missing curated entries and icons separately; the generator does not restore them.
 
 ## Add characters
 
 - For a block, add its inclusive range and exact name to `BLOCKS` in `generate-unicode.py`. Check Unicode 17.0's [Blocks.txt](https://www.unicode.org/Public/17.0.0/ucd/Blocks.txt) for ranges, and [UnicodeData.txt](https://www.unicode.org/Public/17.0.0/ucd/UnicodeData.txt) for names and categories. Keep the scope to common blocks: every addition adds a result and an SVG.
-- For a custom label or tags, add a curated row before the generated suffix in `emoji.js`. Use a unique `symbol-XXXX` ID and the corresponding PNG path. If the character is already in the generated suffix, move its row into the curated section rather than duplicating it. Update the ID and icon path when you move it.
+- For a custom label or tags, either press `⌘↵` on the character inside Alfred (stored in `$alfred_preferences/workflow-data/kau.sh.alfred.emojisearch/custom-tags.json`) or add a curated row to `data/symbols.json` with a unique `symbol-XXXX` ID and the corresponding PNG path. If the character is already in `data/unicode.json`, adding it to `data/symbols.json` and re-running `generate-unicode.py` will automatically deduplicate it out of `data/unicode.json`.
 - Run these commands from the workflow folder. Python must report `17.0.0`. Generation uses Swift and AppKit to measure SVG glyphs. Neither Alfred nor `--check` needs Swift.
 
 ```fish

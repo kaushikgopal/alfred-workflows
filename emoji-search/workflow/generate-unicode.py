@@ -37,12 +37,27 @@ BLOCKS = (
     (0x2600, 0x26FF, "Miscellaneous Symbols"),
     (0x2700, 0x27BF, "Dingbats"),
 )
-START = "    items: [\n"
-END = "\n    ]\n  })"
-PREFIX = '    {"uid":"unicode-'
 SVG_NS = "http://www.w3.org/2000/svg"
 ICON_SIZE = 128
 MAX_INK = 112
+
+
+def format_json_array(items):
+    lines = ["["]
+    for index, item in enumerate(items):
+        suffix = "," if index < len(items) - 1 else ""
+        lines.append("  " + json.dumps(item, ensure_ascii=False, separators=(",", ":")) + suffix)
+    lines.append("]\n")
+    return "\n".join(lines)
+
+
+def load_catalog_parts(directory):
+    data_dir = directory / "data"
+    symbols = json.loads((data_dir / "symbols.json").read_text(encoding="utf-8"))
+    emojis = json.loads((data_dir / "emojis.json").read_text(encoding="utf-8"))
+    unicode_path = data_dir / "unicode.json"
+    unicode_items = json.loads(unicode_path.read_text(encoding="utf-8")) if unicode_path.is_file() else []
+    return symbols, emojis, unicode_items
 
 
 def generate_items(seen):
@@ -146,15 +161,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="verify rows and icon files without writing")
     parser.add_argument("--render-icons", action="store_true",
-                        help="render all SVG icons referenced in emoji.js without regenerating Unicode rows")
+                        help="render all SVG icons referenced in data/*.json without regenerating Unicode rows")
     args = parser.parse_args()
 
     directory = Path(__file__).resolve().parent
-    script = directory / "emoji.js"
-    source = script.read_text(encoding="utf-8")
-    head, body = source.split(START, 1)
-    rows, tail = body.rsplit(END, 1)
-    items = json.loads(f"[{rows}]")
+    symbols, emojis, unicode_items = load_catalog_parts(directory)
+    base = symbols + emojis
+    items = base + unicode_items
 
     if args.render_icons:
         svg_items = [item for item in items if item["icon"]["path"].endswith(".svg")]
@@ -171,13 +184,9 @@ def main():
     if unicodedata.unidata_version != "17.0.0":
         parser.error(f"expected Unicode 17.0.0, got {unicodedata.unidata_version}")
 
-    base = [item for item in items if not item["uid"].startswith("unicode-")]
-    base_rows = rows.split("\n" + PREFIX, 1)[0].removesuffix(",")
-    if json.loads(f"[{base_rows}]") != base:
-        parser.error("expected generated results as a compact suffix of the items array")
     for key in ("uid", "arg"):
         if len({item[key] for item in items}) != len(items):
-            parser.error(f"duplicate {key} in emoji.js")
+            parser.error(f"duplicate {key} in catalog")
 
     generated = []
     for first, last, block, additions in generate_items({item["arg"] for item in base}):
@@ -188,8 +197,8 @@ def main():
     svg_items = [item for item in base + generated if item["icon"]["path"].endswith(".svg")]
 
     if args.check:
-        if items != base + generated:
-            parser.error("generated results do not match emoji.js; rerun without --check")
+        if unicode_items != generated:
+            parser.error("generated results do not match data/unicode.json; rerun without --check")
         for item in svg_items:
             path = item["icon"]["path"]
             try:
@@ -198,10 +207,9 @@ def main():
                 parser.error(f"{path}: {error}")
         return
 
-    new_rows = ",\n".join("    " + json.dumps(item, ensure_ascii=False, separators=(",", ":"))
-                           for item in generated)
-    updated_rows = ",\n".join(filter(None, (base_rows, new_rows)))
-    updated = head + START + updated_rows + END + tail
+    unicode_path = directory / "data" / "unicode.json"
+    source = unicode_path.read_text(encoding="utf-8") if unicode_path.is_file() else ""
+    updated = format_json_array(generated)
     try:
         svgs = render_icons(directory, svg_items) if svg_items else []
     except subprocess.CalledProcessError as error:
@@ -211,14 +219,11 @@ def main():
 
     # Verify every rendering before installing new icons or changing the rows.
     write_svgs(directory, svg_items, svgs)
-    with TemporaryDirectory(dir=directory) as staging:
+    with TemporaryDirectory(dir=unicode_path.parent) as staging:
         if updated != source:
-            candidate = Path(staging) / script.name
+            candidate = Path(staging) / unicode_path.name
             candidate.write_text(updated, encoding="utf-8")
-            shutil.copymode(script, candidate)
-            if script.read_text(encoding="utf-8") != source:
-                parser.error("emoji.js changed during generation; review and retry")
-            candidate.replace(script)
+            candidate.replace(unicode_path)
 
 
 if __name__ == "__main__":
