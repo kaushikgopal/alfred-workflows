@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 /** Alfred 6 UI bridge for 'App Uninstaller'. */
 
-import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { isInvokedDirectly } from "../lib/entrypoint.ts";
 import { executeUninstall } from "../lib/executor.ts";
 import { buildUninstallPlan } from "../lib/matcher.ts";
 import {
@@ -331,6 +330,6 @@ export async function main(argv: readonly string[]): Promise<number> {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
+if (isInvokedDirectly(import.meta.url)) {
   process.exitCode = await main(process.argv.slice(2));
 }

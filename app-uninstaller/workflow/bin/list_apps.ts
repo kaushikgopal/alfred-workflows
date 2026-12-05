@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 /** Alfred Script Filter listing installed macOS applications for 'uninstall'. */
 
-import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { isInvokedDirectly } from "../lib/entrypoint.ts";
 import { shortenHome } from "../lib/model.ts";
 import { listInstalledApps } from "../lib/probe.ts";
 
@@ -56,6 +55,6 @@ export async function main(): Promise<number> {
   return 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
+if (isInvokedDirectly(import.meta.url)) {
   process.exitCode = await main();
 }
