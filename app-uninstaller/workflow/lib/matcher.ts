@@ -100,9 +100,14 @@ const STRIPPABLE_SUFFIXES = [
   ".bom",
 ];
 
+interface BundleIdMatchKey {
+  readonly spelling: string;
+  readonly bundleIdLower: string;
+}
+
 export interface MatchKeys {
-  readonly primaryBundleId: string | null;
-  readonly embeddedBundleIds: readonly string[];
+  readonly primaryBundleId: BundleIdMatchKey | null;
+  readonly embeddedBundleIds: readonly BundleIdMatchKey[];
   readonly appGroups: readonly string[];
   readonly exactNames: readonly string[];
   /** Optional vendor/product pairs for 2-level folders like Application Support/Google/Chrome. */
@@ -113,7 +118,7 @@ export interface MatchHit {
   readonly reason: string;
 }
 
-function isValidBundleId(id: string | null | undefined): id is string {
+function isBundleIdEligibleForMatching(id: string | null | undefined): id is string {
   if (!id) return false;
   const trimmed = id.trim();
   if (trimmed.length < 5) return false;
@@ -122,6 +127,12 @@ function isValidBundleId(id: string | null | undefined): id is string {
   if (parts.length < 2) return false;
   if (parts.length === 2 && parts[0].length <= 3 && parts[1].length <= 3) return false;
   return true;
+}
+
+function bundleIdMatchKey(id: string | null): BundleIdMatchKey | null {
+  if (!isBundleIdEligibleForMatching(id)) return null;
+  const spelling = id.trim();
+  return { spelling, bundleIdLower: spelling.toLowerCase() };
 }
 
 function isSafeAppName(name: string): boolean {
@@ -141,12 +152,13 @@ function stripKnownSuffix(lowerEntry: string): string {
 }
 
 export function buildMatchKeys(app: AppBundle): MatchKeys {
-  const primaryBundleId = isValidBundleId(app.bundleId) ? app.bundleId.trim() : null;
+  const primaryBundleId = bundleIdMatchKey(app.bundleId);
 
-  const embeddedSet = new Set<string>();
+  const embeddedIds = new Map<string, BundleIdMatchKey>();
   for (const id of app.embeddedBundleIds) {
-    if (isValidBundleId(id) && id.trim().toLowerCase() !== primaryBundleId?.toLowerCase()) {
-      embeddedSet.add(id.trim());
+    const key = bundleIdMatchKey(id);
+    if (key && key.bundleIdLower !== primaryBundleId?.bundleIdLower) {
+      embeddedIds.set(key.spelling, key);
     }
   }
 
@@ -191,7 +203,7 @@ export function buildMatchKeys(app: AppBundle): MatchKeys {
   }
 
   if (primaryBundleId) {
-    const parts = primaryBundleId.split(".");
+    const parts = primaryBundleId.spelling.split(".");
     if (parts.length >= 3) {
       addPair(parts[1], parts.slice(2).join(" "));
     }
@@ -199,7 +211,7 @@ export function buildMatchKeys(app: AppBundle): MatchKeys {
 
   return {
     primaryBundleId,
-    embeddedBundleIds: [...embeddedSet],
+    embeddedBundleIds: [...embeddedIds.values()],
     appGroups: [...groupSet],
     exactNames: [...nameSet],
     vendorSubpaths,
@@ -219,7 +231,11 @@ const BUNDLE_ID_SUFFIXES: Partial<Record<ArtifactCategory, readonly string[]>> =
   ],
 };
 
-function matchesBundleIdToken(lowerEntry: string, lowerBundleId: string, category: ArtifactCategory): boolean {
+function matchesBundleIdToken(
+  lowerEntry: string,
+  { bundleIdLower: lowerBundleId }: BundleIdMatchKey,
+  category: ArtifactCategory,
+): boolean {
   if (lowerEntry === lowerBundleId) return true;
   if (category === "containers" || category === "group_containers") {
     return lowerEntry.replace(/^[a-z0-9]{10}\./, "") === lowerBundleId;
@@ -261,18 +277,14 @@ export function matchEntryName(
 
   // 2. Embedded extension / helper / login-item Bundle ID match
   for (const embeddedId of keys.embeddedBundleIds) {
-    const lowerId = embeddedId.toLowerCase();
-    if (matchesBundleIdToken(lowerEntry, lowerId, category)) {
+    if (matchesBundleIdToken(lowerEntry, embeddedId, category)) {
       return { reason: "Embedded Extension" };
     }
   }
 
   // 3. Primary Bundle ID match
-  if (keys.primaryBundleId) {
-    const lowerId = keys.primaryBundleId.toLowerCase();
-    if (matchesBundleIdToken(lowerEntry, lowerId, category)) {
-      return { reason: "Bundle ID" };
-    }
+  if (keys.primaryBundleId && matchesBundleIdToken(lowerEntry, keys.primaryBundleId, category)) {
+    return { reason: "Bundle ID" };
   }
 
   // 4. Exact app name match (only in categories where name-based folders/files are standard)
