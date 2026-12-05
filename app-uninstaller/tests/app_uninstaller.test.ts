@@ -137,6 +137,22 @@ describe("pure matcher rules", () => {
     assert.equal(matchEntryName("AcmeStudio-2026-01-01.ips", "logs", keys)?.reason, "App Name");
   });
 
+  it("rejects other bundle IDs that contain a known bundle ID", () => {
+    const siblings = [
+      ["com.acme.studio.pro.plist", "preferences"],
+      ["com.acme.studio-pro.plist", "preferences"],
+      ["com.acme.studio-pro.ips", "logs"],
+      ["com.acme.studio.ShareExtension.beta.plist", "preferences"],
+      ["org.other.com.acme.studio", "containers"],
+      ["org.other.com.acme.studio.plist", "preferences"],
+      ["com.acme.studio.savedState", "containers"],
+      ["com.acme.studio.savedState", "caches"],
+    ] as const;
+    for (const [entry, category] of siblings) {
+      assert.equal(matchEntryName(entry, category, keys), null, entry);
+    }
+  });
+
   it("rejects unrelated apps, generic names, and Alfred files", () => {
     assert.equal(matchEntryName("com.acme.otherapp.plist", "preferences", keys), null);
     assert.equal(matchEntryName("com.acme.studioplus.plist", "preferences", keys), null);

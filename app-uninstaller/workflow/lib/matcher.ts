@@ -203,14 +203,33 @@ export function buildMatchKeys(app: AppBundle): MatchKeys {
   };
 }
 
-function matchesBundleIdToken(lowerEntry: string, lowerBundleId: string): boolean {
+const BUNDLE_ID_SUFFIXES: Partial<Record<ArtifactCategory, readonly string[]>> = {
+  preferences: [".plist"],
+  saved_state: [".savedstate"],
+  http_storage: [".binarycookies"],
+  logs: [".log", ".crash", ".ips"],
+  launch_agents: [".plist", ".agent.plist", ".daemon.plist"],
+  receipts: [".bom", ".plist", ".pkg"],
+  extensions: [
+    ".app", ".bundle", ".dext", ".inputplugin", ".kext", ".mdimporter", ".plugin",
+    ".prefpane", ".qlgenerator", ".saver", ".service", ".systemextension", ".webplugin",
+  ],
+};
+
+function matchesBundleIdToken(lowerEntry: string, lowerBundleId: string, category: ArtifactCategory): boolean {
   if (lowerEntry === lowerBundleId) return true;
-  if (lowerEntry.startsWith(`${lowerBundleId}.`)) return true;
-  if (lowerEntry.startsWith(`${lowerBundleId}-`)) return true;
-  // Team-ID prefixed containers or ByHost plists: e.g. TEAMID.com.vendor.app
-  if (lowerEntry.endsWith(`.${lowerBundleId}`)) return true;
-  if (lowerEntry.includes(`.${lowerBundleId}.`)) return true;
-  return false;
+  if (category === "containers" || category === "group_containers") {
+    return lowerEntry.replace(/^[a-z0-9]{10}\./, "") === lowerBundleId;
+  }
+  if (!lowerEntry.startsWith(lowerBundleId)) return false;
+  const suffix = lowerEntry.slice(lowerBundleId.length);
+  if (BUNDLE_ID_SUFFIXES[category]?.includes(suffix)) return true;
+  // ByHost preferences append the computer's UUID or legacy hardware address.
+  if (category === "preferences") {
+    return /^\.(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9a-f]{12})\.plist$/.test(suffix);
+  }
+  // Diagnostic reports can use the bundle ID followed by a timestamp.
+  return category === "logs" && /^-\d{4}-\d{2}-\d{2}-\d{6}\.(?:crash|ips)$/.test(suffix);
 }
 
 /**
@@ -237,10 +256,10 @@ export function matchEntryName(
     }
   }
 
-  // 2. Embedded extension / helper / login-item Bundle ID match (more specific than primary prefix)
+  // 2. Embedded extension / helper / login-item Bundle ID match
   for (const embeddedId of keys.embeddedBundleIds) {
     const lowerId = embeddedId.toLowerCase();
-    if (matchesBundleIdToken(lowerEntry, lowerId)) {
+    if (matchesBundleIdToken(lowerEntry, lowerId, category)) {
       return { reason: "Embedded Extension" };
     }
   }
@@ -248,7 +267,7 @@ export function matchEntryName(
   // 3. Primary Bundle ID match
   if (keys.primaryBundleId) {
     const lowerId = keys.primaryBundleId.toLowerCase();
-    if (matchesBundleIdToken(lowerEntry, lowerId)) {
+    if (matchesBundleIdToken(lowerEntry, lowerId, category)) {
       return { reason: "Bundle ID" };
     }
   }
