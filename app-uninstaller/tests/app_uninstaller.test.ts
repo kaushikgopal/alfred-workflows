@@ -157,7 +157,11 @@ describe("pure matcher rules", () => {
     assert.equal(matchEntryName("com.acme.otherapp.plist", "preferences", keys), null);
     assert.equal(matchEntryName("com.acme.studioplus.plist", "preferences", keys), null);
     assert.equal(matchEntryName("Acme", "application_support", keys), null);
-    assert.equal(matchEntryName("com.runningwithcrayons.Alfred.plist", "preferences", keys), null);
+    const alfredExtensionKeys = buildMatchKeys({
+      ...sampleApp,
+      embeddedBundleIds: ["com.runningwithcrayons.Alfred"],
+    });
+    assert.equal(matchEntryName("com.runningwithcrayons.Alfred.plist", "preferences", alfredExtensionKeys), null);
 
     const genericApp: AppBundle = {
       ...sampleApp,
