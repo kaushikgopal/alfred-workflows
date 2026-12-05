@@ -73,6 +73,31 @@ describe("stripClean edge cases", () => {
     assert.equal(runTransform("stripClean", once), "deep quote\nsecond line");
   });
 
+  it("cleans guttered text without normalizing mixed line endings", () => {
+    const input = "│ first  \r\n│   \r│   second\u2028  plain  \n│ last\r\n";
+    assert.equal(runTransform("stripClean", input), "first\r\n\r  second\u2028plain\nlast");
+  });
+
+  it("strips the gutter before a repeated prompt", () => {
+    const input = "$ git status\n│ output\n$ git diff";
+    assert.equal(runTransform("stripClean", input), "$ git status\noutput\n$ git diff");
+  });
+
+  it("strips the first repeated prefix when contenders tie", () => {
+    const input = "$   first\n% second\n$\n \n% fourth";
+    assert.equal(runTransform("stripClean", input), "first\n% second\n\n\n% fourth");
+  });
+
+  it("leaves symbol prefixes that do not cover half of the nonblank lines", () => {
+    const input = "$ first\nplain\n\nplain\n$ last\nplain";
+    assert.equal(runTransform("stripClean", "$ lone prompt"), "$ lone prompt");
+    assert.equal(runTransform("stripClean", input), input);
+  });
+
+  it("removes whitespace from interior blank lines while dedenting", () => {
+    assert.equal(runTransform("stripClean", "  first\n \n    last"), "first\n\n  last");
+  });
+
   it("handles empty input", () => {
     assert.equal(runTransform("stripClean", ""), "");
   });
