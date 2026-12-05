@@ -150,6 +150,23 @@ describe("pure matcher rules", () => {
     assert.equal(matchEntryName("AcmeStudio-2026-01-01.ips", "logs", keys)?.reason, "App Name");
   });
 
+  it("qualifies bundle IDs before matching and treats a primary ID as primary", () => {
+    const mixedKeys = buildMatchKeys({
+      ...sampleApp,
+      bundleId: " CoM.ACME.StUdIo ",
+      embeddedBundleIds: ["com.acme.studio", " COM.Acme.Helper ", "ab.cd"],
+    });
+    assert.equal(matchEntryName("com.acme.studio.plist", "preferences", mixedKeys)?.reason, "Bundle ID");
+    assert.equal(matchEntryName("com.acme.helper.plist", "preferences", mixedKeys)?.reason, "Embedded Extension");
+    assert.equal(matchEntryName("ab.cd.plist", "preferences", mixedKeys), null);
+    for (const id of ["ab.c", "ab.cd", "undotted", "   "]) {
+      const withoutId = buildMatchKeys({ ...sampleApp, bundleId: id });
+      assert.equal(matchEntryName(`${id.trim()}.plist`, "preferences", withoutId), null, id);
+    }
+    const twoSegments = buildMatchKeys({ ...sampleApp, bundleId: " AB.Cdef " });
+    assert.equal(matchEntryName("ab.cdef.plist", "preferences", twoSegments)?.reason, "Bundle ID");
+  });
+
   it("rejects other bundle IDs that contain a known bundle ID", () => {
     const siblings = [
       ["com.acme.studio.pro.plist", "preferences"],
@@ -462,6 +479,17 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     assert.deepEqual(await scanLeftovers(app, { homeDir: systemLibraryDir, systemLibraryDir }), [{
       path: extension, category: "extensions", sizeBytes: 9, matchReason: "Embedded Extension", requiresAdmin: true,
     }]);
+  });
+
+  it("finds a vendor folder derived from the primary bundle ID", async () => {
+    const inspected = await inspectAppBundle(fakeAppPath, { caskroomDirs: [], checkRunning: false, checkEntitlements: false });
+    assert.ok(inspected);
+    const isolated = path.join(tmpRoot, "ID Vendor Fixture");
+    const expected = path.join(isolated, "Library", "Application Support", "LABSite", "CustomTool");
+    await fs.mkdir(expected, { recursive: true });
+    const app = { ...inspected, bundleId: " org.LabSite.CuStOmToOl " };
+    const leftovers = await scanLeftovers(app, { homeDir: isolated, systemLibraryDir: isolated });
+    assert.deepEqual(leftovers.map(({ path, matchReason }) => [path, matchReason]), [[expected, "Vendor/App Folder"]]);
   });
 
   it("executes uninstall plan through ports, handling quit, trash, and Homebrew unlink", async () => {
