@@ -150,6 +150,19 @@ describe("pure matcher rules", () => {
     assert.equal(matchEntryName("AcmeStudio-2026-01-01.ips", "logs", keys)?.reason, "App Name");
   });
 
+  it("matches qualified names only in supported categories and report formats", () => {
+    const named = { ...sampleApp, name: " Pretty Name ", bundleName: " Internal ", executableName: "Worker" };
+    const nameKeys = buildMatchKeys(named);
+    assert.equal(matchEntryName("pretty NAME", "application_support", nameKeys)?.reason, "App Name");
+    assert.equal(matchEntryName("Internal.plist", "preferences", nameKeys)?.reason, "App Name");
+    assert.equal(matchEntryName("ACME STUDIO", "caches", nameKeys)?.reason, "App Name");
+    assert.equal(matchEntryName("Worker_2026-01-01.ips", "logs", nameKeys)?.reason, "App Name");
+    assert.equal(matchEntryName("Worker_2026-01-01.ips", "caches", nameKeys), null);
+    assert.equal(matchEntryName("Pretty Name", "launch_agents", nameKeys), null);
+    const shortName = buildMatchKeys({ ...named, bundleName: " AB " });
+    assert.equal(matchEntryName("ab.plist", "preferences", shortName), null);
+  });
+
   it("matches qualified app group tokens exactly or at a dot boundary", () => {
     const groupKeys = buildMatchKeys({ ...sampleApp, appGroups: [" ShareD ", " abcd "] });
     assert.equal(matchEntryName("SHARED", "group_containers", groupKeys)?.reason, "App Group");
