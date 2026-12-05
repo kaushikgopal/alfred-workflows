@@ -1,54 +1,23 @@
 /** Pure domain types, protection rules, and formatting helpers for App Uninstaller. */
 
-export type ArtifactCategory =
-  | "app"
-  | "preferences"
-  | "application_support"
-  | "caches"
-  | "containers"
-  | "group_containers"
-  | "saved_state"
-  | "logs"
-  | "http_storage"
-  | "webkit"
-  | "launch_agents"
-  | "extensions"
-  | "receipts"
-  | "other";
+export const ARTIFACT_CATEGORIES = {
+  app: { label: "Application", rank: 0 },
+  application_support: { label: "Application Support", rank: 1 },
+  containers: { label: "Containers", rank: 2 },
+  group_containers: { label: "Group Containers", rank: 3 },
+  caches: { label: "Caches", rank: 4 },
+  preferences: { label: "Preferences", rank: 5 },
+  launch_agents: { label: "Launch Agents", rank: 6 },
+  extensions: { label: "Extensions & Helpers", rank: 7 },
+  saved_state: { label: "Saved State", rank: 8 },
+  http_storage: { label: "HTTP & Cookies", rank: 9 },
+  webkit: { label: "WebKit Data", rank: 10 },
+  logs: { label: "Logs", rank: 11 },
+  receipts: { label: "Receipts", rank: 12 },
+  other: { label: "Other", rank: 13 },
+} as const;
 
-export const CATEGORY_LABEL: Readonly<Record<ArtifactCategory, string>> = {
-  app: "Application",
-  preferences: "Preferences",
-  application_support: "Application Support",
-  caches: "Caches",
-  containers: "Containers",
-  group_containers: "Group Containers",
-  saved_state: "Saved State",
-  logs: "Logs",
-  http_storage: "HTTP & Cookies",
-  webkit: "WebKit Data",
-  launch_agents: "Launch Agents",
-  extensions: "Extensions & Helpers",
-  receipts: "Receipts",
-  other: "Other",
-};
-
-export const CATEGORY_ORDER: Readonly<Record<ArtifactCategory, number>> = {
-  app: 0,
-  application_support: 1,
-  containers: 2,
-  group_containers: 3,
-  caches: 4,
-  preferences: 5,
-  launch_agents: 6,
-  extensions: 7,
-  saved_state: 8,
-  http_storage: 9,
-  webkit: 10,
-  logs: 11,
-  receipts: 12,
-  other: 13,
-};
+export type ArtifactCategory = keyof typeof ARTIFACT_CATEGORIES;
 
 export type AppProtection =
   | { readonly kind: "none" }

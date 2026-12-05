@@ -7,7 +7,7 @@ import { isInvokedDirectly } from "../lib/entrypoint.ts";
 import { executeUninstall } from "../lib/executor.ts";
 import { buildUninstallPlan } from "../lib/matcher.ts";
 import {
-  CATEGORY_LABEL,
+  ARTIFACT_CATEGORIES,
   formatBytes,
   shortenHome,
   type DiscoveredArtifact,
@@ -76,7 +76,7 @@ function rowFromArtifact(
   homeDir: string,
   outcome: ItemOutcome | null = null,
 ): UiRow {
-  const categoryLabel = CATEGORY_LABEL[artifact.category];
+  const categoryLabel = ARTIFACT_CATEGORIES[artifact.category].label;
   const baseName = path.basename(artifact.path);
   const title = `[${categoryLabel}]  ${baseName}`;
   const shortPath = shortenHome(artifact.path, homeDir);

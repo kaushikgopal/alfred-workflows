@@ -3,7 +3,7 @@
 import path from "node:path";
 import {
   ALFRED_BUNDLE_ID,
-  CATEGORY_ORDER,
+  ARTIFACT_CATEGORIES,
   type AppBundle,
   type ArtifactCategory,
   type DiscoveredArtifact,
@@ -313,7 +313,7 @@ export function deduplicateArtifacts(
   }
 
   return kept.sort((a, b) => {
-    const orderDiff = CATEGORY_ORDER[a.category] - CATEGORY_ORDER[b.category];
+    const orderDiff = ARTIFACT_CATEGORIES[a.category].rank - ARTIFACT_CATEGORIES[b.category].rank;
     if (orderDiff !== 0) return orderDiff;
     if (b.sizeBytes !== a.sizeBytes) return b.sizeBytes - a.sizeBytes;
     return a.path.localeCompare(b.path);
