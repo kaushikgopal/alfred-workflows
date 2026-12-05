@@ -52,6 +52,12 @@ describe("stripClean fixtures", () => {
         readFileSync(path.join(FIXTURES_DIR, outputFile), "utf8"),
       );
       assert.equal(runTransform("stripClean", before), expected);
+      if (caseName === "03-preserve-markdown-bullets") {
+        const stars = "* first item\n* second item";
+        const pluses = "+ first item\n+ second item";
+        assert.equal(runTransform("stripClean", stars), stars);
+        assert.equal(runTransform("stripClean", pluses), pluses);
+      }
     });
   }
 });
