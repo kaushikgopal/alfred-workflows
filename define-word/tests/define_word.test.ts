@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { formatDatamuseDef, queryDatamuseSoundsLike } from "../workflow/lib/datamuse.ts";
+import { formatDatamuseDef, queryDatamuseSoundsLike, readCachedDatamuse } from "../workflow/lib/datamuse.ts";
 import {
   annotateHydratedPhoneticItem,
   buildPhoneticAlfredItem,
@@ -18,7 +18,7 @@ import { doubleMetaphone, editDistance } from "../workflow/lib/metaphone.ts";
 import {
   buildPhoneticIndex,
   findOfflinePhoneticMatches,
-  loadOrBuildOfflineIndex,
+  lookupOfflinePhoneticCached,
 } from "../workflow/lib/offline_phonetic.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -92,21 +92,19 @@ describe("offline phonetic index", () => {
     assert.equal(fazeMatches[0]?.word, "phase");
   });
 
-  it("caches and reloads the offline index on disk", () => {
+  it("caches sharded index on disk and reloads only needed shards", () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "define-word-idx-"));
     try {
       const dictPath = path.join(tmpDir, "words.txt");
       fs.writeFileSync(dictPath, "giraffe\nphlegm\nProperNoun\n123\na\n", "utf8");
 
-      const first = loadOrBuildOfflineIndex(tmpDir, dictPath);
-      assert.ok(first);
-      assert.equal(findOfflinePhoneticMatches("jirraf", first)[0]?.word, "giraffe");
+      const first = lookupOfflinePhoneticCached("jirraf", tmpDir, 5, dictPath);
+      assert.equal(first[0]?.word, "giraffe");
 
-      // Delete source dict to verify the cached JSON is used on reload
+      // Delete source dict to verify the cached shards are used on reload
       fs.unlinkSync(dictPath);
-      const cached = loadOrBuildOfflineIndex(tmpDir, dictPath);
-      assert.ok(cached);
-      assert.equal(findOfflinePhoneticMatches("flem", cached)[0]?.word, "phlegm");
+      const cached = lookupOfflinePhoneticCached("flem", tmpDir, 5, dictPath);
+      assert.equal(cached[0]?.word, "phlegm");
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
@@ -150,16 +148,20 @@ describe("datamuse client", () => {
       assert.equal(res2.source, "cache");
       assert.equal(calls, 1);
 
-      // Network failure returns ok: false
+      // Network failure returns ok: false and optionally caches a short-lived error sentinel
       const failingFetch = (async () => {
         throw new Error("offline");
       }) as unknown as typeof fetch;
       const res3 = await queryDatamuseSoundsLike("newmonia", {
         cacheDir: tmpDir,
+        cacheErrors: true,
         fetchImpl: failingFetch,
       });
       assert.equal(res3.ok, false);
       assert.equal(res3.source, "error");
+
+      const errCached = readCachedDatamuse("newmonia", tmpDir);
+      assert.deepEqual(errCached, { hit: true, ok: false });
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

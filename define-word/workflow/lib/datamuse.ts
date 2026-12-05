@@ -13,6 +13,11 @@ export interface DatamuseResult {
   readonly words: readonly DatamuseWord[];
 }
 
+export type DatamuseCacheLookup =
+  | { readonly hit: false }
+  | { readonly hit: true; readonly ok: true; readonly words: readonly DatamuseWord[] }
+  | { readonly hit: true; readonly ok: false };
+
 interface RawDatamuseEntry {
   word?: unknown;
   score?: unknown;
@@ -22,12 +27,14 @@ interface RawDatamuseEntry {
 interface CacheRecord {
   readonly ts: number;
   readonly words: readonly DatamuseWord[];
+  readonly error?: boolean;
 }
 
 type CacheMap = Record<string, CacheRecord>;
 
 const CACHE_FILENAME = "datamuse-cache-v1.json";
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const ERROR_CACHE_TTL_MS = 30 * 1000;
 const MAX_CACHE_ENTRIES = 200;
 const DEFAULT_TIMEOUT_MS = 450;
 
@@ -91,16 +98,46 @@ function writeCache(cacheDir: string, cache: CacheMap): void {
   }
 }
 
+/**
+ * Synchronous local cache lookup (~0.1ms) used to decide whether to render
+ * immediately or trigger a background fetch + Alfred rerun.
+ */
+export function readCachedDatamuse(
+  rawQuery: string,
+  cacheDir: string,
+  now: number = Date.now(),
+): DatamuseCacheLookup {
+  const key = rawQuery.trim().toLowerCase();
+  if (key.length < 2) return { hit: true, ok: true, words: [] };
+
+  const cache = readCache(cacheDir);
+  const entry = cache[key];
+  if (!entry) return { hit: false };
+
+  if (entry.error) {
+    if (now - entry.ts < ERROR_CACHE_TTL_MS) {
+      return { hit: true, ok: false };
+    }
+    return { hit: false };
+  }
+
+  if (now - entry.ts < CACHE_TTL_MS) {
+    return { hit: true, ok: true, words: entry.words };
+  }
+  return { hit: false };
+}
+
 export interface DatamuseOptions {
   readonly cacheDir?: string;
   readonly timeoutMs?: number;
   readonly max?: number;
+  readonly cacheErrors?: boolean;
   readonly fetchImpl?: typeof fetch;
 }
 
 /**
  * Queries Datamuse's "sounds like" endpoint (sl=) with inline definitions (md=d).
- * Uses a short local cache and strict timeout so Alfred stays responsive offline.
+ * Uses a local cache and strict timeout so Alfred stays responsive offline.
  */
 export async function queryDatamuseSoundsLike(
   rawQuery: string,
@@ -114,10 +151,11 @@ export async function queryDatamuseSoundsLike(
   const cacheDir = options.cacheDir;
   const now = Date.now();
   if (cacheDir) {
-    const cache = readCache(cacheDir);
-    const hit = cache[key];
-    if (hit && now - hit.ts < CACHE_TTL_MS) {
-      return { ok: true, source: "cache", words: hit.words };
+    const cached = readCachedDatamuse(key, cacheDir, now);
+    if (cached.hit) {
+      return cached.ok
+        ? { ok: true, source: "cache", words: cached.words }
+        : { ok: false, source: "error", words: [] };
     }
   }
 
@@ -132,6 +170,11 @@ export async function queryDatamuseSoundsLike(
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) {
+      if (cacheDir && options.cacheErrors) {
+        const cache = readCache(cacheDir);
+        cache[key] = { ts: now, words: [], error: true };
+        writeCache(cacheDir, cache);
+      }
       return { ok: false, source: "error", words: [] };
     }
     const payload = (await response.json()) as unknown;
@@ -145,6 +188,11 @@ export async function queryDatamuseSoundsLike(
 
     return { ok: true, source: "api", words };
   } catch {
+    if (cacheDir && options.cacheErrors) {
+      const cache = readCache(cacheDir);
+      cache[key] = { ts: now, words: [], error: true };
+      writeCache(cacheDir, cache);
+    }
     return { ok: false, source: "error", words: [] };
   }
 }

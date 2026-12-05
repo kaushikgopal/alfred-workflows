@@ -21,6 +21,7 @@ export interface AlfredItem {
 }
 
 export interface AlfredResponse {
+  readonly rerun?: number;
   readonly items: readonly AlfredItem[];
 }
 
