@@ -58,6 +58,49 @@ describe("XDG Base Directories workflow", () => {
     assert.equal(action?.config.script, './open_xdg_dir.sh "$1"');
   });
 
+  it("lists all six literal variables in order and opens their advertised defaults", async () => {
+    const entries = [
+      ["$XDG_BIN_HOME", ".local/bin", "user-installed executables (conventional path)"],
+      ["$XDG_CACHE_HOME", ".cache", "data you can regenerate"],
+      ["$XDG_CONFIG_HOME", ".config", "settings and preferences"],
+      ["$XDG_DATA_HOME", ".local/share", "assets, databases, and installed files"],
+      ["$XDG_RUNTIME_DIR", "", "session files such as sockets and named pipes"],
+      ["$XDG_STATE_HOME", ".local/state", "persistent logs, history, and undo data"],
+    ] as const;
+    const { stdout } = await execFileAsync(
+      "/usr/bin/plutil", ["-extract", "objects.0.config.items", "raw", "-o", "-", INFO_PLIST],
+    );
+    assert.deepEqual(JSON.parse(stdout), entries.map(([arg, fallback, description]) => ({
+      title: arg, arg, subtitle: `${fallback ? `~/${fallback}` : "No default"} — ${description}`,
+    })));
+
+    const { dir, home, logFile, openStub } = await makeTempEnv();
+    try {
+      for (const [arg, fallback] of entries) {
+        const env = { HOME: home, XDG_OPEN_BIN: openStub, [arg.slice(1)]: "" };
+        const expected = fallback ? "" : `${arg} is not set and has no default directory.\n`;
+        assert.equal((await runOpen(arg, env)).stdout, expected);
+      }
+      assert.equal((await runOpen("XDG_BIN_HOME", { HOME: home, XDG_OPEN_BIN: openStub })).stdout, "");
+      assert.equal((await runOpen("$XDG_UNKNOWN", { HOME: home, XDG_OPEN_BIN: openStub })).stdout,
+        "Unknown XDG variable: $XDG_UNKNOWN\n");
+      const opened = (await fs.readFile(logFile, "utf8")).trimEnd().split("\n");
+      assert.deepEqual(opened, [
+        path.join(home, ".local/bin"), path.join(home, ".cache"), path.join(home, ".config"),
+        path.join(home, ".local/share"), path.join(home, ".local/state"), path.join(home, ".local/bin"),
+      ]);
+
+      const override = path.join(dir, "override with spaces");
+      for (const [arg] of entries) {
+        assert.equal((await runOpen(arg, { HOME: home, XDG_OPEN_BIN: openStub, [arg.slice(1)]: override })).stdout, "");
+      }
+      assert.deepEqual((await fs.readFile(logFile, "utf8")).trimEnd().split("\n").slice(opened.length),
+        [override, override, override, override, override, override]);
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it("creates a missing default XDG directory and opens it in Finder", async () => {
     const { dir, home, logFile, openStub } = await makeTempEnv();
     try {
