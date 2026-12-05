@@ -79,6 +79,8 @@ describe("model helpers and protection rules", () => {
   it("blocks SIP system apps and Alfred itself", () => {
     assert.equal(classifyAppProtection("/System/Applications/Notes.app", "com.apple.Notes").kind, "system");
     assert.equal(classifyAppProtection("/Applications/Alfred 6.app", "com.runningwithcrayons.Alfred").kind, "self");
+    assert.equal(classifyAppProtection("/Applications/Alfred 6.app", "com.runningwithcrayons.Alfred.Preview").kind, "self");
+    assert.equal(classifyAppProtection("/Applications/Companion.app", "com.runningwithcrayons.AlfredCompanion").kind, "none");
     assert.equal(classifyAppProtection("/Applications/Slack.app", "com.tinyspeck.slackmacgap").kind, "none");
   });
 
@@ -166,9 +168,10 @@ describe("pure matcher rules", () => {
     assert.equal(matchEntryName("Acme", "application_support", keys), null);
     const alfredExtensionKeys = buildMatchKeys({
       ...sampleApp,
-      embeddedBundleIds: ["com.runningwithcrayons.Alfred"],
+      embeddedBundleIds: ["com.runningwithcrayons.Alfred", "example.com.runningwithcrayons.Alfred"],
     });
     assert.equal(matchEntryName("com.runningwithcrayons.Alfred.plist", "preferences", alfredExtensionKeys), null);
+    assert.equal(matchEntryName("example.com.runningwithcrayons.Alfred.plist", "preferences", alfredExtensionKeys), null);
 
     const genericApp: AppBundle = {
       ...sampleApp,
