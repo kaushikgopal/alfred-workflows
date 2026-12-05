@@ -454,7 +454,8 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     const { stdout, stderr } = await execFileAsync(
       "/usr/bin/sandbox-exec",
       [
-        "-p", '(version 1) (allow default) (deny process-exec (literal "/usr/bin/osascript"))',
+        // Keep the app directory size independent of disk allocation and block layout.
+        "-p", '(version 1) (allow default) (deny process-exec (literal "/usr/bin/osascript") (literal "/usr/bin/du"))',
         "/bin/sh", "./scripts/bridge.sh", action, includeLeftovers, "0", "0", appPath,
         ...(reviewedPaths === undefined ? [] : ["--reviewed-paths", reviewedPaths]),
       ],
@@ -464,6 +465,7 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     return JSON.parse(stdout) as {
       variables?: { reviewed_paths?: string };
       update: { ids: {
+        summary_label: { text: string };
         artifact_list: { data: { src: { uid: string }[] } };
         status_label: { text: string; colour: string };
         run_progress: { hidden: boolean; progress: number };
@@ -499,9 +501,12 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     const preview = await runReview("init", app);
     assert.deepEqual(preview.update.ids.artifact_list.data.src.map((row) => row.uid), [app]);
     await fs.writeFile(cache, "cache");
+    const withoutCache = await runReview("refresh", app, undefined, "0");
+    assert.equal(withoutCache.update.ids.summary_label.text, "sh.kau.tests.preview-fixture · 1 item · 0 B total");
 
     const first = await runReview("uninstall", app, preview.variables?.reviewed_paths);
     assert.deepEqual(first.update.ids.artifact_list.data.src.map((row) => row.uid), [app, cache]);
+    assert.equal(first.update.ids.summary_label.text, "sh.kau.tests.preview-fixture · 2 items · 5 B total");
     assert.deepEqual(first.update.ids.status_label, {
       text: "Review the updated list before pressing ↩︎ to uninstall.",
       colour: "secondaryLabelColor",
