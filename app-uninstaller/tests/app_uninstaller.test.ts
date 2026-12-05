@@ -547,7 +547,7 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
       variables?: { reviewed_paths?: string };
       update: { ids: {
         summary_label: { text: string };
-        artifact_list: { data: { src: { uid: string }[] } };
+        artifact_list: { data: { src: { uid: string; "row_title.text": string }[] } };
         status_label: { text: string; colour: string };
         run_progress: { hidden: boolean; progress: number };
         uninstall_btn: { text: string; enabled: boolean };
@@ -586,7 +586,10 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     assert.equal(withoutCache.update.ids.summary_label.text, "sh.kau.tests.preview-fixture · 1 item · 0 B total");
 
     const first = await runReview("uninstall", app, preview.variables?.reviewed_paths);
-    assert.deepEqual(first.update.ids.artifact_list.data.src.map((row) => row.uid), [app, cache]);
+    assert.deepEqual(first.update.ids.artifact_list.data.src.map((row) => [row.uid, row["row_title.text"]]), [
+      [app, "[Application]  Preview Fixture.app"],
+      [cache, "[Caches]  sh.kau.tests.preview-fixture"],
+    ]);
     assert.equal(first.update.ids.summary_label.text, "sh.kau.tests.preview-fixture · 2 items · 5 B total");
     assert.deepEqual(first.update.ids.status_label, {
       text: "Review the updated list before pressing ↩︎ to uninstall.",
