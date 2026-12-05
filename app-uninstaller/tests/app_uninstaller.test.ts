@@ -316,20 +316,25 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     assert.ok(app);
 
     const leftovers = await scanLeftovers(app, { homeDir, systemLibraryDir: sysLibDir });
-    const foundPaths = leftovers.map((l) => l.path);
+    const preference = path.join(homeDir, "Library", "Preferences", "com.acme.widget.plist");
+    const daemon = path.join(sysLibDir, "LaunchDaemons", "com.acme.widget.daemon.plist");
+    assert.deepEqual(leftovers.map(({ path }) => path).sort(), [
+      path.join(homeDir, "Library", "Application Support", "Acme", "Widget"),
+      path.join(homeDir, "Library", "Caches", "com.acme.widget"),
+      path.join(homeDir, "Library", "Containers", "com.acme.widget.Share"),
+      path.join(homeDir, "Library", "LaunchAgents", "com.acme.widget.agent.plist"),
+      preference,
+      path.join(homeDir, "Library", "Saved Application State", "com.acme.widget.savedState"),
+      daemon,
+    ].sort());
 
-    assert.ok(foundPaths.includes(path.join(homeDir, "Library", "Preferences", "com.acme.widget.plist")));
-    assert.ok(foundPaths.includes(path.join(homeDir, "Library", "Caches", "com.acme.widget")));
-    assert.ok(foundPaths.includes(path.join(homeDir, "Library", "Containers", "com.acme.widget.Share")));
-    assert.ok(foundPaths.includes(path.join(homeDir, "Library", "Saved Application State", "com.acme.widget.savedState")));
-    assert.ok(foundPaths.includes(path.join(homeDir, "Library", "LaunchAgents", "com.acme.widget.agent.plist")));
-    assert.ok(foundPaths.includes(path.join(homeDir, "Library", "Application Support", "Acme", "Widget")));
-    assert.ok(foundPaths.includes(path.join(sysLibDir, "LaunchDaemons", "com.acme.widget.daemon.plist")));
-
-    // Must NOT include unrelated app or sibling vendor folder or vendor parent directory
-    assert.ok(!foundPaths.includes(path.join(homeDir, "Library", "Preferences", "com.other.app.plist")));
-    assert.ok(!foundPaths.includes(path.join(homeDir, "Library", "Application Support", "Acme")));
-    assert.ok(!foundPaths.includes(path.join(homeDir, "Library", "Application Support", "Acme", "UnrelatedApp")));
+    const details = leftovers
+      .filter(({ path }) => path === preference || path === daemon)
+      .map(({ path, category, matchReason, requiresAdmin }) => [path, { category, matchReason, requiresAdmin }]);
+    assert.deepEqual(Object.fromEntries(details), {
+      [preference]: { category: "preferences", matchReason: "Bundle ID", requiresAdmin: false },
+      [daemon]: { category: "launch_agents", matchReason: "Bundle ID", requiresAdmin: true },
+    });
   });
 
   it("executes uninstall plan through ports, handling quit, trash, and Homebrew unlink", async () => {
