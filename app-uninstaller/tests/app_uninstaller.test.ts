@@ -336,6 +336,40 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     );
   });
 
+  it("reports the same app identity in discovery and inspection", async () => {
+    const dir = path.join(tmpRoot, "Identity Fixtures");
+    const display = await createFakeApp(dir, "Filename.app", {
+      CFBundleDisplayName: " Display Name ",
+      CFBundleName: "Bundle Name",
+      CFBundleIdentifier: " org.example.display ",
+      CFBundleShortVersionString: " 2.0 ",
+      CFBundleVersion: "2026",
+    });
+    const bundle = await createFakeApp(dir, "Another Filename.app", {
+      CFBundleDisplayName: "  ",
+      CFBundleName: " Fallback Bundle Name ",
+      CFBundleShortVersionString: "  ",
+      CFBundleVersion: " 42 ",
+    });
+    const missing = path.join(dir, "No Metadata.app");
+    await fs.mkdir(missing);
+    const expected = [
+      { path: display, name: "Display Name", bundleId: "org.example.display", version: "2.0" },
+      { path: bundle, name: "Fallback Bundle Name", bundleId: null, version: "42" },
+      { path: missing, name: "No Metadata", bundleId: null, version: null },
+    ];
+    const listed = await listInstalledApps([dir]);
+    for (const identity of expected) {
+      assert.deepEqual(listed.find((item) => item.path === identity.path), identity);
+      const app = await inspectAppBundle(identity.path, {
+        caskroomDirs: [], checkRunning: false, checkEntitlements: false,
+      });
+      assert.ok(app);
+      const { path: appPath, name, bundleId, version } = app;
+      assert.deepEqual({ path: appPath, name, bundleId, version }, identity);
+    }
+  });
+
   it("blocks a symlink to a protected system app in discovery and inspection", async () => {
     const linkDir = path.join(tmpRoot, "System App Links");
     await fs.mkdir(linkDir);
