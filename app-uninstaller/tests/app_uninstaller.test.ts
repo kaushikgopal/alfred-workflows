@@ -262,6 +262,24 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     );
   });
 
+  it("blocks a symlink to a protected system app in discovery and inspection", async () => {
+    const linkDir = path.join(tmpRoot, "System App Links");
+    await fs.mkdir(linkDir);
+    const link = path.join(linkDir, "Calculator Link.app");
+    await fs.symlink("/System/Applications/Calculator.app", link);
+
+    const apps = await listInstalledApps([linkDir]);
+    const app = await inspectAppBundle(link, {
+      caskroomDirs: [],
+      checkRunning: false,
+      checkEntitlements: false,
+    });
+    assert.deepEqual({ paths: apps.map(({ path }) => path), protection: app?.protection }, {
+      paths: [],
+      protection: { kind: "system", reason: "Protected macOS system application (SIP-protected)" },
+    });
+  });
+
   it("scans leftovers accurately without touching sibling vendor apps or unrelated apps", async () => {
     const app = await inspectAppBundle(fakeAppPath, {
       caskroomDirs: [caskroomDir],

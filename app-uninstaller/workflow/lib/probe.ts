@@ -5,7 +5,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { classifyAppProtection, type AppBundle } from "./model.ts";
+import { classifyAppProtection, type AppBundle, type AppProtection } from "./model.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -262,6 +262,14 @@ async function caskMetadataContainsApp(metaRoot: string, appBasename: string): P
   return false;
 }
 
+async function inspectAppProtection(appPath: string, bundleId: string | null): Promise<AppProtection> {
+  const protection = classifyAppProtection(appPath, bundleId);
+  if (protection.kind !== "none") return protection;
+
+  const resolvedPath = await fs.realpath(appPath).catch(() => null);
+  return resolvedPath === null ? protection : classifyAppProtection(resolvedPath, null);
+}
+
 export async function inspectAppBundle(
   rawAppPath: string,
   options: InspectOptions = {},
@@ -307,7 +315,7 @@ export async function inspectAppBundle(
     sizeBytes,
     isRunning: running,
     homebrewCask,
-    protection: classifyAppProtection(appPath, bundleId),
+    protection: await inspectAppProtection(appPath, bundleId),
   };
 }
 
@@ -338,7 +346,7 @@ export async function listInstalledApps(
     [...appPaths].map(async (appPath): Promise<InstalledAppSummary | null> => {
       const plist = await readPlistJson(path.join(appPath, "Contents", "Info.plist"));
       const bundleId = stringField(plist, "CFBundleIdentifier");
-      const protection = classifyAppProtection(appPath, bundleId);
+      const protection = await inspectAppProtection(appPath, bundleId);
       if (protection.kind !== "none") return null;
 
       const fallbackName = path.basename(appPath, ".app");
