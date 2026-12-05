@@ -2,6 +2,7 @@
 
 import path from "node:path";
 import {
+  ALFRED_BUNDLE_ID,
   CATEGORY_ORDER,
   type AppBundle,
   type ArtifactCategory,
@@ -244,7 +245,7 @@ export function matchEntryName(
   const lowerEntry = entryName.toLowerCase();
 
   // Never touch Alfred's own files when uninstalling other apps
-  if (lowerEntry.includes("com.runningwithcrayons.alfred")) {
+  if (lowerEntry.includes(ALFRED_BUNDLE_ID)) {
     return null;
   }
 

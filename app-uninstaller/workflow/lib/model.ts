@@ -112,6 +112,8 @@ export interface UninstallResult {
   readonly brewError: string | null;
 }
 
+export const ALFRED_BUNDLE_ID = "com.runningwithcrayons.alfred";
+
 export function classifyAppProtection(
   appPath: string,
   bundleId: string | null,
@@ -132,7 +134,7 @@ export function classifyAppProtection(
 
   if (bundleId) {
     const lower = bundleId.toLowerCase();
-    if (lower === "com.runningwithcrayons.alfred" || lower.startsWith("com.runningwithcrayons.alfred.")) {
+    if (lower === ALFRED_BUNDLE_ID || lower.startsWith(`${ALFRED_BUNDLE_ID}.`)) {
       return {
         kind: "self",
         reason: "Cannot uninstall Alfred while running this workflow inside Alfred",
