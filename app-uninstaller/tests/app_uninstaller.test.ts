@@ -189,6 +189,23 @@ describe("pure matcher rules", () => {
     assert.equal(matchEntryName("com.microsoft.VSCode.plist", "preferences", genericKeys)?.reason, "Bundle ID");
   });
 
+  it("recommends an official uninstaller only for system daemons and extensions", () => {
+    const config = { includeLeftovers: true, quitIfRunning: false, unlinkHomebrewCask: false };
+    const admin = "Includes system-level items in /Library — Finder may prompt for Touch ID or password.";
+    const official = "System daemon or extension detected — check if the vendor provides an official uninstaller.";
+    const cases = [
+      ["/Library/LaunchDaemons/com.acme.studio.plist", "launch_agents", [admin, official]],
+      ["/Library/Extensions/com.acme.studio", "extensions", [admin, official]],
+      ["/Library/LaunchAgents/com.acme.studio.plist", "launch_agents", [admin]],
+      ["/Library/ExtensionsBackup/com.acme.studio", "extensions", [admin]],
+      ["/Volumes/Other/Library/Extensions/com.acme.studio", "extensions", [admin]],
+    ] as const;
+    for (const [path, category, expected] of cases) {
+      const artifact = { path, category, sizeBytes: 1, matchReason: "Bundle ID", requiresAdmin: true };
+      assert.deepEqual(buildUninstallPlan(sampleApp, [artifact], config).warnings, expected, path);
+    }
+  });
+
   it("deduplicates nested child paths and orders by category", () => {
     const items: DiscoveredArtifact[] = [
       { path: "/Users/kg/Library/Caches/com.acme.studio/sub/file", category: "caches", sizeBytes: 100, matchReason: "Bundle ID", requiresAdmin: false },
@@ -417,6 +434,19 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
       [preference]: { category: "preferences", matchReason: "Bundle ID", requiresAdmin: false },
       [daemon]: { category: "launch_agents", matchReason: "Bundle ID", requiresAdmin: true },
     });
+  });
+
+  it("discovers extensions in the configured system Library", async () => {
+    const app = await inspectAppBundle(fakeAppPath, { caskroomDirs: [], checkRunning: false, checkEntitlements: false });
+    assert.ok(app);
+    const systemLibraryDir = path.join(tmpRoot, "Extension Fixture Library");
+    const extensions = path.join(systemLibraryDir, "Extensions");
+    await fs.mkdir(extensions, { recursive: true });
+    const extension = path.join(extensions, "com.acme.widget.Share");
+    await fs.writeFile(extension, "extension");
+    assert.deepEqual(await scanLeftovers(app, { homeDir: systemLibraryDir, systemLibraryDir }), [{
+      path: extension, category: "extensions", sizeBytes: 9, matchReason: "Embedded Extension", requiresAdmin: true,
+    }]);
   });
 
   it("executes uninstall plan through ports, handling quit, trash, and Homebrew unlink", async () => {
