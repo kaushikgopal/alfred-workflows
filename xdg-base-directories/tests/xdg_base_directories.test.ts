@@ -150,6 +150,8 @@ describe("XDG Base Directories workflow", () => {
       });
       assert.match(stdout, /file already exists/i);
       await assert.rejects(fs.access(logFile));
+      assert.ok((await fs.lstat(blocker)).isFile());
+      assert.equal(await fs.readFile(blocker, "utf8"), "not a directory");
     } finally {
       await fs.rm(dir, { recursive: true, force: true });
     }
