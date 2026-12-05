@@ -484,14 +484,22 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     const realWorkflow = path.resolve("app-uninstaller/workflow");
     await fs.symlink(realWorkflow, symlinkWorkflow);
 
+    const homeApplications = path.join(homeDir, "Applications");
+    await fs.mkdir(homeApplications);
+    const listedApp = path.join(homeApplications, "Acme Widget.app");
+    await fs.symlink(fakeAppPath, listedApp);
     const { stdout: listOut } = await execFileAsync(
       process.execPath,
       ["./bin/list_apps.ts"],
-      { cwd: symlinkWorkflow, timeout: 10_000 },
+      { cwd: symlinkWorkflow, env: { ...process.env, HOME: homeDir }, timeout: 10_000 },
     );
-    const listJson = JSON.parse(listOut) as { items: unknown[] };
-    assert.ok(Array.isArray(listJson.items));
-    assert.ok(listJson.items.length > 0);
+    const listJson = JSON.parse(listOut) as {
+      items: { uid: string; title: string; type: string; arg: string }[];
+    };
+    const item = listJson.items.find(({ uid }) => uid === listedApp);
+    assert.ok(item);
+    const { title, type, arg } = item;
+    assert.deepEqual({ title, type, arg }, { title: "Acme Widget", type: "file", arg: listedApp });
 
     const { stdout: bridgeOut } = await execFileAsync(
       "/bin/sh",
