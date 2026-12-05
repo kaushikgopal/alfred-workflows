@@ -33,6 +33,10 @@ export const INSTALL_HINTS: Readonly<Record<string, string>> = {
   pngquant: "brew install pngquant",
   ffmpeg: "brew install ffmpeg",
   ffprobe: "brew install ffmpeg",
+  gs: "brew install ghostscript",
+  qpdf: "brew install qpdf",
+  pdftoppm: "brew install poppler",
+  pdfinfo: "brew install poppler",
 };
 
 export interface AvailableTools {
@@ -46,6 +50,10 @@ export interface AvailableTools {
   readonly pngquant: string | null;
   readonly ffmpeg: string | null;
   readonly ffprobe: string | null;
+  readonly gs: string | null;
+  readonly qpdf: string | null;
+  readonly pdftoppm: string | null;
+  readonly pdfinfo: string | null;
 }
 
 export function missingHint(name: string): string {
@@ -93,5 +101,9 @@ export function detectTools(): AvailableTools {
     pngquant: findExecutable("pngquant"),
     ffmpeg: findExecutable("ffmpeg"),
     ffprobe: findExecutable("ffprobe"),
+    gs: findExecutable("gs"),
+    qpdf: findExecutable("qpdf"),
+    pdftoppm: findExecutable("pdftoppm"),
+    pdfinfo: findExecutable("pdfinfo"),
   };
 }

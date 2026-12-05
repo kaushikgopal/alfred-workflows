@@ -1,34 +1,37 @@
 # Media Optimize & Convert
 
-Non-destructive image and video optimization and format conversion from Finder via Alfred 6 Universal Actions.
+Non-destructive image, video, and PDF optimization and format conversion from Finder via Alfred 6 Universal Actions.
 
-Automatically detects your installed local tools (`sips`, `cwebp`, `ffmpeg`, `oxipng`, ImageMagick), suggests what's missing, and opens a native Alfred 6 UI when you want fine-grained control over format, quality, or metadata.
+Automatically detects your installed local tools (`sips`, `cwebp`, `ffmpeg`, `gs`, `pdftoppm`, `oxipng`, ImageMagick), suggests what's missing, and opens a native Alfred 6 UI when you want fine-grained control over format, quality, max PDF size, or metadata.
 
 ## Usage
 
-Optimize or convert selected image or video files via the Universal Actions:
+Optimize or convert selected image, video, or PDF files via the Universal Actions:
 
 ![Convert and Optimize Media UI in Alfred 6](images/media-convert.png)
 *[Watch demo video](images/media-convert.mp4)*
 
 - **Images:** WebP, JPEG, PNG, PDF (single or combined multi-page with optional max MB target), AVIF, HEIC, TIFF, GIF
 - **Videos:** WebM, MP4, MOV, GIF, animated WebP (plus MKV optimization)
+- **PDFs:** Best-effort optimize (preserves selectable text & vectors), smaller re-encoded PDF (with optional max MB target using the same per-page size-budget algorithm), or export each page to PNG, JPEG, WebP, AVIF, HEIC, or TIFF
 
-Select one or more image or video files in Finder and open Alfred Universal Actions:
+Select one or more image, video, or PDF files in Finder and open Alfred Universal Actions:
 
-1. **Optimize** — Runs immediately with visually near-lossless defaults (`WebP q=86`, `JPEG q=85`, `HEIC/AVIF q=82`, lossless `PNG`, `MP4/MOV/WebM q=80`). Saves copies beside originals (`name-optimized.ext`, collision-safe `-2`, `-3`, …). Skips files that are already optimal.
+1. **Optimize** — Runs immediately with visually near-lossless defaults (`WebP q=86`, `JPEG q=85`, `HEIC/AVIF q=82`, lossless `PNG`, `MP4/MOV/WebM q=80`, best-effort `PDF` via Ghostscript). Saves copies beside originals (`name-optimized.ext`, collision-safe `-2`, `-3`, …). Skips files that are already optimal.
 2. **Convert** — Modeled on Raycast’s [Image Modification (`sips`)](https://www.raycast.com/HelloImSteven/sips) workflow:
-   - Opens a searchable format list right inside Alfred, automatically filtered to valid formats for the selected media (images → **WebP, JPEG, PNG, PDF, AVIF, HEIC, GIF, TIFF, Optimize**; videos → **WebM, GIF, MP4, WebP, MOV, Optimize**; mixed → **WebP, GIF, Optimize**).
-   - Type a format (e.g. `pdf`, `webm`, `gif`, `webp`, `jpg`) and press **`↩︎`** to convert immediately with a macOS notification. Selecting multiple images and choosing **PDF** combines them into a single multi-page PDF beside the first image.
+   - Opens a searchable format list right inside Alfred, automatically filtered to valid formats for the selected media (images → **WebP, JPEG, PNG, PDF, AVIF, HEIC, GIF, TIFF, Optimize**; videos → **WebM, GIF, MP4, WebP, MOV, Optimize**; PDFs → **Smaller PDF, PNG/JPEG/WebP/AVIF/HEIC/TIFF per page, Optimize PDF**; mixed → compatible formats).
+   - Type a format (e.g. `pdf`, `png`, `jpg`, `webm`, `gif`, `webp`) and press **`↩︎`** to convert immediately with a macOS notification. Selecting multiple images and choosing **PDF** combines them into a single multi-page PDF beside the first image; selecting a PDF and choosing **PNG/JPEG/WebP** exports one numbered image per page (`name-page-01.png`, …).
    - Press **`⌘↩`** to convert lossless (when supported).
-   - Press **`⌥↩`** to open the native Alfred 6 UI (`convert.alfredui`) pre-selected to that format for custom **Quality**, **Max MB** (for PDF, splitting the target size across all `n` images), **Keep Metadata**, and **`⌘P`** size measurement before saving.
+   - Press **`⌥↩`** to open the native Alfred 6 UI (`convert.alfredui`) pre-selected to that format for custom **Quality**, **Max MB** (for PDF, splitting the target size across all `n` pages), **Keep Metadata**, and **`⌘P`** size measurement before saving.
 
 ## Setup
 
 - **Built-in macOS (`sips`):** Handles JPEG, PNG, HEIC, AVIF, TIFF, and GIF images.
 - **WebP (`brew install webp`):** Required for WebP image encoding (`cwebp`, `gif2webp`), because macOS ImageIO only reads WebP.
 - **FFmpeg (`brew install ffmpeg`):** Required for video conversion and optimization (`MP4`, `MOV`, `WebM`, `MKV`, video → `GIF` / animated `WebP`).
-- **ImageMagick (`brew install imagemagick`):** Optional; enables SVG input, clean white-background flattening for alpha → JPEG, animated WebP, and fallback PNG compression.
+- **Ghostscript (`brew install ghostscript`):** Required for best-effort PDF optimization (`gs`); also serves as a fallback PDF page renderer.
+- **Poppler (`brew install poppler`):** Provides fast PDF page rendering (`pdftoppm`) and page-count probing (`pdfinfo`) for PDF → Smaller PDF and PDF → page images.
+- **ImageMagick (`brew install imagemagick`):** Optional; enables SVG input, clean white-background flattening for alpha → JPEG, animated WebP, tighter PDF sizing, and fallback PNG compression.
 - **oxipng (`brew install oxipng`):** Optional; used automatically when installed for stronger lossless PNG optimization.
 
 If a required tool is missing on another Mac, the workflow reports the exact `brew install` command instead of failing silently.

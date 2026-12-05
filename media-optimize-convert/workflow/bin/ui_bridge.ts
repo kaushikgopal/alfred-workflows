@@ -10,6 +10,7 @@ import {
   FORMAT_LABEL,
   IMAGE_TARGET_FORMATS,
   LOSSLESS_CAPABLE,
+  PDF_TARGET_FORMATS,
   VIDEO_TARGET_FORMATS,
   computePdfImageBudgetBytes,
   formatBytes,
@@ -112,6 +113,10 @@ export function parseFormat(val: string): string {
 }
 
 function dimensionsStr(plan: PlannedItem): string {
+  if (plan.source.mediaKind === "pdf" && plan.source.pageCount) {
+    const p = plan.source.pageCount;
+    return `${p} ${p === 1 ? "page" : "pages"}`;
+  }
   if (plan.source.width && plan.source.height) {
     return `${plan.source.width}×${plan.source.height}`;
   }
@@ -198,6 +203,7 @@ function controlsUpdate(
   qualityVal: number | null,
   lossless: boolean,
   itemCount: number,
+  singlePdfSource = false,
 ): Record<string, Record<string, unknown>> {
   const isOptimize = targetFmt === "optimize";
   const isPdf = targetFmt === "pdf";
@@ -209,9 +215,11 @@ function controlsUpdate(
 
   const btnLabel = isOptimize
     ? "Optimize"
-    : isPdf && itemCount > 1
-      ? "Create PDF"
-      : `Convert to ${FORMAT_LABEL[targetFmt] ?? targetFmt.toUpperCase()}`;
+    : isPdf && singlePdfSource
+      ? "Create Smaller PDF"
+      : isPdf && itemCount > 1
+        ? "Create PDF"
+        : `Convert to ${FORMAT_LABEL[targetFmt] ?? targetFmt.toUpperCase()}`;
 
   const qualityField: Record<string, unknown> = { enabled: qualityEnabled };
   if (qualityVal !== null) {
@@ -243,12 +251,22 @@ function resolveInitFormat(requestedFmt: string, items: readonly MediaInfo[]): s
 
   const hasVideo = validItems.some((item) => item.mediaKind === "video");
   const hasImage = validItems.some((item) => item.mediaKind === "image");
+  const hasPdf = validItems.some((item) => item.mediaKind === "pdf");
 
-  if (hasVideo && !hasImage && !VIDEO_TARGET_FORMATS.has(requestedFmt)) {
+  if (hasPdf && !hasImage && !hasVideo && !PDF_TARGET_FORMATS.has(requestedFmt)) {
+    return "pdf";
+  }
+  if (hasPdf && hasImage && !hasVideo && !PDF_TARGET_FORMATS.has(requestedFmt)) {
+    return "pdf";
+  }
+  if (hasVideo && !hasImage && !hasPdf && !VIDEO_TARGET_FORMATS.has(requestedFmt)) {
     return "webm";
   }
-  if (hasImage && !hasVideo && !IMAGE_TARGET_FORMATS.has(requestedFmt)) {
+  if (hasImage && !hasVideo && !hasPdf && !IMAGE_TARGET_FORMATS.has(requestedFmt)) {
     return "webp";
+  }
+  if (hasVideo && hasPdf && requestedFmt !== "webp") {
+    return "optimize";
   }
   if (
     hasImage &&
@@ -309,16 +327,22 @@ export async function buildResponse(
   const count = items.length;
   const noun = count === 1 ? "file" : "files";
   const validPdfPlans = isPdf ? plans.filter((p) => !p.blockingError) : [];
+  const totalPdfPages = validPdfPlans.reduce(
+    (sum, p) => sum + (p.source.mediaKind === "pdf" ? (p.source.pageCount ?? 1) : 1),
+    0,
+  );
+  const singlePdfSource = count === 1 && items[0]?.mediaKind === "pdf";
 
   let summary: string;
   if (isPdf && validPdfPlans.length > 0) {
     const pdfName = validPdfPlans[0].outputFilename;
-    const pageWord = validPdfPlans.length === 1 ? "page" : "pages";
+    const pageWord = totalPdfPages === 1 ? "page" : "pages";
+    const unitLabel = validPdfPlans.some((p) => p.source.mediaKind === "pdf") ? "page" : "image";
     if (maxSizeMb !== null) {
-      const budget = computePdfImageBudgetBytes(maxSizeMb, validPdfPlans.length);
-      summary = `${count} ${noun} → ${pdfName} (${validPdfPlans.length} ${pageWord}) · Max ${maxSizeMb} MB (~${formatBytes(budget)}/image)`;
+      const budget = computePdfImageBudgetBytes(maxSizeMb, totalPdfPages);
+      summary = `${count} ${noun} → ${pdfName} (${totalPdfPages} ${pageWord}) · Max ${maxSizeMb} MB (~${formatBytes(budget)}/${unitLabel})`;
     } else {
-      summary = `${count} ${noun} → ${pdfName} (${validPdfPlans.length} ${pageWord}) · ${formatBytes(totalIn)} total`;
+      summary = `${count} ${noun} → ${pdfName} (${totalPdfPages} ${pageWord}) · ${formatBytes(totalIn)} total`;
     }
   } else {
     summary = `${count} ${noun} selected · ${formatBytes(totalIn)} total · Copies saved beside originals`;
@@ -330,7 +354,13 @@ export async function buildResponse(
     banner = banner ? `${banner}  •  ${sizeWarn}` : `⚠ ${sizeWarn}`;
   }
 
-  const idsUpdate: Record<string, unknown> = controlsUpdate(targetFmt, quality, lossless, count);
+  const idsUpdate: Record<string, unknown> = controlsUpdate(
+    targetFmt,
+    quality,
+    lossless,
+    count,
+    singlePdfSource,
+  );
   idsUpdate.summary_label = { text: summary };
   idsUpdate.warning_label = { text: banner, hidden: !banner };
 
@@ -454,12 +484,16 @@ export async function buildResponse(
         okIn += r.plan.source.sizeBytes;
         okOut += r.outputBytes ?? 0;
         const savedName = path.basename(r.outputPath ?? r.plan.outputFilename);
+        const savedLabel =
+          r.outputPaths && r.outputPaths.length > 1
+            ? `${r.outputPaths.length} files (${savedName}…)`
+            : savedName;
         const row = rowFromPlan(
           r.plan,
-          `✓ Saved ${savedName} · ${r.message}`,
+          `✓ Saved ${savedLabel} · ${r.message}`,
           "systemGreenColor",
         );
-        row["row_title.text"] = `${r.plan.source.filename}  →  ${savedName}`;
+        row["row_title.text"] = `${r.plan.source.filename}  →  ${savedLabel}`;
         rows.push(row);
       } else if (r.status === "skipped") {
         skipCount++;

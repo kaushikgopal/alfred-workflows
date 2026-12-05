@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import type { AvailableTools } from "./tools.ts";
 
-export type MediaKind = "image" | "video";
+export type MediaKind = "image" | "video" | "pdf";
 
 export interface MediaInfo {
   readonly path: string;
@@ -17,6 +17,7 @@ export interface MediaInfo {
   readonly mediaKind: MediaKind;
   readonly width: number | null;
   readonly height: number | null;
+  readonly pageCount?: number | null;
   readonly durationSec: number | null;
   readonly hasAudio: boolean;
   readonly hasAlpha: boolean;
@@ -58,6 +59,7 @@ export const EXT_TO_FORMAT: Readonly<Record<string, string>> = {
   ico: "ico",
   icns: "icns",
   svg: "svg",
+  pdf: "pdf",
   mp4: "mp4",
   m4v: "mp4",
   mov: "mov",
@@ -80,6 +82,10 @@ export function normalizeFormat(extOrFmt: string): string {
 
 export function isVideoFormat(fmt: string): boolean {
   return VIDEO_FORMATS.has(normalizeFormat(fmt));
+}
+
+export function isPdfFormat(fmt: string): boolean {
+  return normalizeFormat(fmt) === "pdf";
 }
 
 function readPrefixBytes(filePath: string, maxBytes: number): Buffer | null {
@@ -274,11 +280,52 @@ function probeWithFfprobe(filePath: string, ffprobeBin: string): Promise<VideoPr
   });
 }
 
+interface PdfProbeResult {
+  readonly pageCount: number | null;
+  readonly width: number | null;
+  readonly height: number | null;
+}
+
+function probeWithPdfinfo(filePath: string, pdfinfoBin: string): Promise<PdfProbeResult> {
+  return new Promise((resolve) => {
+    execFile(pdfinfoBin, [filePath], { encoding: "utf8" }, (err, stdout) => {
+      if (err || !stdout) {
+        resolve({ pageCount: null, width: null, height: null });
+        return;
+      }
+      let pageCount: number | null = null;
+      let width: number | null = null;
+      let height: number | null = null;
+      for (const line of stdout.split(/\r?\n/)) {
+        const pagesMatch = /^Pages:\s+(\d+)/i.exec(line);
+        if (pagesMatch) {
+          const parsed = Number.parseInt(pagesMatch[1], 10);
+          if (parsed > 0) pageCount = parsed;
+        }
+        const sizeMatch = /^Page size:\s+([\d.]+)\s*x\s*([\d.]+)/i.exec(line);
+        if (sizeMatch) {
+          const w = Math.round(Number(sizeMatch[1]));
+          const h = Math.round(Number(sizeMatch[2]));
+          if (w > 0 && h > 0) {
+            width = w;
+            height = h;
+          }
+        }
+      }
+      resolve({ pageCount, width, height });
+    });
+  });
+}
+
 export async function probeMedia(filePath: string, tools: AvailableTools): Promise<MediaInfo> {
   const filename = path.basename(filePath);
   const ext = path.extname(filename).replace(/^\.+/, "").toLowerCase();
   const initialFmt = normalizeFormat(ext);
-  const initialKind: MediaKind = isVideoFormat(initialFmt) ? "video" : "image";
+  const initialKind: MediaKind = isPdfFormat(initialFmt)
+    ? "pdf"
+    : isVideoFormat(initialFmt)
+      ? "video"
+      : "image";
 
   let stat: fs.Stats;
   try {
@@ -318,6 +365,29 @@ export async function probeMedia(filePath: string, tools: AvailableTools): Promi
       isAnimated: false,
       iccProfile: null,
       error: "Folders are not supported",
+    };
+  }
+
+  if (initialKind === "pdf") {
+    const pdfMeta = tools.pdfinfo
+      ? await probeWithPdfinfo(filePath, tools.pdfinfo)
+      : { pageCount: null, width: null, height: null };
+    return {
+      path: filePath,
+      filename,
+      sizeBytes: stat.size,
+      ext,
+      formatName: "pdf",
+      mediaKind: "pdf",
+      width: pdfMeta.width,
+      height: pdfMeta.height,
+      pageCount: pdfMeta.pageCount,
+      durationSec: null,
+      hasAudio: false,
+      hasAlpha: false,
+      isAnimated: false,
+      iccProfile: null,
+      error: null,
     };
   }
 

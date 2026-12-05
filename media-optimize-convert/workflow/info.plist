@@ -108,7 +108,7 @@
 	<key>createdby</key>
 	<string>Kaushik Gopal</string>
 	<key>description</key>
-	<string>Non-destructive image &amp; video optimization and format conversion (WebP, JPEG, PNG, PDF, AVIF, HEIC, TIFF, GIF, WebM, MP4, MOV) via Alfred 6 Universal Actions.</string>
+	<string>Non-destructive image, video &amp; PDF optimization and format conversion (WebP, JPEG, PNG, PDF, AVIF, HEIC, TIFF, GIF, WebM, MP4, MOV) via Alfred 6 Universal Actions.</string>
 	<key>disabled</key>
 	<false/>
 	<key>name</key>
@@ -124,6 +124,7 @@
 				<array>
 					<string>+public.image</string>
 					<string>+public.movie</string>
+					<string>+com.adobe.pdf</string>
 				</array>
 				<key>name</key>
 				<string>Optimize</string>
@@ -189,6 +190,7 @@ exec node ./bin/optimize_action.ts "$@"</string>
 				<array>
 					<string>+public.image</string>
 					<string>+public.movie</string>
+					<string>+com.adobe.pdf</string>
 				</array>
 				<key>name</key>
 				<string>Convert</string>
@@ -311,12 +313,12 @@ exec node ./bin/convert_action.ts "$1"</string>
 		</dict>
 	</array>
 	<key>readme</key>
-	<string>Select one or more images or videos in Finder, trigger Alfred Universal Actions, and choose:
+	<string>Select one or more images, videos, or PDFs in Finder, trigger Alfred Universal Actions, and choose:
 
-- Optimize: Fast, zero-prompt optimization for images and videos, saving collision-safe copies beside originals (skips files that are already optimal).
-- Convert: Opens a searchable format list right inside Alfred (modeled on Raycast's Image Modification extension) filtered to the selected media type. Type a format (e.g. webm, gif, webp, jpg) and press ↩︎ to convert immediately, ⌘↩ for lossless, or ⌥↩ to open the Alfred 6 UI for custom quality, metadata, and ⌘P size preview.
+- Optimize: Fast, zero-prompt optimization for images, videos, and PDFs (best-effort Ghostscript compression preserving text &amp; vectors), saving collision-safe copies beside originals (skips files that are already optimal).
+- Convert: Opens a searchable format list right inside Alfred (modeled on Raycast's Image Modification extension) filtered to the selected media type. Type a format (e.g. pdf, png, jpg, webp, webm, gif) and press ↩︎ to convert immediately, ⌘↩ for lossless, or ⌥↩ to open the Alfred 6 UI for custom quality, Max MB target (for PDF), metadata, and ⌘P size preview. For PDFs, convert to a smaller size-capped PDF or export each page to PNG/JPEG/WebP/images.
 
-Requires macOS built-ins (sips), Homebrew webp (cwebp/gif2webp) for WebP images, and Homebrew ffmpeg (brew install ffmpeg) for video conversion and optimization. Optional: imagemagick (SVG, alpha-to-JPEG, animated WebP) and oxipng (stronger lossless PNG compression).</string>
+Requires macOS built-ins (sips), Homebrew webp (cwebp/gif2webp) for WebP images, Homebrew ffmpeg (brew install ffmpeg) for video, and Homebrew ghostscript + poppler (brew install ghostscript poppler) for PDF optimization and page conversion. Optional: imagemagick (SVG, alpha-to-JPEG, animated WebP, tighter PDF sizing) and oxipng (stronger lossless PNG compression).</string>
 	<key>uidata</key>
 	<dict>
 		<key>A1111111-1111-4111-8111-111111111111</key>

@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { atomicMoveNoClobber, runCommand } from "./engine.ts";
+import { atomicMoveNoClobber, renderPdfPagesToPngs, runCommand } from "./engine.ts";
 import {
   computePdfImageBudgetBytes,
   formatBytes,
@@ -448,6 +448,11 @@ async function encodeImageToPdfPage(
   return [smallest, null];
 }
 
+interface PdfPageUnit {
+  readonly planIdx: number;
+  readonly virtualPlan: PlannedItem;
+}
+
 export async function executePdfBatch(
   plans: readonly PlannedItem[],
   config: OperationConfig,
@@ -459,13 +464,9 @@ export async function executePdfBatch(
   const firstValid = validPlans[0] ?? null;
   const fallbackFilename = firstValid?.outputFilename ?? "output.pdf";
   const maxSizeMb = parseMaxSizeMb(config.maxSizeMb);
-  const perImageBudgetBytes =
-    maxSizeMb !== null && validPlans.length > 0
-      ? computePdfImageBudgetBytes(maxSizeMb, validPlans.length)
-      : null;
 
   if (validPlans.length === 0) {
-    const firstErr = plans.find((p) => p.blockingError)?.blockingError ?? "No valid images to combine into PDF";
+    const firstErr = plans.find((p) => p.blockingError)?.blockingError ?? "No valid images or PDFs to combine into PDF";
     return {
       status: "error",
       outputPath: null,
@@ -473,7 +474,7 @@ export async function executePdfBatch(
       outputBytes: null,
       totalInputBytes: 0,
       pageCount: 0,
-      perImageBudgetBytes,
+      perImageBudgetBytes: null,
       pageResults: plans.map((plan) => ({
         plan,
         pageNumber: null,
@@ -489,21 +490,73 @@ export async function executePdfBatch(
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "alfred-imgpdf-"));
   try {
-    const workers = maxWorkers ?? Math.min(plans.length || 1, os.availableParallelism() || 4, 8);
-    const encodedByIndex = await mapPool(plans, workers, async (plan, idx) => {
+    // Expand any PDF inputs into per-page PNGs so they go through the exact same size-budget algorithm.
+    const planErrors = new Map<number, string>();
+    const pageUnits: PdfPageUnit[] = [];
+
+    for (let planIdx = 0; planIdx < plans.length; planIdx++) {
+      const plan = plans[planIdx];
       if (plan.blockingError) {
-        return { candidate: null as EncodedPageCandidate | null, error: plan.blockingError };
+        planErrors.set(planIdx, plan.blockingError);
+        continue;
       }
+      if (plan.source.mediaKind === "pdf") {
+        const renderDir = path.join(tmpDir, `render-${planIdx}`);
+        const [renderedPngs, renderErr] = await renderPdfPagesToPngs(plan.source.path, renderDir, tools);
+        if (renderErr || renderedPngs.length === 0) {
+          planErrors.set(planIdx, renderErr || "No pages could be rendered from PDF");
+          continue;
+        }
+        for (const pngPath of renderedPngs) {
+          pageUnits.push({
+            planIdx,
+            virtualPlan: {
+              ...plan,
+              source: {
+                ...plan.source,
+                path: pngPath,
+                filename: path.basename(pngPath),
+                ext: "png",
+                formatName: "png",
+                mediaKind: "image",
+                hasAlpha: false,
+                isAnimated: false,
+              },
+            },
+          });
+        }
+      } else {
+        pageUnits.push({ planIdx, virtualPlan: plan });
+      }
+    }
+
+    const perImageBudgetBytes =
+      maxSizeMb !== null && pageUnits.length > 0
+        ? computePdfImageBudgetBytes(maxSizeMb, pageUnits.length)
+        : null;
+
+    const workers = maxWorkers ?? Math.min(pageUnits.length || 1, os.availableParallelism() || 4, 8);
+    const encodedUnits = await mapPool(pageUnits, workers, async (unit, unitIdx) => {
       const [candidate, error] = await encodeImageToPdfPage(
-        plan,
+        unit.virtualPlan,
         config,
         tools,
         perImageBudgetBytes,
         tmpDir,
-        idx,
+        unitIdx,
       );
-      return { candidate, error };
+      return { planIdx: unit.planIdx, candidate, error };
     });
+
+    const unitsByPlan = new Map<
+      number,
+      Array<{ candidate: EncodedPageCandidate | null; error: string | null }>
+    >();
+    for (const encoded of encodedUnits) {
+      const list = unitsByPlan.get(encoded.planIdx) ?? [];
+      list.push({ candidate: encoded.candidate, error: encoded.error });
+      unitsByPlan.set(encoded.planIdx, list);
+    }
 
     const pages: JpegPage[] = [];
     const pageResults: PdfPageResult[] = [];
@@ -511,8 +564,8 @@ export async function executePdfBatch(
 
     for (let i = 0; i < plans.length; i++) {
       const plan = plans[i];
-      const { candidate, error } = encodedByIndex[i];
-      if (!candidate || error) {
+      const planErr = planErrors.get(i);
+      if (planErr) {
         pageResults.push({
           plan,
           pageNumber: null,
@@ -520,34 +573,84 @@ export async function executePdfBatch(
           encodedBytes: null,
           usedQuality: null,
           resizedMaxDim: null,
-          message: error || "Encoding failed",
+          message: planErr,
         });
         continue;
       }
 
-      const pageNumber = pages.length + 1;
-      pages.push({
-        jpegBytes: candidate.jpegBytes,
-        width: candidate.header.width,
-        height: candidate.header.height,
-        bitsPerComponent: candidate.header.bitsPerComponent,
-        components: candidate.header.components,
-      });
-      totalInputBytes += plan.source.sizeBytes;
+      const entries = unitsByPlan.get(i) ?? [];
+      const firstFailed = entries.find((e) => !e.candidate || e.error);
+      if (entries.length === 0 || firstFailed) {
+        pageResults.push({
+          plan,
+          pageNumber: null,
+          status: "error",
+          encodedBytes: null,
+          usedQuality: null,
+          resizedMaxDim: null,
+          message: firstFailed?.error || "Encoding failed",
+        });
+        continue;
+      }
 
-      const delta = formatDelta(plan.source.sizeBytes, candidate.jpegBytes.length);
-      const scaleNote = candidate.resizedMaxDim
-        ? ` · ${candidate.header.width}×${candidate.header.height}`
-        : "";
-      pageResults.push({
-        plan,
-        pageNumber,
-        status: "ok",
-        encodedBytes: candidate.jpegBytes.length,
-        usedQuality: candidate.quality,
-        resizedMaxDim: candidate.resizedMaxDim,
-        message: `Page ${pageNumber}: ${formatBytes(plan.source.sizeBytes)} → ${formatBytes(candidate.jpegBytes.length)} (${delta}, q=${candidate.quality}${scaleNote})`,
-      });
+      const firstPageNumber = pages.length + 1;
+      let planEncodedBytes = 0;
+      let minQuality = Number.POSITIVE_INFINITY;
+      let maxQuality = 0;
+      let maxResizedDim: number | null = null;
+      let lastCandidate: EncodedPageCandidate | null = null;
+
+      for (const entry of entries) {
+        const candidate = entry.candidate as EncodedPageCandidate;
+        lastCandidate = candidate;
+        pages.push({
+          jpegBytes: candidate.jpegBytes,
+          width: candidate.header.width,
+          height: candidate.header.height,
+          bitsPerComponent: candidate.header.bitsPerComponent,
+          components: candidate.header.components,
+        });
+        planEncodedBytes += candidate.jpegBytes.length;
+        if (candidate.quality < minQuality) minQuality = candidate.quality;
+        if (candidate.quality > maxQuality) maxQuality = candidate.quality;
+        if (candidate.resizedMaxDim !== null) {
+          maxResizedDim =
+            maxResizedDim === null ? candidate.resizedMaxDim : Math.max(maxResizedDim, candidate.resizedMaxDim);
+        }
+      }
+
+      totalInputBytes += plan.source.sizeBytes;
+      const delta = formatDelta(plan.source.sizeBytes, planEncodedBytes);
+      const qLabel = minQuality === maxQuality ? `q=${minQuality}` : `q=${minQuality}–${maxQuality}`;
+
+      if (plan.source.mediaKind === "pdf") {
+        const pCount = entries.length;
+        const pWord = pCount === 1 ? "page" : "pages";
+        const scaleNote = maxResizedDim !== null ? ` · ≤${maxResizedDim}px` : "";
+        pageResults.push({
+          plan,
+          pageNumber: firstPageNumber,
+          status: "ok",
+          encodedBytes: planEncodedBytes,
+          usedQuality: minQuality,
+          resizedMaxDim: maxResizedDim,
+          message: `${pCount} ${pWord}: ${formatBytes(plan.source.sizeBytes)} → ${formatBytes(planEncodedBytes)} (${delta}, ${qLabel}${scaleNote})`,
+        });
+      } else {
+        const cand = lastCandidate as EncodedPageCandidate;
+        const scaleNote = cand.resizedMaxDim
+          ? ` · ${cand.header.width}×${cand.header.height}`
+          : "";
+        pageResults.push({
+          plan,
+          pageNumber: firstPageNumber,
+          status: "ok",
+          encodedBytes: planEncodedBytes,
+          usedQuality: cand.quality,
+          resizedMaxDim: cand.resizedMaxDim,
+          message: `Page ${firstPageNumber}: ${formatBytes(plan.source.sizeBytes)} → ${formatBytes(planEncodedBytes)} (${delta}, ${qLabel}${scaleNote})`,
+        });
+      }
     }
 
     if (pages.length === 0) {

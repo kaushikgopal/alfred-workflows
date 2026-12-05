@@ -66,8 +66,11 @@ export async function main(argv: readonly string[]): Promise<number> {
     if (pdfRes.status === "ok" && pdfRes.outputPath) {
       const pageWord = pdfRes.pageCount === 1 ? "page" : "pages";
       const firstOkPlan = pdfRes.pageResults.find((r) => r.status === "ok")?.plan ?? plans[0];
-      const title =
-        pdfRes.pageCount === 1
+      const isSinglePdfShrink =
+        plans.length === 1 && firstOkPlan.source.mediaKind === "pdf";
+      const title = isSinglePdfShrink
+        ? `Created Smaller PDF (${pdfRes.pageCount} ${pageWord})`
+        : pdfRes.pageCount === 1
           ? `Converted ${firstOkPlan.source.filename}`
           : `Created PDF (${pdfRes.pageCount} ${pageWord})`;
       const errCount = pdfRes.pageResults.filter((r) => r.status === "error").length;
@@ -98,9 +101,13 @@ export async function main(argv: readonly string[]): Promise<number> {
     const name = r.plan.source.filename;
     if (r.status === "ok") {
       const outName = path.basename(r.outputPath ?? r.plan.outputFilename);
+      const savedDesc =
+        r.outputPaths && r.outputPaths.length > 1
+          ? `Saved ${r.outputPaths.length} files (${outName}… · ${r.message})`
+          : `Saved ${outName} (${r.message})`;
       emitAlfredOutput(
         isOptimize ? `Optimized ${name}` : `Converted ${name}`,
-        `Saved ${outName} (${r.message})`,
+        savedDesc,
         r.outputPath ?? "",
       );
     } else if (r.status === "skipped") {

@@ -8,7 +8,7 @@ import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { buildFfmpegArgs, executeItem } from "../workflow/lib/engine.ts";
+import { buildFfmpegArgs, buildGsOptimizeArgs, executeItem } from "../workflow/lib/engine.ts";
 import {
   buildPdfFromJpegs,
   executePdfBatch,
@@ -166,6 +166,7 @@ describe("Media Optimize & Convert workflow", () => {
       const fts = new Set(action.config?.filetypes ?? []);
       assert.ok(fts.has("+public.image"));
       assert.ok(fts.has("+public.movie"));
+      assert.ok(fts.has("+com.adobe.pdf"));
     }
 
     const ui = JSON.parse(
@@ -196,6 +197,10 @@ describe("Media Optimize & Convert workflow", () => {
       pngquant: null,
       ffmpeg: null,
       ffprobe: null,
+      gs: null,
+      qpdf: null,
+      pdftoppm: null,
+      pdfinfo: null,
     };
     const img = await probeImage(fixtures.png, tools);
     const plans = planBatch([img], { mode: "convert", targetFormat: "webp" }, noBrew);
@@ -225,6 +230,31 @@ describe("Media Optimize & Convert workflow", () => {
     const pdfPlans = planBatch([img], { mode: "convert", targetFormat: "pdf" }, noBrew);
     assert.equal(pdfPlans[0].blockingError, null);
     assert.ok(pdfPlans[0].warnings.some((w) => w.includes("brew install imagemagick")));
+
+    const fakePdf: MediaInfo = {
+      path: "/tmp/report.pdf",
+      filename: "report.pdf",
+      sizeBytes: 500_000,
+      ext: "pdf",
+      formatName: "pdf",
+      mediaKind: "pdf",
+      width: 612,
+      height: 792,
+      pageCount: 3,
+      durationSec: null,
+      hasAudio: false,
+      hasAlpha: false,
+      isAnimated: false,
+      iccProfile: null,
+      error: null,
+    };
+    const pdfOptPlans = planBatch([fakePdf], { mode: "optimize", targetFormat: "optimize" }, noBrew);
+    assert.ok(pdfOptPlans[0].blockingError);
+    assert.match(pdfOptPlans[0].blockingError, /brew install ghostscript/);
+
+    const pdfConvPlans = planBatch([fakePdf], { mode: "convert", targetFormat: "png" }, noBrew);
+    assert.ok(pdfConvPlans[0].blockingError);
+    assert.match(pdfConvPlans[0].blockingError, /brew install poppler/);
   });
 
   it("plans video conversions (WebM, GIF, WebP, Optimize) and rejects image-only targets", () => {
@@ -757,6 +787,189 @@ describe("Media Optimize & Convert workflow", () => {
       ) as PdfUiResponse;
       assert.match(convJson.update.ids.status_label.text, /✓ Saved combined-2\.pdf/);
       assert.equal(fs.existsSync(path.join(d, "combined-2.pdf")), true);
+    });
+  });
+
+  it("plans PDF optimize, smaller PDF, and page image exports", () => {
+    const withPdfTools: AvailableTools = {
+      ...tools,
+      gs: "/opt/homebrew/bin/gs",
+      pdftoppm: "/opt/homebrew/bin/pdftoppm",
+      pdfinfo: "/opt/homebrew/bin/pdfinfo",
+    };
+    const pdfInfo: MediaInfo = {
+      path: "/tmp/deck.pdf",
+      filename: "deck.pdf",
+      sizeBytes: 3_000_000,
+      ext: "pdf",
+      formatName: "pdf",
+      mediaKind: "pdf",
+      width: 612,
+      height: 792,
+      pageCount: 4,
+      durationSec: null,
+      hasAudio: false,
+      hasAlpha: false,
+      isAnimated: false,
+      iccProfile: null,
+      error: null,
+    };
+
+    const optPlan = planBatch([pdfInfo], { mode: "optimize", targetFormat: "optimize" }, withPdfTools, () => false)[0];
+    assert.equal(optPlan.blockingError, null);
+    assert.equal(optPlan.outputFilename, "deck-optimized.pdf");
+    assert.equal(optPlan.modeLabel, "PDF · Best-effort");
+
+    const smallerPlan = planBatch(
+      [pdfInfo],
+      { mode: "convert", targetFormat: "pdf", maxSizeMb: 1 },
+      withPdfTools,
+      () => false,
+    )[0];
+    assert.equal(smallerPlan.blockingError, null);
+    assert.equal(smallerPlan.outputFilename, "deck-smaller.pdf");
+    assert.match(smallerPlan.modeLabel, /^PDF · ≤.*\/page$/);
+
+    const pngPagesPlan = planBatch([pdfInfo], { mode: "convert", targetFormat: "png" }, withPdfTools, () => false)[0];
+    assert.equal(pngPagesPlan.blockingError, null);
+    assert.equal(pngPagesPlan.outputFilename, "deck-page-01..04.png");
+
+    const badPlan = planBatch([pdfInfo], { mode: "convert", targetFormat: "webm" }, withPdfTools, () => false)[0];
+    assert.ok(badPlan.blockingError);
+    assert.match(badPlan.blockingError, /Cannot convert PDF to WebM/);
+
+    const gsEbook = buildGsOptimizeArgs("/tmp/in.pdf", "/tmp/out.pdf", 85, false);
+    assert.ok(gsEbook.includes("-dPDFSETTINGS=/ebook"));
+    const gsLossless = buildGsOptimizeArgs("/tmp/in.pdf", "/tmp/out.pdf", null, true);
+    assert.ok(gsLossless.includes("-dDownsampleColorImages=false"));
+  });
+
+  it("optimizes PDF, shrinks PDF with max MB cap, and exports PDF pages to PNG and JPEG", async (t) => {
+    if (!tools.gs && !tools.pdftoppm) {
+      t.skip("Neither gs nor pdftoppm installed");
+      return;
+    }
+    await withTempDir(async (d) => {
+      // Build a 2-page PDF from our high-quality JPEG fixture
+      const jpgBuf = fs.readFileSync(fixtures.jpg);
+      const hdr = parseJpegHeader(jpgBuf);
+      assert.ok(hdr);
+      const pdfPath = path.join(d, "sample deck.pdf");
+      const rawPdf = buildPdfFromJpegs([
+        { jpegBytes: jpgBuf, ...hdr },
+        { jpegBytes: jpgBuf, ...hdr },
+      ]);
+      fs.writeFileSync(pdfPath, rawPdf);
+
+      const probed = await probeMedia(pdfPath, tools);
+      assert.equal(probed.mediaKind, "pdf");
+      assert.equal(probed.formatName, "pdf");
+      if (tools.pdfinfo) {
+        assert.equal(probed.pageCount, 2);
+      }
+
+      // 1. convert_filter lists PDF formats (smaller PDF, PNG/JPEG/WebP pages, optimize)
+      const filterOut = execFileSync(
+        process.execPath,
+        [path.join(WORKFLOW_DIR, "bin", "convert_filter.ts")],
+        { encoding: "utf8", env: { ...process.env, selected_files: pdfPath } },
+      );
+      const filterJson = JSON.parse(filterOut) as {
+        items: Array<{ uid: string; arg: string; title: string }>;
+      };
+      const pdfArgs = filterJson.items.filter((i) => i.uid !== "convert-help").map((i) => i.arg);
+      assert.deepEqual(pdfArgs, ["pdf", "png", "jpeg", "webp", "avif", "heic", "tiff", "optimize"]);
+      assert.equal(filterJson.items[0].title, "Convert to Smaller PDF (.pdf)");
+      assert.equal(filterJson.items[1].title, "Convert Pages to PNG (.png)");
+
+      // 2. Optimize PDF via optimize_action.ts
+      if (tools.gs) {
+        const optOut = execFileSync(
+          process.execPath,
+          [path.join(WORKFLOW_DIR, "bin", "optimize_action.ts"), pdfPath],
+          { encoding: "utf8" },
+        );
+        const optPayload = JSON.parse(optOut) as {
+          alfredworkflow: { arg: string; variables: { notif_title: string } };
+        };
+        assert.match(optPayload.alfredworkflow.variables.notif_title, /Optimized|Skipped/);
+        if (optPayload.alfredworkflow.arg) {
+          assert.ok(fs.existsSync(optPayload.alfredworkflow.arg));
+          assert.ok(fs.statSync(optPayload.alfredworkflow.arg).size < rawPdf.length);
+        }
+      }
+
+      // 3. Convert PDF -> Smaller PDF with Max MB cap via executePdfBatch
+      const maxSizeMb = 0.03;
+      const shrinkCfg: OperationConfig = {
+        mode: "convert",
+        targetFormat: "pdf",
+        quality: 85,
+        keepExif: false,
+        maxSizeMb,
+      };
+      const shrinkPlans = planBatch([probed], shrinkCfg, tools);
+      const shrinkRes = await executePdfBatch(shrinkPlans, shrinkCfg, tools, false);
+      assert.equal(shrinkRes.status, "ok");
+      assert.equal(shrinkRes.pageCount, 2);
+      assert.ok(shrinkRes.outputPath);
+      assert.equal(shrinkRes.outputFilename, "sample deck-smaller.pdf");
+      assert.ok(shrinkRes.outputBytes !== null);
+      assert.ok(
+        shrinkRes.outputBytes <= Math.round(maxSizeMb * 1024 * 1024),
+        `Expected shrunk PDF (${shrinkRes.outputBytes} B) <= ${Math.round(maxSizeMb * 1024 * 1024)} B`,
+      );
+      const shrunkBytes = fs.readFileSync(shrinkRes.outputPath);
+      assert.equal(shrunkBytes.subarray(0, 8).toString("ascii"), "%PDF-1.4");
+      assert.match(shrunkBytes.toString("latin1"), /\/Count 2/);
+
+      // 4. Convert PDF -> sequence of PNGs per page via convert_action.ts
+      const pngOut = execFileSync(
+        process.execPath,
+        [path.join(WORKFLOW_DIR, "bin", "convert_action.ts"), "png"],
+        { encoding: "utf8", env: { ...process.env, selected_files: pdfPath } },
+      );
+      const pngPayload = JSON.parse(pngOut) as {
+        alfredworkflow: { arg: string; variables: { notif_title: string; notif_text: string } };
+      };
+      assert.match(pngPayload.alfredworkflow.variables.notif_title, /Converted/);
+      assert.match(pngPayload.alfredworkflow.variables.notif_text, /Saved 2 files/);
+      assert.ok(fs.existsSync(path.join(d, "sample deck-page-01.png")));
+      assert.ok(fs.existsSync(path.join(d, "sample deck-page-02.png")));
+
+      // 5. Convert PDF -> sequence of JPEGs per page via convert_action.ts
+      const jpgOut = execFileSync(
+        process.execPath,
+        [path.join(WORKFLOW_DIR, "bin", "convert_action.ts"), "jpeg"],
+        { encoding: "utf8", env: { ...process.env, selected_files: pdfPath } },
+      );
+      const jpgPayload = JSON.parse(jpgOut) as {
+        alfredworkflow: { arg: string; variables: { notif_text: string } };
+      };
+      assert.match(jpgPayload.alfredworkflow.variables.notif_text, /Saved 2 files/);
+      assert.ok(fs.existsSync(path.join(d, "sample deck-page-01.jpg")));
+      assert.ok(fs.existsSync(path.join(d, "sample deck-page-02.jpg")));
+
+      // 6. ui_bridge init/measure for PDF
+      const bridge = path.join(WORKFLOW_DIR, "convert.alfredui", "scripts", "bridge.sh");
+      const initJson = JSON.parse(
+        execFileSync(bridge, ["init", "webp", "86", "0", "1", "max_size_mb=1", `format:pdf\t${pdfPath}`], {
+          encoding: "utf8",
+        }),
+      ) as {
+        variables: { target_format: string };
+        update: {
+          ids: {
+            max_size_field: { hidden: boolean };
+            convert_btn: { text: string };
+            summary_label: { text: string };
+          };
+        };
+      };
+      assert.equal(initJson.variables.target_format, "pdf");
+      assert.equal(initJson.update.ids.max_size_field.hidden, false);
+      assert.equal(initJson.update.ids.convert_btn.text, "Create Smaller PDF");
+      assert.match(initJson.update.ids.summary_label.text, /Max 1 MB/);
     });
   });
 });

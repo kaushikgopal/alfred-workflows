@@ -64,6 +64,16 @@ const VIDEO_FORMATS: readonly FormatMeta[] = [
   { id: "mov", extLabel: ".mov", keywords: "mov quicktime apple video", summary: "QuickTime H.264 + AAC" },
 ];
 
+const PDF_FORMATS: readonly FormatMeta[] = [
+  { id: "pdf", extLabel: ".pdf", keywords: "pdf smaller compress shrink max mb", summary: "Smaller PDF (re-encode pages)" },
+  { id: "png", extLabel: ".png", keywords: "png pages images lossless", summary: "PNG image per page" },
+  { id: "jpeg", extLabel: ".jpg", keywords: "jpeg jpg pages images photo", summary: "JPEG image per page" },
+  { id: "webp", extLabel: ".webp", keywords: "webp pages images web", summary: "WebP image per page" },
+  { id: "avif", extLabel: ".avif", keywords: "avif pages images", summary: "AVIF image per page" },
+  { id: "heic", extLabel: ".heic", keywords: "heic heif pages images", summary: "HEIC image per page" },
+  { id: "tiff", extLabel: ".tiff", keywords: "tiff tif pages images", summary: "TIFF image per page" },
+];
+
 const MIXED_FORMATS: readonly FormatMeta[] = [
   { id: "webp", extLabel: ".webp", keywords: "webp web", summary: "WebP (still & animated)" },
   { id: "gif", extLabel: ".gif", keywords: "gif animated", summary: "GIF" },
@@ -80,12 +90,26 @@ export function selectCandidateFormats(items: readonly MediaInfo[]): readonly Fo
   const valid = items.filter((item) => !item.error);
   const hasVideo = valid.some((item) => item.mediaKind === "video");
   const hasImage = valid.some((item) => item.mediaKind === "image");
+  const hasPdf = valid.some((item) => item.mediaKind === "pdf");
 
-  if (hasVideo && !hasImage) {
+  if (hasPdf && !hasImage && !hasVideo) {
+    return [...PDF_FORMATS, OPTIMIZE_META];
+  }
+  if (hasPdf && hasImage && !hasVideo) {
+    return [
+      PDF_FORMATS[0],
+      ...IMAGE_FORMATS.filter((f) => f.id !== "pdf" && f.id !== "gif"),
+      OPTIMIZE_META,
+    ];
+  }
+  if (hasVideo && !hasImage && !hasPdf) {
     return [...VIDEO_FORMATS, OPTIMIZE_META];
   }
-  if (hasImage && !hasVideo) {
+  if (hasImage && !hasVideo && !hasPdf) {
     return [...IMAGE_FORMATS, OPTIMIZE_META];
+  }
+  if (hasVideo && hasPdf) {
+    return [MIXED_FORMATS[0], OPTIMIZE_META];
   }
   if (hasImage && hasVideo) {
     return [...MIXED_FORMATS, OPTIMIZE_META];
@@ -114,6 +138,7 @@ export async function buildFilterItems(
   const rawJoined = files.join("\t");
   const items = await probeMediaBatch(files, tools);
   const validItems = items.filter((item) => !item.error);
+  const pdfOnly = validItems.length > 0 && validItems.every((item) => item.mediaKind === "pdf");
   const candidates = selectCandidateFormats(items);
   const totalBytes = validItems.reduce((acc, item) => acc + item.sizeBytes, 0);
 
@@ -133,29 +158,49 @@ export async function buildFilterItems(
 
     const isPdf = fmt.id === "pdf";
     const title = isOptimize
-      ? "Optimize (Keep Original Format)"
-      : isPdf && plans.length > 1
-        ? `Combine into PDF (.pdf)`
-        : `Convert to ${FORMAT_LABEL[fmt.id] ?? fmt.id.toUpperCase()} (${fmt.extLabel})`;
+      ? pdfOnly
+        ? "Optimize PDF (Best Effort)"
+        : "Optimize (Keep Original Format)"
+      : isPdf
+        ? pdfOnly
+          ? plans.length > 1
+            ? "Combine into Smaller PDF (.pdf)"
+            : "Convert to Smaller PDF (.pdf)"
+          : plans.length > 1
+            ? "Combine into PDF (.pdf)"
+            : `Convert to ${FORMAT_LABEL[fmt.id] ?? fmt.id.toUpperCase()} (${fmt.extLabel})`
+        : pdfOnly
+          ? `Convert Pages to ${FORMAT_LABEL[fmt.id] ?? fmt.id.toUpperCase()} (${fmt.extLabel})`
+          : `Convert to ${FORMAT_LABEL[fmt.id] ?? fmt.id.toUpperCase()} (${fmt.extLabel})`;
 
     let subtitle: string;
     if (firstBlocking) {
       subtitle = `✗ ${firstBlocking}`;
     } else if (isPdf) {
       const pdfName = plans.find((p) => !p.blockingError)?.outputFilename ?? "output.pdf";
+      const totalPages = plans
+        .filter((p) => !p.blockingError)
+        .reduce((sum, p) => sum + (p.source.mediaKind === "pdf" ? (p.source.pageCount ?? 1) : 1), 0);
+      const pageWord = totalPages === 1 ? "page" : "pages";
       const preview =
         plans.length === 1
-          ? `${plans[0].source.filename} → ${pdfName}`
-          : `${plans.length} images (${formatBytes(totalBytes)}) → ${pdfName} (${plans.length} pages)`;
+          ? plans[0].source.mediaKind === "pdf" && plans[0].source.pageCount
+            ? `${plans[0].source.filename} (${plans[0].source.pageCount} ${pageWord}) → ${pdfName}`
+            : `${plans[0].source.filename} → ${pdfName}`
+          : `${plans.length} ${pdfOnly ? "PDFs" : "files"} (${formatBytes(totalBytes)}) → ${pdfName} (${totalPages} ${pageWord})`;
       const pdfNote = `q=${DEFAULT_QUALITY.pdf} · ⌥↩ Set max MB size`;
       subtitle = firstWarning ? `${preview} · ⚠ ${firstWarning}` : `${preview} · ${pdfNote}`;
     } else {
       const preview =
         plans.length === 1
-          ? `${plans[0].source.filename} → ${plans[0].outputFilename}`
+          ? plans[0].source.mediaKind === "pdf" && plans[0].source.pageCount
+            ? `${plans[0].source.filename} (${plans[0].source.pageCount} ${plans[0].source.pageCount === 1 ? "page" : "pages"}) → ${plans[0].outputFilename}`
+            : `${plans[0].source.filename} → ${plans[0].outputFilename}`
           : `${plans.length} files (${formatBytes(totalBytes)})`;
       const qualityNote = isOptimize
-        ? fmt.summary
+        ? pdfOnly
+          ? "Best-effort compression (preserves text & vectors)"
+          : fmt.summary
         : ALWAYS_LOSSLESS.has(fmt.id)
           ? `${fmt.summary} · Lossless`
           : `${fmt.summary} · q=${DEFAULT_QUALITY[fmt.id] ?? 85}`;

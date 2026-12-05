@@ -65,6 +65,15 @@ export const VIDEO_TARGET_FORMATS: ReadonlySet<string> = new Set([
   "gif",
   "webp",
 ]);
+export const PDF_TARGET_FORMATS: ReadonlySet<string> = new Set([
+  "pdf",
+  "png",
+  "jpeg",
+  "webp",
+  "avif",
+  "heic",
+  "tiff",
+]);
 
 export const LOSSLESS_CAPABLE: ReadonlySet<string> = new Set([
   "webp",
@@ -201,13 +210,86 @@ export function planUniquePath(
   }
 }
 
+export function formatPdfPagesFilename(
+  sourcePath: string,
+  pageCount: number | null,
+  targetExt: string,
+): string {
+  const stem = path.parse(sourcePath).name;
+  const ext = targetExt.replace(/^\.+/, "").toLowerCase();
+  if (pageCount === 1) {
+    return `${stem}.${ext}`;
+  }
+  if (pageCount !== null && pageCount > 1) {
+    const padWidth = Math.max(2, String(pageCount).length);
+    const first = "1".padStart(padWidth, "0");
+    const last = String(pageCount).padStart(padWidth, "0");
+    return `${stem}-page-${first}..${last}.${ext}`;
+  }
+  return `${stem}-page-*.${ext}`;
+}
+
+export function planPdfPageOutputPath(
+  sourcePath: string,
+  pageNumber: number,
+  totalPages: number,
+  targetExt: string,
+  reserved: Set<string>,
+  existsFn: (p: string) => boolean = fs.existsSync,
+): string {
+  if (totalPages <= 1) {
+    return planUniquePath(sourcePath, targetExt, "", reserved, existsFn);
+  }
+  const padWidth = Math.max(2, String(totalPages).length);
+  const suffix = `-page-${String(pageNumber).padStart(padWidth, "0")}`;
+  return planUniquePath(sourcePath, targetExt, suffix, reserved, existsFn);
+}
+
 export function checkToolRequirement(
   mediaKind: MediaKind,
   sourceFmt: string,
   targetFmt: string,
   isAnimated: boolean,
   tools: AvailableTools,
+  isOptimize = false,
 ): readonly [string | null, string | null] {
+  if (mediaKind === "pdf") {
+    if (isOptimize) {
+      if (!tools.gs && !tools.qpdf) {
+        return [`PDF optimization requires Ghostscript. ${missingHint("gs")}`, null];
+      }
+      if (!tools.gs && tools.qpdf) {
+        return [
+          null,
+          "Using qpdf for lossless PDF compression. Install Ghostscript (brew install ghostscript) for stronger PDF optimization.",
+        ];
+      }
+      return [null, null];
+    }
+
+    if (!tools.pdftoppm && !tools.gs && !tools.magick) {
+      return [`Converting PDF pages requires poppler or Ghostscript. ${missingHint("pdftoppm")}`, null];
+    }
+
+    if (targetFmt === "pdf") {
+      if (!tools.magick && !tools.sips) {
+        return ["Neither sips nor ImageMagick is available.", null];
+      }
+      if (!tools.magick && tools.sips) {
+        return [
+          null,
+          "Using macOS sips for PDF. Install ImageMagick (brew install imagemagick) for tighter MB sizing.",
+        ];
+      }
+      return [null, null];
+    }
+
+    if (targetFmt === "png") {
+      return [null, null];
+    }
+    return checkToolRequirement("image", "png", targetFmt, false, tools, false);
+  }
+
   if (mediaKind === "video") {
     if (!tools.ffmpeg) {
       return [`Video conversion requires ffmpeg. ${missingHint("ffmpeg")}`, null];
@@ -276,28 +358,38 @@ export function planBatch(
   const reserved = new Set<string>();
   const plans: PlannedItem[] = [];
   const isPdfBatch = config.mode !== "optimize" && config.targetFormat === "pdf";
-  const validImageItems = isPdfBatch
-    ? items.filter((item) => !item.error && item.mediaKind === "image")
+  const validPdfInputs = isPdfBatch
+    ? items.filter((item) => !item.error && (item.mediaKind === "image" || item.mediaKind === "pdf"))
     : [];
   const sharedPdfPath =
-    isPdfBatch && validImageItems.length > 0
-      ? planUniquePath(
-          validImageItems.length === 1
-            ? validImageItems[0].path
-            : path.join(
-                path.dirname(validImageItems[0].path),
-                `combined-${validImageItems.length}.pdf`,
-              ),
-          "pdf",
-          "",
-          reserved,
-          existsFn,
-        )
+    isPdfBatch && validPdfInputs.length > 0
+      ? validPdfInputs.length === 1
+        ? planUniquePath(
+            validPdfInputs[0].path,
+            "pdf",
+            validPdfInputs[0].mediaKind === "pdf" ? "-smaller" : "",
+            reserved,
+            existsFn,
+          )
+        : planUniquePath(
+            path.join(
+              path.dirname(validPdfInputs[0].path),
+              `combined-${validPdfInputs.length}.pdf`,
+            ),
+            "pdf",
+            "",
+            reserved,
+            existsFn,
+          )
       : null;
   const pdfMaxSizeMb = isPdfBatch ? parseMaxSizeMb(config.maxSizeMb) : null;
+  const totalPdfPages = validPdfInputs.reduce(
+    (sum, item) => sum + (item.mediaKind === "pdf" ? (item.pageCount ?? 1) : 1),
+    0,
+  );
   const pdfPerImageBudget =
-    pdfMaxSizeMb !== null && validImageItems.length > 0
-      ? computePdfImageBudgetBytes(pdfMaxSizeMb, validImageItems.length)
+    pdfMaxSizeMb !== null && totalPdfPages > 0
+      ? computePdfImageBudgetBytes(pdfMaxSizeMb, totalPdfPages)
       : null;
 
   for (const media of items) {
@@ -351,6 +443,22 @@ export function planBatch(
       continue;
     }
 
+    if (!isOptimize && media.mediaKind === "pdf" && !PDF_TARGET_FORMATS.has(effectiveFmt)) {
+      const label = FORMAT_LABEL[effectiveFmt] ?? effectiveFmt.toUpperCase();
+      plans.push({
+        source: media,
+        effectiveFormat: effectiveFmt,
+        outputPath: "",
+        outputFilename: "—",
+        quality: null,
+        lossless: false,
+        modeLabel: "Incompatible",
+        warnings: [],
+        blockingError: `Cannot convert PDF to ${label} — choose PDF, PNG, JPEG, WebP, AVIF, HEIC, TIFF, or Optimize`,
+      });
+      continue;
+    }
+
     if (!(effectiveFmt in FORMAT_EXT)) {
       plans.push({
         source: media,
@@ -371,7 +479,10 @@ export function planBatch(
     if (ALWAYS_LOSSLESS.has(effectiveFmt)) {
       lossless = true;
       quality = null;
-    } else if (LOSSLESS_CAPABLE.has(effectiveFmt) && Boolean(config.lossless)) {
+    } else if (
+      (LOSSLESS_CAPABLE.has(effectiveFmt) || (isOptimize && media.mediaKind === "pdf")) &&
+      Boolean(config.lossless)
+    ) {
       lossless = true;
       quality = null;
     } else {
@@ -380,19 +491,29 @@ export function planBatch(
     }
 
     const modeLabel =
-      effectiveFmt === "pdf"
-        ? pdfPerImageBudget !== null
-          ? `PDF · ≤${formatBytes(pdfPerImageBudget)}/img`
-          : `PDF · q=${quality}`
-        : lossless
-          ? "Lossless"
-          : `Lossy q=${quality}`;
+      isOptimize && media.mediaKind === "pdf"
+        ? lossless
+          ? "PDF · Lossless"
+          : "PDF · Best-effort"
+        : effectiveFmt === "pdf"
+          ? pdfPerImageBudget !== null
+            ? `PDF · ≤${formatBytes(pdfPerImageBudget)}/${media.mediaKind === "pdf" ? "page" : "img"}`
+            : `PDF · q=${quality}`
+          : lossless
+            ? "Lossless"
+            : `Lossy q=${quality}`;
     const targetExt = isOptimize && media.ext ? media.ext : FORMAT_EXT[effectiveFmt];
     const suffix = isOptimize || effectiveFmt === media.formatName ? "-optimized" : "";
+    const isPdfToImages = media.mediaKind === "pdf" && !isOptimize && effectiveFmt !== "pdf";
     const outPath =
-      effectiveFmt === "pdf" && sharedPdfPath
+      isPdfBatch && sharedPdfPath
         ? sharedPdfPath
         : planUniquePath(media.path, targetExt, suffix, reserved, existsFn);
+    const outFilename = isPdfToImages
+      ? media.pageCount === 1
+        ? path.basename(outPath)
+        : formatPdfPagesFilename(media.path, media.pageCount ?? null, targetExt)
+      : path.basename(outPath);
 
     const warnings: string[] = [];
     const [blockingErr, toolWarn] = checkToolRequirement(
@@ -401,6 +522,7 @@ export function planBatch(
       effectiveFmt,
       media.isAnimated,
       tools,
+      isOptimize,
     );
     if (toolWarn) warnings.push(toolWarn);
     if (media.mediaKind === "image") {
@@ -413,7 +535,7 @@ export function planBatch(
           `Animated ${media.formatName.toUpperCase()} — ${effectiveFmt.toUpperCase()} keeps only frame 1`,
         );
       }
-    } else if (media.hasAudio && !AUDIO_CAPABLE.has(effectiveFmt)) {
+    } else if (media.mediaKind === "video" && media.hasAudio && !AUDIO_CAPABLE.has(effectiveFmt)) {
       warnings.push(`${FORMAT_LABEL[effectiveFmt] ?? effectiveFmt.toUpperCase()} drops audio track`);
     }
 
@@ -421,7 +543,7 @@ export function planBatch(
       source: media,
       effectiveFormat: effectiveFmt,
       outputPath: outPath,
-      outputFilename: path.basename(outPath),
+      outputFilename: outFilename,
       quality,
       lossless,
       modeLabel,

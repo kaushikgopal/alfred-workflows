@@ -6,8 +6,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
+  FORMAT_EXT,
   formatBytes,
   formatDelta,
+  planPdfPageOutputPath,
   type OperationConfig,
   type PlannedItem,
 } from "./planner.ts";
@@ -18,8 +20,144 @@ export interface ExecutionResult {
   readonly plan: PlannedItem;
   readonly status: "ok" | "skipped" | "error";
   readonly outputPath: string | null;
+  readonly outputPaths?: readonly string[];
+  readonly pageCount?: number;
   readonly outputBytes: number | null;
   readonly message: string;
+}
+
+const PDF_RENDER_DPI = 150;
+
+export function buildGsOptimizeArgs(
+  src: string,
+  dst: string,
+  quality: number | null,
+  lossless: boolean,
+): string[] {
+  const args = [
+    "-sDEVICE=pdfwrite",
+    "-dCompatibilityLevel=1.4",
+    "-dNOPAUSE",
+    "-dQUIET",
+    "-dBATCH",
+    "-dSAFER",
+    "-dDetectDuplicateImages=true",
+    "-dCompressFonts=true",
+    "-dSubsetFonts=true",
+  ];
+  if (lossless) {
+    args.push(
+      "-dPDFSETTINGS=/default",
+      "-dDownsampleColorImages=false",
+      "-dDownsampleGrayImages=false",
+      "-dDownsampleMonoImages=false",
+    );
+  } else {
+    const preset =
+      quality !== null && quality >= 90
+        ? "/printer"
+        : quality !== null && quality < 70
+          ? "/screen"
+          : "/ebook";
+    args.push(`-dPDFSETTINGS=${preset}`);
+  }
+  args.push(`-sOutputFile=${dst}`, src);
+  return args;
+}
+
+function extractPageIndex(filename: string): number {
+  const match = /(\d+)\.png$/i.exec(filename);
+  return match ? Number.parseInt(match[1], 10) : Number.MAX_SAFE_INTEGER;
+}
+
+function collectRenderedPngs(dir: string): string[] {
+  return fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith(".png"))
+    .sort((a, b) => extractPageIndex(a) - extractPageIndex(b))
+    .map((f) => path.join(dir, f));
+}
+
+function clearPngs(dir: string): void {
+  for (const f of fs.readdirSync(dir)) {
+    if (f.endsWith(".png")) {
+      fs.rmSync(path.join(dir, f), { force: true });
+    }
+  }
+}
+
+export async function renderPdfPagesToPngs(
+  pdfPath: string,
+  outDir: string,
+  tools: AvailableTools,
+  dpi = PDF_RENDER_DPI,
+): Promise<readonly [string[], string | null]> {
+  fs.mkdirSync(outDir, { recursive: true });
+  const prefix = path.join(outDir, "page");
+
+  let errMsg = "";
+  if (tools.pdftoppm) {
+    const [code, err] = await runCommand([
+      tools.pdftoppm,
+      "-png",
+      "-r",
+      String(dpi),
+      pdfPath,
+      prefix,
+    ]);
+    if (code === 0) {
+      const files = collectRenderedPngs(outDir);
+      if (files.length > 0) return [files, null];
+    }
+    errMsg = err || "pdftoppm failed to render PDF";
+    clearPngs(outDir);
+  }
+
+  if (tools.gs) {
+    const outPattern = path.join(outDir, "page-%04d.png");
+    const [code, err] = await runCommand([
+      tools.gs,
+      "-q",
+      "-dNOPAUSE",
+      "-dBATCH",
+      "-dSAFER",
+      "-sDEVICE=png16m",
+      `-r${dpi}`,
+      `-sOutputFile=${outPattern}`,
+      pdfPath,
+    ]);
+    if (code === 0) {
+      const files = collectRenderedPngs(outDir);
+      if (files.length > 0) return [files, null];
+    }
+    errMsg = err || errMsg || "Ghostscript failed to render PDF";
+    clearPngs(outDir);
+  }
+
+  if (tools.magick) {
+    const outPattern = path.join(outDir, "page-%04d.png");
+    const [code, err] = await runCommand([
+      tools.magick,
+      "-density",
+      String(dpi),
+      pdfPath,
+      "-background",
+      "white",
+      "-alpha",
+      "remove",
+      "-alpha",
+      "off",
+      outPattern,
+    ]);
+    if (code === 0) {
+      const files = collectRenderedPngs(outDir);
+      if (files.length > 0) return [files, null];
+    }
+    errMsg = err || errMsg || "ImageMagick failed to render PDF";
+    clearPngs(outDir);
+  }
+
+  return [[], errMsg || "No PDF renderer available (brew install poppler)"];
 }
 
 function h264Crf(quality: number): number {
@@ -168,7 +306,34 @@ async function encodeToTemp(
   const tmpOut = path.join(workDir, `out${ext}`);
   const keepExif = config.keepExif ?? true;
 
-  // 0. Video source -> ffmpeg (WebM, MP4, MOV, MKV, GIF, animated WebP)
+  // 0a. PDF best-effort optimization -> gs (or qpdf fallback)
+  if (plan.source.mediaKind === "pdf" && dstFmt === "pdf") {
+    if (tools.gs) {
+      const args = buildGsOptimizeArgs(src, tmpOut, plan.quality, plan.lossless);
+      const [code, err] = await runCommand([tools.gs, ...args]);
+      return code === 0 && fs.existsSync(tmpOut)
+        ? [tmpOut, null]
+        : [null, err || "Ghostscript PDF optimization failed"];
+    }
+    if (tools.qpdf) {
+      const [code, err] = await runCommand([
+        tools.qpdf,
+        "--object-streams=generate",
+        "--recompress-flate",
+        "--compression-level=9",
+        src,
+        tmpOut,
+      ]);
+      // qpdf exits 0 on clean success, 3 on success with warnings
+      if ((code === 0 || code === 3) && fs.existsSync(tmpOut)) {
+        return [tmpOut, null];
+      }
+      return [null, err || "qpdf optimization failed"];
+    }
+    return [null, "PDF optimization requires Ghostscript (brew install ghostscript)"];
+  }
+
+  // 0b. Video source -> ffmpeg (WebM, MP4, MOV, MKV, GIF, animated WebP)
   if (plan.source.mediaKind === "video") {
     if (!tools.ffmpeg) {
       return [null, "Video conversion requires ffmpeg (brew install ffmpeg)"];
@@ -406,6 +571,117 @@ export function atomicMoveNoClobber(srcTmp: string, dstPath: string): string {
   }
 }
 
+async function executePdfToImages(
+  plan: PlannedItem,
+  config: OperationConfig,
+  tools: AvailableTools,
+  dryRunMeasure: boolean,
+  tmpDir: string,
+): Promise<ExecutionResult> {
+  const renderDir = path.join(tmpDir, "rendered");
+  const [renderedPngs, renderErr] = await renderPdfPagesToPngs(plan.source.path, renderDir, tools);
+  if (renderErr || renderedPngs.length === 0) {
+    return {
+      plan,
+      status: "error",
+      outputPath: null,
+      outputBytes: null,
+      message: renderErr || "No pages could be rendered from PDF",
+    };
+  }
+
+  const dstFmt = plan.effectiveFormat;
+  const targetExt = FORMAT_EXT[dstFmt] ?? dstFmt;
+  const workers = Math.min(renderedPngs.length, os.availableParallelism() || 4, 8);
+  const encodedResults = await mapPool(renderedPngs, workers, async (pngPath, idx) => {
+    if (dstFmt === "png") {
+      return { tmpPath: pngPath as string | null, err: null as string | null };
+    }
+    const pageDir = path.join(tmpDir, `page-${idx}`);
+    fs.mkdirSync(pageDir, { recursive: true });
+    const pagePlan: PlannedItem = {
+      ...plan,
+      source: {
+        ...plan.source,
+        path: pngPath,
+        filename: path.basename(pngPath),
+        ext: "png",
+        formatName: "png",
+        mediaKind: "image",
+        hasAlpha: false,
+        isAnimated: false,
+      },
+      outputFilename: `page-${idx}.${targetExt}`,
+    };
+    const [tmpOut, err] = await encodeToTemp(pagePlan, config, tools, pageDir);
+    return { tmpPath: tmpOut, err };
+  });
+
+  const firstErr = encodedResults.find((r) => r.err || !r.tmpPath);
+  if (firstErr) {
+    return {
+      plan,
+      status: "error",
+      outputPath: null,
+      outputBytes: null,
+      message: firstErr.err || "Failed to encode PDF page",
+    };
+  }
+
+  const tmpPaths = encodedResults.map((r) => r.tmpPath as string);
+  const totalOutBytes = tmpPaths.reduce((sum, p) => sum + fs.statSync(p).size, 0);
+  const inBytes = plan.source.sizeBytes;
+  const delta = formatDelta(inBytes, totalOutBytes);
+  const pageCount = tmpPaths.length;
+  const pageWord = pageCount === 1 ? "page" : "pages";
+
+  if (dryRunMeasure) {
+    return {
+      plan,
+      status: "ok",
+      outputPath: null,
+      outputPaths: [],
+      pageCount,
+      outputBytes: totalOutBytes,
+      message: `Measured (${pageCount} ${pageWord}): ${formatBytes(inBytes)} → ${formatBytes(totalOutBytes)} (${delta})`,
+    };
+  }
+
+  const reserved = new Set<string>();
+  const savedPaths: string[] = [];
+  try {
+    for (let i = 0; i < tmpPaths.length; i++) {
+      const plannedPath = planPdfPageOutputPath(
+        plan.source.path,
+        i + 1,
+        pageCount,
+        targetExt,
+        reserved,
+      );
+      const finalPath = atomicMoveNoClobber(tmpPaths[i], plannedPath);
+      savedPaths.push(finalPath);
+    }
+  } catch (exc) {
+    return {
+      plan,
+      status: "error",
+      outputPath: null,
+      outputBytes: null,
+      message: `Could not save page image: ${exc instanceof Error ? exc.message : String(exc)}`,
+    };
+  }
+
+  return {
+    plan,
+    status: "ok",
+    outputPath: savedPaths[0] ?? null,
+    outputPaths: savedPaths,
+    pageCount,
+    outputBytes: totalOutBytes,
+    message: `${pageCount} ${pageWord} · ${formatBytes(inBytes)} → ${formatBytes(totalOutBytes)} (${delta})`,
+  };
+}
+
 export async function executeItem(
   plan: PlannedItem,
   config: OperationConfig,
@@ -424,6 +700,10 @@ export async function executeItem(
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "alfred-imgtools-"));
   try {
+    if (plan.source.mediaKind === "pdf" && plan.effectiveFormat !== "pdf") {
+      return await executePdfToImages(plan, config, tools, dryRunMeasure, tmpDir);
+    }
+
     const [tmpOut, err] = await encodeToTemp(plan, config, tools, tmpDir);
     if (err || !tmpOut || !fs.existsSync(tmpOut)) {
       return {
