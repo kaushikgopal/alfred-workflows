@@ -49,7 +49,7 @@ function sameItems(items, copies) {
   });
 }
 
-function restoreClipboard(clipboard, snapshot, waitForPaste) {
+function restoreClipboard(clipboard, snapshot) {
   const items = snapshot.pasteboardItems;
   if (items.isNil() || Number(items.count) === 0) throw new Error('Clipboard snapshot is missing.');
   const savedCount = ObjC.unwrap(items.objectAtIndex(0).stringForType(snapshotCountType));
@@ -66,7 +66,9 @@ function restoreClipboard(clipboard, snapshot, waitForPaste) {
 
   const pasted = copyItems(clipboard.pasteboardItems);
   const copies = copyItems(items, 1);
-  waitForPaste();
+  // Alfred schedules Cmd+V before the target app may read the clipboard.
+  // Allow time for pasting and caret movement; this does not confirm completion.
+  $.NSThread.sleepForTimeInterval(0.5);
   if (!sameItems(clipboard.pasteboardItems, pasted)) return;
   // AppKit has no atomic compare-and-replace. Check immediately before clearing.
   if (Number(clipboard.changeCount) !== pasteCount) return;
@@ -98,10 +100,7 @@ function run(args) {
     }
     const snapshot = $.NSPasteboard.pasteboardWithName($(snapshotPrefix + id));
     try {
-      // This action starts when Alfred schedules Cmd+V, not when the target app
-      // has read the clipboard. Leave time for the paste and caret movement.
-      restoreClipboard($.NSPasteboard.generalPasteboard, snapshot,
-        () => $.NSThread.sleepForTimeInterval(0.5));
+      restoreClipboard($.NSPasteboard.generalPasteboard, snapshot);
     } finally {
       snapshot.releaseGlobally;
     }
