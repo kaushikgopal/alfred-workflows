@@ -66,6 +66,16 @@ function stringField(plist: Record<string, unknown> | null, key: string): string
   return null;
 }
 
+function identityFromPlist(appPath: string, plist: Record<string, unknown> | null) {
+  const bundleName = stringField(plist, "CFBundleName");
+  return {
+    name: stringField(plist, "CFBundleDisplayName") ?? bundleName ?? path.basename(appPath, ".app"),
+    bundleName,
+    bundleId: stringField(plist, "CFBundleIdentifier"),
+    version: stringField(plist, "CFBundleShortVersionString") ?? stringField(plist, "CFBundleVersion"),
+  };
+}
+
 export async function measurePathBytes(targetPath: string): Promise<number> {
   try {
     const stat = await fs.lstat(targetPath);
@@ -295,17 +305,12 @@ export async function inspectAppBundle(
       detectHomebrewCask(appPath, options.caskroomDirs),
     ]);
 
-  const fallbackName = path.basename(appPath, ".app");
-  const displayName = stringField(plist, "CFBundleDisplayName");
-  const bundleName = stringField(plist, "CFBundleName");
+  const { name, bundleName, bundleId, version } = identityFromPlist(appPath, plist);
   const executableName = stringField(plist, "CFBundleExecutable");
-  const bundleId = stringField(plist, "CFBundleIdentifier");
-  const version =
-    stringField(plist, "CFBundleShortVersionString") ?? stringField(plist, "CFBundleVersion");
 
   return {
     path: appPath,
-    name: displayName ?? bundleName ?? fallbackName,
+    name,
     bundleName,
     executableName,
     bundleId,
@@ -345,18 +350,9 @@ export async function listInstalledApps(
   const summaries = await Promise.all(
     [...appPaths].map(async (appPath): Promise<InstalledAppSummary | null> => {
       const plist = await readPlistJson(path.join(appPath, "Contents", "Info.plist"));
-      const bundleId = stringField(plist, "CFBundleIdentifier");
+      const { name, bundleId, version } = identityFromPlist(appPath, plist);
       const protection = await inspectAppProtection(appPath, bundleId);
       if (protection.kind !== "none") return null;
-
-      const fallbackName = path.basename(appPath, ".app");
-      const name =
-        stringField(plist, "CFBundleDisplayName") ??
-        stringField(plist, "CFBundleName") ??
-        fallbackName;
-      const version =
-        stringField(plist, "CFBundleShortVersionString") ?? stringField(plist, "CFBundleVersion");
-
       return { path: appPath, name, bundleId, version };
     }),
   );
