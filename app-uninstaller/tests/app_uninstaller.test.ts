@@ -394,6 +394,24 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     );
   });
 
+  it("reports that the app must be quit before retrying removal", async () => {
+    const app = await inspectAppBundle(fakeAppPath, { checkRunning: false, checkEntitlements: false });
+    assert.ok(app);
+    const config = { includeLeftovers: false, quitIfRunning: true, unlinkHomebrewCask: false };
+    const plan = buildUninstallPlan({ ...app, isRunning: true }, [], config);
+    const result = await executeUninstall(plan, config, {
+      quitApp: async () => false,
+      trashPaths: async () => [],
+      unlinkCask: async () => ({ ok: true, error: null }),
+      pathExists: async () => true,
+    });
+    assert.deepEqual(result.outcomes, [{
+      path: fakeAppPath,
+      status: "error",
+      message: "App did not quit — quit it manually and retry",
+    }]);
+  });
+
   it("refuses to uninstall protected apps", async () => {
     const protectedApp: AppBundle = {
       path: "/System/Applications/Notes.app",
