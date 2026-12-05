@@ -48,11 +48,14 @@ describe("XDG Base Directories workflow", () => {
     const { stdout } = await execFileAsync("/usr/bin/plutil", ["-convert", "json", "-o", "-", INFO_PLIST]);
     const plist = JSON.parse(stdout) as {
       connections: Record<string, Array<{ destinationuid: string; modifiers: number }>>;
+      objects: Array<{ uid: string; type: string; config: { script?: string } }>;
     };
     const listConnections = plist.connections["11D845F9-433D-5FF6-BF4E-16960B80ED2C"] ?? [];
     const cmdConn = listConnections.find((c) => c.modifiers === 1048576);
     assert.ok(cmdConn, "expected Cmd modifier connection (1048576) from List Filter");
-    assert.equal(cmdConn.destinationuid, "A8D2F1C0-7E4B-4D19-9A63-5C2E8F1B4A01");
+    const action = plist.objects.find(({ uid }) => uid === cmdConn.destinationuid);
+    assert.equal(action?.type, "alfred.workflow.action.script");
+    assert.equal(action?.config.script, './open_xdg_dir.sh "$1"');
   });
 
   it("creates a missing default XDG directory and opens it in Finder", async () => {
