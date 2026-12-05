@@ -150,6 +150,14 @@ describe("pure matcher rules", () => {
     assert.equal(matchEntryName("AcmeStudio-2026-01-01.ips", "logs", keys)?.reason, "App Name");
   });
 
+  it("matches qualified app group tokens exactly or at a dot boundary", () => {
+    const groupKeys = buildMatchKeys({ ...sampleApp, appGroups: [" ShareD ", " abcd "] });
+    assert.equal(matchEntryName("SHARED", "group_containers", groupKeys)?.reason, "App Group");
+    assert.equal(matchEntryName("shared.vendor-state", "preferences", groupKeys)?.reason, "App Group");
+    assert.equal(matchEntryName("shared-vendor-state", "group_containers", groupKeys), null);
+    assert.equal(matchEntryName("abcd", "group_containers", groupKeys), null);
+  });
+
   it("qualifies bundle IDs before matching and treats a primary ID as primary", () => {
     const mixedKeys = buildMatchKeys({
       ...sampleApp,
