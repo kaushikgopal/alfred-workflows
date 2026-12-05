@@ -96,41 +96,55 @@ function stripLineMarkers(lines) {
   return dedentLines(lines.map((line) => ({ ...line, text: line.text.replace(LINE_MARKER_RE, '') })))
 }
 
+function runCommand(text, ...args) {
+  const task = $.NSTask.alloc.init
+  const stdin = $.NSPipe.pipe
+  const stdout = $.NSPipe.pipe
+  const stderr = $.NSPipe.pipe
+
+  task.executableURL = $.NSURL.fileURLWithPath("/usr/bin/env")
+  task.arguments = args
+  task.standardInput = stdin
+  task.standardOutput = stdout
+  task.standardError = stderr
+  task.launchAndReturnError(false)
+
+  const dataIn = $(text).dataUsingEncoding($.NSUTF8StringEncoding)
+  stdin.fileHandleForWriting.writeDataError(dataIn, false)
+  stdin.fileHandleForWriting.closeAndReturnError(false)
+
+  const dataOut = stdout.fileHandleForReading.readDataToEndOfFileAndReturnError(false)
+  const stringOut = $.NSString.alloc.initWithDataEncoding(dataOut, $.NSUTF8StringEncoding).js
+
+  task.waitUntilExit
+
+  if (task.terminationStatus !== 0) {
+    const dataErr = stderr.fileHandleForReading.readDataToEndOfFileAndReturnError(false)
+    const stringErr = $.NSString.alloc.initWithDataEncoding(dataErr, $.NSUTF8StringEncoding).js
+
+    throw Error(stringErr)
+  }
+
+  return stringOut
+}
+
+const processTransforms = new Map([
+  ['sort', (text) => runCommand(text, "/usr/bin/sort")],
+  ['sortReverse', (text) => runCommand(text, "/usr/bin/sort", "--reverse")],
+  ['randomiseLines', (text) => runCommand(text, "/usr/bin/sort", "--random-sort")],
+  ['base64Encode', (text) => runCommand(text, "/usr/bin/base64")],
+  ['base64Decode', (text) => runCommand(text, "/usr/bin/base64", "--decode")],
+  ['sha256Encode', (text) => runCommand(text, "/usr/bin/shasum", "--algorithm", "256").split(' ')[0]],
+  ['sha512Encode', (text) => runCommand(text, "/usr/bin/shasum", "--algorithm", "512").split(' ')[0]],
+  ['md5Encode', (text) => runCommand(text, "/sbin/md5")],
+  ['rot13Encode', (text) => runCommand(text, "/usr/bin/tr", "A-Za-z", "N-ZA-Mn-za-m")],
+  ['htmlEncode', (text) => runCommand(text, "/usr/bin/perl", "-MHTML::Entities", "-pe", "encode_entities($_)")],
+  ['htmlDecode', (text) => runCommand(text, "/usr/bin/perl", "-MHTML::Entities", "-pe", "decode_entities($_)")],
+])
+
 class Transformer {
   constructor(text) {
     this.text = text
-  }
-
-  runCommand(...args) {
-    const task = $.NSTask.alloc.init
-    const stdin = $.NSPipe.pipe
-    const stdout = $.NSPipe.pipe
-    const stderr = $.NSPipe.pipe
-
-    task.executableURL = $.NSURL.fileURLWithPath("/usr/bin/env")
-    task.arguments = args
-    task.standardInput = stdin
-    task.standardOutput = stdout
-    task.standardError = stderr
-    task.launchAndReturnError(false)
-
-    const dataIn = $(this.text).dataUsingEncoding($.NSUTF8StringEncoding)
-    stdin.fileHandleForWriting.writeDataError(dataIn, false)
-    stdin.fileHandleForWriting.closeAndReturnError(false)
-
-    const dataOut = stdout.fileHandleForReading.readDataToEndOfFileAndReturnError(false)
-    const stringOut = $.NSString.alloc.initWithDataEncoding(dataOut, $.NSUTF8StringEncoding).js
-
-    task.waitUntilExit
-
-    if (task.terminationStatus !== 0) {
-      const dataErr = stderr.fileHandleForReading.readDataToEndOfFileAndReturnError(false)
-      const stringErr = $.NSString.alloc.initWithDataEncoding(dataErr, $.NSUTF8StringEncoding).js
-
-      throw Error(stringErr)
-    }
-
-    return stringOut
   }
 
   nsStringTransform(transformation, reverse = false) {
@@ -169,18 +183,6 @@ class Transformer {
     return joinLines(cleaned)
   }
 
-  get sort() {
-    return this.runCommand("/usr/bin/sort")
-  }
-
-  get sortReverse() {
-    return this.runCommand("/usr/bin/sort", "--reverse")
-  }
-
-  get randomiseLines() {
-    return this.runCommand("/usr/bin/sort", "--random-sort")
-  }
-
   get camelCase() {
     return this.tokenise()
       .map((word, index) => index === 0 ? word : word.charAt(0).toUpperCase() + word.slice(1))
@@ -199,30 +201,6 @@ class Transformer {
 
   get kebabCase() {
     return this.tokenise().join('-')
-  }
-
-  get base64Encode() {
-	  return this.runCommand("/usr/bin/base64")
-  }
-
-	get base64Decode() {
-	  return this.runCommand("/usr/bin/base64", "--decode")
-  }
-
-  get sha256Encode() {
-    return this.runCommand("/usr/bin/shasum", "--algorithm", "256").split(' ')[0]
-  }
-
-  get sha512Encode() {
-    return this.runCommand("/usr/bin/shasum", "--algorithm", "512").split(' ')[0]
-  }
-
-  get md5Encode() {
-    return this.runCommand("/sbin/md5")
-  }
-
-  get rot13Encode() {
-    return this.runCommand("/usr/bin/tr", "A-Za-z", "N-ZA-Mn-za-m")
   }
 
   get jsonBeautify() {
@@ -249,14 +227,6 @@ class Transformer {
   get xmlDecode() {
     const ref = $.CFXMLCreateStringByUnescapingEntities($.kCFAllocatorDefault, $(this.text), null)
     return ObjC.castRefToObject(ref).js
-  }
-
-  get htmlEncode() {
-	  return this.runCommand("/usr/bin/perl", "-MHTML::Entities", "-pe", "encode_entities($_)")
-  }
-
-  get htmlDecode() {
-	  return this.runCommand("/usr/bin/perl", "-MHTML::Entities", "-pe", "decode_entities($_)")
   }
 
   get xmlHexEscape() {
@@ -380,8 +350,10 @@ function run(argv) {
   try {
     if (transformationName.length === 0) throw Error("No transformation selected")
 
-    const transformer = new Transformer(textInput)
-    const textOutput = transformer[transformationName]
+    const processTransform = processTransforms.get(transformationName)
+    const textOutput = processTransform
+      ? processTransform(textInput)
+      : new Transformer(textInput)[transformationName]
 
     if (typeof textOutput !== "string") throw Error("Failed to generate textual output")
 
