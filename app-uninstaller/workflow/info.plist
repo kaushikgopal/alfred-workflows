@@ -92,8 +92,7 @@
 				<key>runningsubtext</key>
 				<string>Scanning installed applications…</string>
 				<key>script</key>
-				<string>export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-exec node ./bin/list_apps.ts</string>
+				<string>exec /bin/sh ./bin/run_node.sh ./bin/list_apps.ts</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
