@@ -105,10 +105,14 @@ interface BundleIdMatchKey {
   readonly bundleIdLower: string;
 }
 
+interface AppGroupMatchKey {
+  readonly groupIdLower: string;
+}
+
 export interface MatchKeys {
   readonly primaryBundleId: BundleIdMatchKey | null;
   readonly embeddedBundleIds: readonly BundleIdMatchKey[];
-  readonly appGroups: readonly string[];
+  readonly appGroups: readonly AppGroupMatchKey[];
   readonly exactNames: readonly string[];
   /** Optional vendor/product pairs for 2-level folders like Application Support/Google/Chrome. */
   readonly vendorSubpaths: readonly { readonly vendor: string; readonly child: string }[];
@@ -166,7 +170,7 @@ export function buildMatchKeys(app: AppBundle): MatchKeys {
   for (const group of app.appGroups) {
     const trimmed = group.trim();
     if (trimmed.length >= 5) {
-      groupSet.add(trimmed);
+      groupSet.add(trimmed.toLowerCase());
     }
   }
 
@@ -212,7 +216,7 @@ export function buildMatchKeys(app: AppBundle): MatchKeys {
   return {
     primaryBundleId,
     embeddedBundleIds: [...embeddedIds.values()],
-    appGroups: [...groupSet],
+    appGroups: [...groupSet].map((groupIdLower) => ({ groupIdLower })),
     exactNames: [...nameSet],
     vendorSubpaths,
   };
@@ -268,9 +272,8 @@ export function matchEntryName(
   }
 
   // 1. Exact App Group match (highest confidence for Group Containers)
-  for (const group of keys.appGroups) {
-    const lowerGroup = group.toLowerCase();
-    if (lowerEntry === lowerGroup || lowerEntry.startsWith(`${lowerGroup}.`)) {
+  for (const { groupIdLower } of keys.appGroups) {
+    if (lowerEntry === groupIdLower || lowerEntry.startsWith(`${groupIdLower}.`)) {
       return { reason: "App Group" };
     }
   }
