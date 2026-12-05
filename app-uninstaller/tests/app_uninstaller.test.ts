@@ -182,13 +182,14 @@ describe("pure matcher rules", () => {
   it("deduplicates nested child paths and orders by category", () => {
     const items: DiscoveredArtifact[] = [
       { path: "/Users/kg/Library/Caches/com.acme.studio/sub/file", category: "caches", sizeBytes: 100, matchReason: "Bundle ID", requiresAdmin: false },
-      { path: "/Users/kg/Library/Caches/com.acme.studio", category: "caches", sizeBytes: 5000, matchReason: "Bundle ID", requiresAdmin: false },
+      { path: "/Users/kg/Library/Caches/com.acme.studio", category: "caches", sizeBytes: 60_000_000, matchReason: "Bundle ID", requiresAdmin: false },
       { path: "/Applications/Acme Studio.app", category: "app", sizeBytes: 50_000, matchReason: "Application Bundle", requiresAdmin: false },
     ];
     const deduped = deduplicateArtifacts(items);
-    assert.equal(deduped.length, 2);
-    assert.equal(deduped[0].category, "app");
-    assert.equal(deduped[1].path, "/Users/kg/Library/Caches/com.acme.studio");
+    assert.deepEqual(deduped.map(({ path, category }) => ({ path, category })), [
+      { path: "/Applications/Acme Studio.app", category: "app" },
+      { path: "/Users/kg/Library/Caches/com.acme.studio", category: "caches" },
+    ]);
   });
 });
 
