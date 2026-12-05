@@ -89,11 +89,15 @@ export interface UninstallResult {
 
 export const ALFRED_BUNDLE_ID = "com.runningwithcrayons.alfred";
 
+export function stripTrailingSlashes(filePath: string): string {
+  return filePath.replace(/\/+$/, "");
+}
+
 export function classifyAppProtection(
   appPath: string,
   bundleId: string | null,
 ): AppProtection {
-  const normalized = appPath.replace(/\/+$/, "");
+  const normalized = stripTrailingSlashes(appPath);
 
   if (
     normalized.startsWith("/System/") ||
@@ -140,7 +144,7 @@ export function formatBytes(bytes: number): string {
 }
 
 export function shortenHome(filePath: string, homeDir: string): string {
-  const cleanHome = homeDir.replace(/\/+$/, "");
+  const cleanHome = stripTrailingSlashes(homeDir);
   if (cleanHome && (filePath === cleanHome || filePath.startsWith(`${cleanHome}/`))) {
     return `~${filePath.slice(cleanHome.length)}`;
   }

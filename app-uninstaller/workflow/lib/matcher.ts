@@ -5,6 +5,7 @@ import {
   ALFRED_BUNDLE_ID,
   ARTIFACT_CATEGORIES,
   SYSTEM_LIBRARY,
+  stripTrailingSlashes,
   type AppBundle,
   type ArtifactCategory,
   type DiscoveredArtifact,
@@ -303,13 +304,10 @@ export function deduplicateArtifacts(
   const kept: DiscoveredArtifact[] = [];
 
   for (const item of sortedByDepth) {
-    const normalized = item.path.replace(/\/+$/, "");
-    const covered = kept.some((existing) => {
-      const existingNorm = existing.path.replace(/\/+$/, "");
-      return normalized === existingNorm || normalized.startsWith(`${existingNorm}/`);
-    });
+    const normalizedPath = stripTrailingSlashes(item.path);
+    const covered = kept.some(({ path }) => normalizedPath === path || normalizedPath.startsWith(`${path}/`));
     if (!covered) {
-      kept.push({ ...item, path: normalized });
+      kept.push({ ...item, path: normalizedPath });
     }
   }
 
