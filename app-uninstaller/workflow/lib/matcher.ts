@@ -109,11 +109,15 @@ interface AppGroupMatchKey {
   readonly groupIdLower: string;
 }
 
+interface ExactNameMatchKey {
+  readonly nameLower: string;
+}
+
 export interface MatchKeys {
   readonly primaryBundleId: BundleIdMatchKey | null;
   readonly embeddedBundleIds: readonly BundleIdMatchKey[];
   readonly appGroups: readonly AppGroupMatchKey[];
-  readonly exactNames: readonly string[];
+  readonly exactNames: readonly ExactNameMatchKey[];
   /** Optional vendor/product pairs for 2-level folders like Application Support/Google/Chrome. */
   readonly vendorSubpaths: readonly { readonly vendor: string; readonly child: string }[];
 }
@@ -137,13 +141,6 @@ function bundleIdMatchKey(id: string | null): BundleIdMatchKey | null {
   if (!isBundleIdEligibleForMatching(id)) return null;
   const spelling = id.trim();
   return { spelling, bundleIdLower: spelling.toLowerCase() };
-}
-
-function isSafeAppName(name: string): boolean {
-  const lower = name.trim().toLowerCase();
-  if (lower.length < 3) return false;
-  if (GENERIC_NAMES.has(lower)) return false;
-  return true;
 }
 
 function stripKnownSuffix(lowerEntry: string): string {
@@ -178,9 +175,9 @@ export function buildMatchKeys(app: AppBundle): MatchKeys {
   const baseNoExt = path.basename(app.path, ".app");
   for (const raw of [app.name, app.bundleName, baseNoExt, app.executableName]) {
     if (!raw) continue;
-    const trimmed = raw.trim();
-    if (isSafeAppName(trimmed)) {
-      nameSet.add(trimmed);
+    const nameLower = raw.trim().toLowerCase();
+    if (nameLower.length >= 3 && !GENERIC_NAMES.has(nameLower)) {
+      nameSet.add(nameLower);
     }
   }
 
@@ -217,7 +214,7 @@ export function buildMatchKeys(app: AppBundle): MatchKeys {
     primaryBundleId,
     embeddedBundleIds: [...embeddedIds.values()],
     appGroups: [...groupSet].map((groupIdLower) => ({ groupIdLower })),
-    exactNames: [...nameSet],
+    exactNames: [...nameSet].map((nameLower) => ({ nameLower })),
     vendorSubpaths,
   };
 }
@@ -293,15 +290,14 @@ export function matchEntryName(
   // 4. Exact app name match (only in categories where name-based folders/files are standard)
   if (NAME_MATCH_CATEGORIES.has(category)) {
     const stem = stripKnownSuffix(lowerEntry);
-    for (const candidate of keys.exactNames) {
-      const lowerCandidate = candidate.toLowerCase();
-      if (lowerEntry === lowerCandidate || stem === lowerCandidate) {
+    for (const { nameLower } of keys.exactNames) {
+      if (lowerEntry === nameLower || stem === nameLower) {
         return { reason: "App Name" };
       }
       // Diagnostic reports start with "<AppName>-" or "<AppName>_"
       if (
         category === "logs" &&
-        (lowerEntry.startsWith(`${lowerCandidate}-`) || lowerEntry.startsWith(`${lowerCandidate}_`))
+        (lowerEntry.startsWith(`${nameLower}-`) || lowerEntry.startsWith(`${nameLower}_`))
       ) {
         return { reason: "App Name" };
       }
