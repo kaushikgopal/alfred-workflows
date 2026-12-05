@@ -360,8 +360,21 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     assert.equal(result.quitSucceeded, true);
     assert.equal(result.brewUnlinked, true);
     assert.equal(unlinkedToken, "acme-widget");
-    assert.equal(trashedPaths.length, plan.artifacts.length);
-    assert.ok(trashedPaths.includes(fakeAppPath));
+    const expectedPaths = [
+      fakeAppPath,
+      path.join(homeDir, "Library", "Application Support", "Acme", "Widget"),
+      path.join(homeDir, "Library", "Caches", "com.acme.widget"),
+      path.join(homeDir, "Library", "Containers", "com.acme.widget.Share"),
+      path.join(homeDir, "Library", "LaunchAgents", "com.acme.widget.agent.plist"),
+      path.join(homeDir, "Library", "Preferences", "com.acme.widget.plist"),
+      path.join(homeDir, "Library", "Saved Application State", "com.acme.widget.savedState"),
+      path.join(sysLibDir, "LaunchDaemons", "com.acme.widget.daemon.plist"),
+    ].sort();
+    assert.deepEqual(trashedPaths.sort(), expectedPaths);
+    assert.deepEqual(
+      result.outcomes.slice().sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0),
+      expectedPaths.map((path) => ({ path, status: "trashed", message: "Moved to Trash" })),
+    );
   });
 
   it("refuses to uninstall protected apps", async () => {
