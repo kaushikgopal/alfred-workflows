@@ -577,23 +577,30 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     await fs.mkdir(homeApplications);
     const listedApp = path.join(homeApplications, "Acme Widget.app");
     await fs.symlink(fakeAppPath, listedApp);
+    const { stdout: objectsJson } = await execFileAsync(
+      "/usr/bin/plutil",
+      ["-extract", "objects", "json", "-o", "-", path.join(symlinkWorkflow, "info.plist")],
+    );
+    const objects = JSON.parse(objectsJson) as { type: string; config: { script?: string } }[];
+    const listScript = objects.find((o) => o.type === "alfred.workflow.input.scriptfilter")?.config.script;
+    assert.ok(listScript);
     const { stdout: listOut } = await execFileAsync(
-      process.execPath,
-      ["./bin/list_apps.ts"],
+      "/bin/sh",
+      ["-c", listScript],
       { cwd: symlinkWorkflow, env: { ...process.env, HOME: homeDir }, timeout: 10_000 },
     );
     const listJson = JSON.parse(listOut) as {
-      items: { uid: string; title: string; type: string; arg: string }[];
+      items?: { uid: string; title: string; type: string; arg: string }[];
     };
-    const item = listJson.items.find(({ uid }) => uid === listedApp);
+    const item = listJson.items?.find(({ uid }) => uid === listedApp);
     assert.ok(item);
     const { title, type, arg } = item;
     assert.deepEqual({ title, type, arg }, { title: "Acme Widget", type: "file", arg: listedApp });
 
     const { stdout: bridgeOut } = await execFileAsync(
       "/bin/sh",
-      ["./scripts/bridge.sh", "init", "1", "1", "1", fakeAppPath],
-      { cwd: path.join(symlinkWorkflow, "uninstall.alfredui"), timeout: 10_000 },
+      [path.join(symlinkWorkflow, "uninstall.alfredui", "scripts", "bridge.sh"), "init", "1", "1", "1", fakeAppPath],
+      { cwd: spacedParent, timeout: 10_000 },
     );
     const bridgeJson = JSON.parse(bridgeOut) as {
       update?: { ids?: { header_label?: { text?: string } } };
