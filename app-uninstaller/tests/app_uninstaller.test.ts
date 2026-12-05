@@ -270,11 +270,18 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     assert.ok(app.sizeBytes > 0);
   });
 
-  it("lists installed apps sorted by name", async () => {
+  it("lists unprotected installed apps sorted by name", async () => {
+    await createFakeApp(appsDir, "Alfred Fixture.app", {
+      CFBundleDisplayName: "Alfred Fixture",
+      CFBundleIdentifier: "com.runningwithcrayons.Alfred",
+    });
     const apps = await listInstalledApps([appsDir]);
     assert.deepEqual(
-      apps.map((a) => a.name),
-      ["Acme Widget", "Other App"],
+      apps.map(({ name, path }) => ({ name, path })),
+      [
+        { name: "Acme Widget", path: fakeAppPath },
+        { name: "Other App", path: path.join(appsDir, "Other App.app") },
+      ],
     );
   });
 
