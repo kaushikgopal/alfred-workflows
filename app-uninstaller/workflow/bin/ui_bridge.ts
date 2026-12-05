@@ -59,6 +59,19 @@ interface UiRow {
   "row_detail.colour": string;
 }
 
+interface ComponentUpdates {
+  readonly header_label?: { readonly text: string };
+  readonly summary_label?: { readonly text: string };
+  readonly warning_label?: { readonly text: string; readonly hidden: boolean; readonly colour: string };
+  readonly leftovers_check?: { readonly checked: boolean; readonly text: string };
+  readonly quit_check?: { readonly checked: boolean; readonly enabled: boolean; readonly hidden: boolean };
+  readonly brew_check?: { readonly checked: boolean; readonly enabled: boolean; readonly hidden: boolean; readonly text: string };
+  readonly uninstall_btn?: { readonly enabled: boolean; readonly text?: string };
+  readonly artifact_list?: { readonly data: { readonly type: "basic"; readonly src: readonly UiRow[] } };
+  readonly run_progress?: { readonly hidden: boolean; readonly progress: number };
+  readonly status_label?: { readonly text: string; readonly colour: string };
+}
+
 function rowFromArtifact(
   artifact: DiscoveredArtifact,
   homeDir: string,
@@ -119,21 +132,16 @@ function parseReviewedPaths(raw: string): ReadonlySet<string> {
 }
 
 function errorResponse(title: string, detail: string): Record<string, unknown> {
-  return {
-    variables: { reviewed_paths: "[]" },
-    update: {
-      relayout: true,
-      ids: {
-        header_label: { text: title },
-        summary_label: { text: detail },
-        warning_label: { text: `✗ ${detail}`, hidden: false, colour: "systemRedColor" },
-        artifact_list: { data: { type: "basic", src: [] } },
-        uninstall_btn: { enabled: false },
-        run_progress: { hidden: true, progress: 0.0 },
-        status_label: { text: detail, colour: "systemRedColor" },
-      },
-    },
+  const ids: ComponentUpdates = {
+    header_label: { text: title },
+    summary_label: { text: detail },
+    warning_label: { text: `✗ ${detail}`, hidden: false, colour: "systemRedColor" },
+    artifact_list: { data: { type: "basic", src: [] } },
+    uninstall_btn: { enabled: false },
+    run_progress: { hidden: true, progress: 0.0 },
+    status_label: { text: detail, colour: "systemRedColor" },
   };
+  return { variables: { reviewed_paths: "[]" }, update: { relayout: true, ids } };
 }
 
 export async function buildResponse(
@@ -184,7 +192,7 @@ export async function buildResponse(
       : "";
   const bannerColour = plan.blockingError ? "systemRedColor" : "systemOrangeColor";
 
-  const idsUpdate: Record<string, unknown> = {
+  const baseIds: ComponentUpdates = {
     header_label: { text: headerText },
     summary_label: { text: summaryParts.join(" · ") },
     warning_label: { text: bannerText, hidden: !bannerText, colour: bannerColour },
@@ -218,15 +226,18 @@ export async function buildResponse(
     && selectedPaths.some((p) => !reviewedPaths.has(p));
   if (action === "init" || action === "refresh" || needsReview) {
     const rows = plan.artifacts.map((a) => rowFromArtifact(a, homeDir));
-    idsUpdate.artifact_list = { data: { type: "basic", src: rows } };
-    idsUpdate.run_progress = { hidden: true, progress: 0.0 };
-    idsUpdate.status_label = {
-      text: plan.blockingError
-        ? "Protected application — uninstall disabled"
-        : needsReview
-          ? "Review the updated list before pressing ↩︎ to uninstall."
-          : "Moves items safely to Trash (reversible) · Press ↩︎ to uninstall · ⌘R to rescan",
-      colour: plan.blockingError ? "systemRedColor" : "secondaryLabelColor",
+    const ids: ComponentUpdates = {
+      ...baseIds,
+      artifact_list: { data: { type: "basic", src: rows } },
+      run_progress: { hidden: true, progress: 0.0 },
+      status_label: {
+        text: plan.blockingError
+          ? "Protected application — uninstall disabled"
+          : needsReview
+            ? "Review the updated list before pressing ↩︎ to uninstall."
+            : "Moves items safely to Trash (reversible) · Press ↩︎ to uninstall · ⌘R to rescan",
+        colour: plan.blockingError ? "systemRedColor" : "secondaryLabelColor",
+      },
     };
 
     return {
@@ -236,7 +247,7 @@ export async function buildResponse(
         quit_if_running: config.quitIfRunning ? "1" : "0",
         unlink_brew: config.unlinkHomebrewCask ? "1" : "0",
       },
-      update: { relayout: true, ids: idsUpdate },
+      update: { relayout: true, ids },
     };
   }
 
@@ -277,18 +288,21 @@ export async function buildResponse(
           ? "systemGreenColor"
           : "systemOrangeColor";
 
-    idsUpdate.artifact_list = { data: { type: "basic", src: rows } };
-    idsUpdate.run_progress = { hidden: true, progress: 1.0 };
-    idsUpdate.status_label = {
-      text: statusParts.join(" · ") || "Nothing removed",
-      colour: statusColour,
-    };
-    idsUpdate.uninstall_btn = {
-      enabled: errorCount > 0,
-      text: errorCount > 0 ? "Retry Failed" : "Moved to Trash",
+    const ids: ComponentUpdates = {
+      ...baseIds,
+      artifact_list: { data: { type: "basic", src: rows } },
+      run_progress: { hidden: true, progress: 1.0 },
+      status_label: {
+        text: statusParts.join(" · ") || "Nothing removed",
+        colour: statusColour,
+      },
+      uninstall_btn: {
+        enabled: errorCount > 0,
+        text: errorCount > 0 ? "Retry Failed" : "Moved to Trash",
+      },
     };
 
-    return { variables: reviewVariables, update: { relayout: true, ids: idsUpdate } };
+    return { variables: reviewVariables, update: { relayout: true, ids } };
   }
 
   return {};
