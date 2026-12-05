@@ -106,8 +106,21 @@ function rowFromArtifact(
   };
 }
 
+function parseReviewedPaths(raw: string): ReadonlySet<string> {
+  try {
+    const paths: unknown = JSON.parse(raw);
+    if (Array.isArray(paths) && paths.every((p) => typeof p === "string")) {
+      return new Set(paths);
+    }
+  } catch {
+    // A missing or unreadable preview cannot authorize removal.
+  }
+  return new Set();
+}
+
 function errorResponse(title: string, detail: string): Record<string, unknown> {
   return {
+    variables: { reviewed_paths: "[]" },
     update: {
       relayout: true,
       ids: {
@@ -129,6 +142,7 @@ export async function buildResponse(
   quitIfRunningRaw: string,
   unlinkBrewRaw: string,
   appArgs: readonly string[],
+  reviewedPathsRaw = "[]",
 ): Promise<Record<string, unknown>> {
   const appPath = parseAppPath(appArgs);
   if (!appPath) {
@@ -195,19 +209,29 @@ export async function buildResponse(
     },
   };
 
-  if (action === "init" || action === "refresh") {
+  const selectedPaths = plan.artifacts.map((artifact) => artifact.path);
+  // Send the snapshot with the rows it describes. Alfred captures script args
+  // at trigger time, even for async actions (alfredapp.com/help/alfredui/actions/#property-args).
+  const reviewVariables = { reviewed_paths: JSON.stringify(selectedPaths) };
+  const reviewedPaths = parseReviewedPaths(reviewedPathsRaw);
+  const needsReview = action === "uninstall" && !plan.blockingError
+    && selectedPaths.some((p) => !reviewedPaths.has(p));
+  if (action === "init" || action === "refresh" || needsReview) {
     const rows = plan.artifacts.map((a) => rowFromArtifact(a, homeDir));
     idsUpdate.artifact_list = { data: { type: "basic", src: rows } };
     idsUpdate.run_progress = { hidden: true, progress: 0.0 };
     idsUpdate.status_label = {
       text: plan.blockingError
         ? "Protected application — uninstall disabled"
-        : "Moves items safely to Trash (reversible) · Press ↩︎ to uninstall · ⌘R to rescan",
+        : needsReview
+          ? "Review the updated list before pressing ↩︎ to uninstall."
+          : "Moves items safely to Trash (reversible) · Press ↩︎ to uninstall · ⌘R to rescan",
       colour: plan.blockingError ? "systemRedColor" : "secondaryLabelColor",
     };
 
     return {
       variables: {
+        ...reviewVariables,
         include_leftovers: config.includeLeftovers ? "1" : "0",
         quit_if_running: config.quitIfRunning ? "1" : "0",
         unlink_brew: config.unlinkHomebrewCask ? "1" : "0",
@@ -264,7 +288,7 @@ export async function buildResponse(
       text: errorCount > 0 ? "Retry Failed" : "Moved to Trash",
     };
 
-    return { update: { relayout: true, ids: idsUpdate } };
+    return { variables: reviewVariables, update: { relayout: true, ids: idsUpdate } };
   }
 
   return {};
@@ -276,12 +300,14 @@ export async function main(argv: readonly string[]): Promise<number> {
     return 0;
   }
   const [action, includeLeftoversRaw, quitIfRunningRaw, unlinkBrewRaw, ...appArgs] = argv;
+  const hasReviewArg = action === "uninstall" && appArgs.at(-2) === "--reviewed-paths";
   const resp = await buildResponse(
     action,
     includeLeftoversRaw,
     quitIfRunningRaw,
     unlinkBrewRaw,
-    appArgs,
+    hasReviewArg ? appArgs.slice(0, -2) : appArgs,
+    hasReviewArg ? appArgs.at(-1) : undefined,
   );
   process.stdout.write(JSON.stringify(resp));
   return 0;

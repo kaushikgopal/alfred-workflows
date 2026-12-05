@@ -23,6 +23,9 @@
       "default": "1",
       "persist": true,
       "scriptenv": true
+    },
+    "reviewed_paths": {
+      "default": "[]"
     }
   },
   "window": {
@@ -83,7 +86,9 @@
               "{value:leftovers_check.checked}",
               "{value:quit_check.checked}",
               "{value:brew_check.checked}",
-              "{var:selected_app}"
+              "{var:selected_app}",
+              "--reviewed-paths",
+              "{var:reviewed_paths}"
             ]
           }
         }
@@ -361,7 +366,9 @@
                                 "{value:leftovers_check.checked}",
                                 "{value:quit_check.checked}",
                                 "{value:brew_check.checked}",
-                                "{var:selected_app}"
+                                "{var:selected_app}",
+                                "--reviewed-paths",
+                                "{var:reviewed_paths}"
                               ]
                             }
                           ]
