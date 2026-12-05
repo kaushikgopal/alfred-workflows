@@ -566,6 +566,17 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     assert.deepEqual(second.update.ids.uninstall_btn, { text: "Retry Failed", enabled: true });
   });
 
+  it("imports both App Uninstaller entrypoints without printing a response", async () => {
+    const code = 'await import("./bin/list_apps.ts"); await import("./bin/ui_bridge.ts");';
+    const cwd = "app-uninstaller/workflow";
+    for (const args of [[], ["info.plist"]]) {
+      const { stdout } = await execFileAsync(
+        process.execPath, ["--input-type=module", "--eval", code, ...args], { cwd, timeout: 10_000 },
+      );
+      assert.equal(stdout.length, 0);
+    }
+  });
+
   it("executes CLI entrypoints when invoked through a path with spaces and symlinks", async () => {
     const spacedParent = path.join(tmpRoot, "Application Support", "Alfred Workflow");
     await fs.mkdir(spacedParent, { recursive: true });
