@@ -234,7 +234,7 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     );
 
     // Unrelated app in same dir to ensure listInstalledApps and scanner keep them separate
-    await createFakeApp(appsDir, "Other App.app", {
+    await createFakeApp(appsDir, "0 Other App.app", {
       CFBundleDisplayName: "Other App",
       CFBundleIdentifier: "com.other.app",
     });
@@ -285,7 +285,7 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
       apps.map(({ name, path }) => ({ name, path })),
       [
         { name: "Acme Widget", path: fakeAppPath },
-        { name: "Other App", path: path.join(appsDir, "Other App.app") },
+        { name: "Other App", path: path.join(appsDir, "0 Other App.app") },
       ],
     );
   });
