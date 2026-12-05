@@ -4,6 +4,7 @@ import path from "node:path";
 import {
   ALFRED_BUNDLE_ID,
   ARTIFACT_CATEGORIES,
+  SYSTEM_LIBRARY,
   type AppBundle,
   type ArtifactCategory,
   type DiscoveredArtifact,
@@ -354,7 +355,8 @@ export function buildUninstallPlan(
   }
 
   const hasKernelOrSystemExt = selected.some(
-    (item) => item.path.startsWith("/Library/Extensions/") || item.path.startsWith("/Library/LaunchDaemons/"),
+    (item) => item.path.startsWith(`${SYSTEM_LIBRARY.root}/${SYSTEM_LIBRARY.extensions}/`)
+      || item.path.startsWith(`${SYSTEM_LIBRARY.root}/${SYSTEM_LIBRARY.launchDaemons}/`),
   );
   if (hasKernelOrSystemExt) {
     warnings.push("System daemon or extension detected — check if the vendor provides an official uninstaller.");

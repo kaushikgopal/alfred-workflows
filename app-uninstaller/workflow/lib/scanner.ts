@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { buildMatchKeys, deduplicateArtifacts, matchEntryName } from "./matcher.ts";
-import type { AppBundle, ArtifactCategory, DiscoveredArtifact } from "./model.ts";
+import { SYSTEM_LIBRARY, type AppBundle, type ArtifactCategory, type DiscoveredArtifact } from "./model.ts";
 import { measurePathBytes } from "./probe.ts";
 
 interface ScanSpec {
@@ -45,14 +45,14 @@ const SCAN_SPECS: readonly ScanSpec[] = [
   { relPath: "Caches", category: "caches", scope: "system" },
   { relPath: "Preferences", category: "preferences", scope: "system" },
   { relPath: "LaunchAgents", category: "launch_agents", scope: "system" },
-  { relPath: "LaunchDaemons", category: "launch_agents", scope: "system" },
+  { relPath: SYSTEM_LIBRARY.launchDaemons, category: "launch_agents", scope: "system" },
   { relPath: "Logs", category: "logs", scope: "system" },
   { relPath: "PrivilegedHelperTools", category: "extensions", scope: "system" },
   { relPath: "QuickLook", category: "extensions", scope: "system" },
   { relPath: "Spotlight", category: "extensions", scope: "system" },
   { relPath: "PreferencePanes", category: "extensions", scope: "system" },
   { relPath: "Internet Plug-Ins", category: "extensions", scope: "system" },
-  { relPath: "Extensions", category: "extensions", scope: "system" },
+  { relPath: SYSTEM_LIBRARY.extensions, category: "extensions", scope: "system" },
   { relPath: "Receipts", category: "receipts", scope: "system" },
 ];
 
@@ -74,7 +74,7 @@ export async function scanLeftovers(
 ): Promise<DiscoveredArtifact[]> {
   const homeDir = options.homeDir ?? os.homedir();
   const userLibraryDir = path.join(homeDir, "Library");
-  const systemLibraryDir = options.systemLibraryDir ?? "/Library";
+  const systemLibraryDir = options.systemLibraryDir ?? SYSTEM_LIBRARY.root;
   const keys = buildMatchKeys(app);
 
   const candidates: RawCandidate[] = [];

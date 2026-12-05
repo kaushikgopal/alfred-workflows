@@ -19,6 +19,12 @@ export const ARTIFACT_CATEGORIES = {
 
 export type ArtifactCategory = keyof typeof ARTIFACT_CATEGORIES;
 
+export const SYSTEM_LIBRARY = {
+  root: "/Library",
+  launchDaemons: "LaunchDaemons",
+  extensions: "Extensions",
+} as const;
+
 export type AppProtection =
   | { readonly kind: "none" }
   | { readonly kind: "system"; readonly reason: string }
