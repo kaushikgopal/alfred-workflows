@@ -55,8 +55,13 @@ export type AppProtection =
   | { readonly kind: "system"; readonly reason: string }
   | { readonly kind: "self"; readonly reason: string };
 
+declare const resolvedAppPath: unique symbol;
+
+/** Lexically resolved bundle path; symbolic links keep their input spelling. */
+export type ResolvedAppPath = string & { readonly [resolvedAppPath]: true };
+
 export interface AppBundle {
-  readonly path: string;
+  readonly path: ResolvedAppPath;
   readonly name: string;
   readonly bundleName: string | null;
   readonly executableName: string | null;

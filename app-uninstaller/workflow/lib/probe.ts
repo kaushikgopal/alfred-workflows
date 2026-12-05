@@ -5,7 +5,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { classifyAppProtection, type AppBundle, type AppProtection } from "./model.ts";
+import { classifyAppProtection, type AppBundle, type AppProtection, type ResolvedAppPath } from "./model.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -144,9 +144,8 @@ async function extractAppGroups(appPath: string): Promise<string[]> {
   }
 }
 
-export async function isAppRunning(appPath: string): Promise<boolean> {
-  const cleanPath = appPath.replace(/\/+$/, "");
-  const needle = `${cleanPath}/Contents/MacOS/`;
+export async function isAppRunning(appPath: ResolvedAppPath): Promise<boolean> {
+  const needle = `${appPath}/Contents/MacOS/`;
   try {
     const { stdout } = await execFileAsync("/usr/bin/pgrep", ["-f", needle], {
       timeout: 3000,
@@ -158,11 +157,10 @@ export async function isAppRunning(appPath: string): Promise<boolean> {
 }
 
 export async function detectHomebrewCask(
-  appPath: string,
+  appPath: ResolvedAppPath,
   caskroomDirs: readonly string[] = DEFAULT_CASKROOM_DIRS,
 ): Promise<string | null> {
   const appBasename = path.basename(appPath);
-  const resolvedApp = path.resolve(appPath);
 
   for (const caskroom of caskroomDirs) {
     let tokens;
@@ -177,7 +175,7 @@ export async function detectHomebrewCask(
       const tokenDir = path.join(caskroom, tokenEntry.name);
 
       // Modern Homebrew Cask places a symlink <caskroom>/<token>/<version>/<App.app> -> /Applications/<App.app>
-      if (await caskVersionDirLinksApp(tokenDir, appBasename, resolvedApp)) {
+      if (await caskVersionDirLinksApp(tokenDir, appBasename, appPath)) {
         return tokenEntry.name;
       }
 
@@ -193,7 +191,7 @@ export async function detectHomebrewCask(
 async function caskVersionDirLinksApp(
   tokenDir: string,
   appBasename: string,
-  resolvedApp: string,
+  resolvedApp: ResolvedAppPath,
 ): Promise<boolean> {
   let entries;
   try {
@@ -274,16 +272,18 @@ export async function inspectAppBundle(
   rawAppPath: string,
   options: InspectOptions = {},
 ): Promise<AppBundle | null> {
-  const appPath = path.resolve(rawAppPath);
-  if (!appPath.endsWith(".app")) return null;
+  const resolvedPath = path.resolve(rawAppPath);
+  if (!resolvedPath.endsWith(".app")) return null;
 
   try {
-    const stat = await fs.stat(appPath);
+    const stat = await fs.stat(resolvedPath);
     if (!stat.isDirectory()) return null;
   } catch {
     return null;
   }
 
+  // The normalized path passed the suffix and directory checks above.
+  const appPath = resolvedPath as ResolvedAppPath;
   const infoPlistPath = path.join(appPath, "Contents", "Info.plist");
   const [plist, embeddedBundleIds, appGroups, sizeBytes, running, homebrewCask] =
     await Promise.all([
