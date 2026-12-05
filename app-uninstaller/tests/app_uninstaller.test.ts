@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { once } from "node:events";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -29,6 +30,12 @@ import {
   parseEntitlementsAppGroups,
 } from "../workflow/lib/probe.ts";
 import { scanLeftovers } from "../workflow/lib/scanner.ts";
+
+function fixtureAppPath(p: `/${string}.app`): AppBundle["path"] {
+  assert.equal(path.resolve(p), p);
+  // The pure tests supply the directory that inspection would have accepted.
+  return p as AppBundle["path"];
+}
 
 function makePlistXml(entries: Record<string, string>): string {
   const body = Object.entries(entries)
@@ -112,7 +119,7 @@ describe("model helpers and protection rules", () => {
 
 describe("pure matcher rules", () => {
   const sampleApp: AppBundle = {
-    path: "/Applications/Acme Studio.app",
+    path: fixtureAppPath("/Applications/Acme Studio.app"),
     name: "Acme Studio",
     bundleName: "AcmeStudio",
     executableName: "AcmeStudio",
@@ -165,7 +172,7 @@ describe("pure matcher rules", () => {
 
     const genericApp: AppBundle = {
       ...sampleApp,
-      path: "/Applications/Code.app",
+      path: fixtureAppPath("/Applications/Code.app"),
       name: "Code",
       bundleName: "Code",
       executableName: "Code",
@@ -275,6 +282,42 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     assert.ok(app.sizeBytes > 0);
   });
 
+  it("rejects a non-app directory, a regular file and a missing bundle", async () => {
+    const file = path.join(tmpRoot, "Not A Bundle.app");
+    await fs.writeFile(file, "not a directory");
+    assert.equal(await inspectAppBundle(appsDir), null);
+    assert.equal(await inspectAppBundle(file), null);
+    assert.equal(await inspectAppBundle(path.join(tmpRoot, "Missing.app")), null);
+  });
+
+  it("matches a Cask symlink to the inspected absolute app path", async () => {
+    const versionDir = path.join(tmpRoot, "Caskroom links", "linked-widget", "1.0");
+    await fs.mkdir(versionDir, { recursive: true });
+    await fs.symlink(path.relative(versionDir, fakeAppPath), path.join(versionDir, "Acme Widget.app"));
+    const app = await inspectAppBundle(`${appsDir}/../${path.basename(appsDir)}/Acme Widget.app/`, {
+      caskroomDirs: [path.join(tmpRoot, "Caskroom links")],
+      checkRunning: false,
+      checkEntitlements: false,
+    });
+    assert.equal(app?.path, fakeAppPath);
+    assert.equal(app.homebrewCask, "linked-widget");
+  });
+
+  it("recognizes a running process by its inspected app path", async () => {
+    const executable = path.join(fakeAppPath, "Contents", "MacOS", "binary");
+    const processFixture = spawn(process.execPath, ["-e", "process.stdout.write('ready'); process.stdin.resume()", executable]);
+    const exited = once(processFixture, "exit");
+    try {
+      await once(processFixture.stdout, "data");
+      const options = { caskroomDirs: [], checkEntitlements: false };
+      assert.equal((await inspectAppBundle(`${fakeAppPath}/`, options))?.isRunning, true);
+      assert.equal((await inspectAppBundle(`${fakeAppPath}/`, { ...options, checkRunning: false }))?.isRunning, false);
+    } finally {
+      processFixture.stdin.end();
+      await exited;
+    }
+  });
+
   it("lists unprotected installed apps sorted by name", async () => {
     await createFakeApp(appsDir, "Alfred Fixture.app", {
       CFBundleDisplayName: "Alfred Fixture",
@@ -302,8 +345,9 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
       checkRunning: false,
       checkEntitlements: false,
     });
-    assert.deepEqual({ paths: apps.map(({ path }) => path), protection: app?.protection }, {
+    assert.deepEqual({ paths: apps.map(({ path }) => path), inspectedPath: app?.path, protection: app?.protection }, {
       paths: [],
+      inspectedPath: link,
       protection: { kind: "system", reason: "Protected macOS system application (SIP-protected)" },
     });
   });
@@ -414,7 +458,7 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
 
   it("refuses to uninstall protected apps", async () => {
     const protectedApp: AppBundle = {
-      path: "/System/Applications/Notes.app",
+      path: fixtureAppPath("/System/Applications/Notes.app"),
       name: "Notes",
       bundleName: "Notes",
       executableName: "Notes",
