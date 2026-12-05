@@ -101,7 +101,6 @@ export interface ItemOutcome {
 }
 
 export interface UninstallResult {
-  readonly app: AppBundle;
   readonly outcomes: readonly ItemOutcome[];
   readonly quitAttempted: boolean;
   readonly quitSucceeded: boolean;

@@ -138,7 +138,6 @@ export async function executeUninstall(
 ): Promise<UninstallResult> {
   if (plan.blockingError) {
     return {
-      app: plan.app,
       outcomes: plan.artifacts.map((a) => ({
         path: a.path,
         status: "error",
@@ -159,7 +158,6 @@ export async function executeUninstall(
     quitSucceeded = await ports.quitApp(plan.app);
     if (!quitSucceeded) {
       return {
-        app: plan.app,
         outcomes: plan.artifacts.map((a) => ({
           path: a.path,
           status: "error",
@@ -214,7 +212,6 @@ export async function executeUninstall(
   }
 
   return {
-    app: plan.app,
     outcomes: orderedOutcomes,
     quitAttempted,
     quitSucceeded,
