@@ -8,18 +8,14 @@ const LINE_MARKER_RE = /^[^\S\r\n]*(?:#|\/\/|--|[0-9]+[.)])[^\S\r\n]+/
 function splitLines(text) {
   const parts = text.split(/(\r\n|[\r\n\u2028])/)
   const lines = []
-  const eols = []
   for (let i = 0; i < parts.length; i += 2) {
-    lines.push(parts[i])
-    eols.push(parts[i + 1] || '')
+    lines.push({ text: parts[i], ending: parts[i + 1] || '' })
   }
-  return { lines, eols }
+  return lines
 }
 
-function joinLines(lines, eols) {
-  let out = ''
-  for (let i = 0; i < lines.length; i++) out += lines[i] + eols[i]
-  return out
+function joinLines(lines) {
+  return lines.map(({ text, ending }) => text + ending).join('')
 }
 
 function trimHorizontal(line) {
@@ -32,60 +28,52 @@ function trimTrailingHorizontal(line) {
 
 function dedentLines(lines) {
   let minIndent = Infinity
-  for (let i = 0; i < lines.length; i++) {
-    if (lines[i].trim().length === 0) continue
-    const m = lines[i].match(/^[^\S\r\n]*/)
-    const len = m ? m[0].length : 0
+  for (const { text } of lines) {
+    if (text.trim().length === 0) continue
+    const len = text.match(/^[^\S\r\n]*/)[0].length
     if (len < minIndent) minIndent = len
   }
-  if (minIndent === Infinity) minIndent = 0
   return lines.map((line) => {
-    if (line.trim().length === 0) return ''
-    return trimTrailingHorizontal(line.slice(minIndent))
+    if (line.text.trim().length === 0) return { ...line, text: '' }
+    return { ...line, text: trimTrailingHorizontal(line.text.slice(minIndent)) }
   })
 }
 
-function stripMatchedPadding(lines, matches) {
+function stripMatchedPadding(lines) {
   let commonPad = Infinity
-  for (let i = 0; i < matches.length; i++) {
-    const m = matches[i]
-    if (m && m.rest.length > 0 && m.ws.length < commonPad) {
-      commonPad = m.ws.length
+  for (const { prefix } of lines) {
+    if (prefix && prefix.rest.length > 0 && prefix.ws.length < commonPad) {
+      commonPad = prefix.ws.length
     }
   }
-  if (commonPad === Infinity) commonPad = 0
 
-  return lines.map((line, i) => {
-    const m = matches[i]
-    if (!m) return trimHorizontal(line)
-    if (m.rest.length === 0) return ''
-    return trimTrailingHorizontal(m.ws.slice(commonPad) + m.rest)
+  return lines.map(({ text, ending, prefix }) => {
+    if (!prefix) return { text: trimHorizontal(text), ending }
+    const { ws, rest } = prefix
+    return { text: rest.length === 0 ? '' : trimTrailingHorizontal(ws.slice(commonPad) + rest), ending }
   })
 }
 
 function stripGutterLines(lines) {
-  let matchedCount = 0
-  const matches = lines.map((line) => {
-    const m = line.match(GUTTER_RE)
-    if (!m) return null
-    matchedCount++
-    return { ws: m[2], rest: m[3] }
+  const parsed = lines.map((line) => {
+    const m = line.text.match(GUTTER_RE)
+    return { ...line, prefix: m ? { ws: m[2], rest: m[3] } : null }
   })
-  if (matchedCount === 0) return null
-  return stripMatchedPadding(lines, matches)
+  if (!parsed.some(({ prefix }) => prefix)) return null
+  return stripMatchedPadding(parsed)
 }
 
 function stripRepeatedSymbolPrefix(lines) {
   const counts = new Map()
   let nonEmptyCount = 0
   const parsed = lines.map((line) => {
-    if (line.trim().length > 0) nonEmptyCount++
-    const m = line.match(SYMBOL_PREFIX_RE)
-    if (!m) return null
+    if (line.text.trim().length > 0) nonEmptyCount++
+    const m = line.text.match(SYMBOL_PREFIX_RE)
+    if (!m) return { ...line, prefix: null }
     const token = m[1]
-    if (PRESERVED_BULLETS.has(token)) return null
+    if (PRESERVED_BULLETS.has(token)) return { ...line, prefix: null }
     counts.set(token, (counts.get(token) || 0) + 1)
-    return { token, ws: m[2] || '', rest: m[3] || '' }
+    return { ...line, prefix: { token, ws: m[2] || '', rest: m[3] || '' } }
   })
 
   let bestToken = null
@@ -99,12 +87,13 @@ function stripRepeatedSymbolPrefix(lines) {
 
   if (!bestToken || bestCount < 2 || bestCount * 2 < nonEmptyCount) return null
 
-  const matches = parsed.map((p) => (p && p.token === bestToken ? p : null))
-  return stripMatchedPadding(lines, matches)
+  return stripMatchedPadding(parsed.map((line) =>
+    line.prefix && line.prefix.token === bestToken ? line : { ...line, prefix: null }
+  ))
 }
 
 function stripLineMarkers(lines) {
-  return dedentLines(lines.map((line) => line.replace(LINE_MARKER_RE, '')))
+  return dedentLines(lines.map((line) => ({ ...line, text: line.text.replace(LINE_MARKER_RE, '') })))
 }
 
 class Transformer {
@@ -172,12 +161,12 @@ class Transformer {
   }
 
   get stripClean() {
-    const { lines, eols } = splitLines(this.text)
+    const lines = splitLines(this.text)
     const cleaned =
       stripGutterLines(lines) ||
       stripRepeatedSymbolPrefix(lines) ||
       stripLineMarkers(lines)
-    return joinLines(cleaned, eols)
+    return joinLines(cleaned)
   }
 
   get sort() {
