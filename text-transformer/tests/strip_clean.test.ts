@@ -51,7 +51,11 @@ describe("stripClean fixtures", () => {
       const expected = stripTrailingNewline(
         readFileSync(path.join(FIXTURES_DIR, outputFile), "utf8"),
       );
-      assert.equal(runTransform("stripClean", before), expected);
+      const cleaned = runTransform("stripClean", before);
+      assert.equal(cleaned, expected);
+      if (caseName === "02-git-untracked-prefix") {
+        assert.equal(runTransform("stripClean", cleaned), expected);
+      }
       if (caseName === "03-preserve-markdown-bullets") {
         const stars = "* first item\n* second item";
         const pluses = "+ first item\n+ second item";
@@ -67,11 +71,6 @@ describe("stripClean edge cases", () => {
     const once = runTransform("stripClean", "> > deep quote\n> > second line");
     assert.equal(once, "> deep quote\n> second line");
     assert.equal(runTransform("stripClean", once), "deep quote\nsecond line");
-  });
-
-  it("is idempotent on already-cleaned output", () => {
-    const cleaned = runTransform("stripClean", '?? "a"\n?? "b"');
-    assert.equal(runTransform("stripClean", cleaned), cleaned);
   });
 
   it("handles empty input", () => {
