@@ -78,7 +78,7 @@
 				<key>fixedorder</key>
 				<true/>
 				<key>items</key>
-				<string>[{"title": "$XDG_BIN_HOME", "subtitle": "~/.local/bin — user-installed executables (conventional path)", "arg": "$XDG_BIN_HOME"}, {"title": "$XDG_CACHE_HOME", "subtitle": "~/.cache — data you can regenerate", "arg": "$XDG_CACHE_HOME"}, {"title": "$XDG_CONFIG_HOME", "subtitle": "~/.config — settings and preferences", "arg": "$XDG_CONFIG_HOME"}, {"title": "$XDG_DATA_HOME", "subtitle": "~/.local/share — assets, databases, and installed files", "arg": "$XDG_DATA_HOME"}, {"title": "$XDG_RUNTIME_DIR", "subtitle": "No default — session files such as sockets and named pipes", "arg": "$XDG_RUNTIME_DIR"}, {"title": "$XDG_STATE_HOME", "subtitle": "~/.local/state — persistent logs, history, and undo data", "arg": "$XDG_STATE_HOME"}]</string>
+				<string>[{"title":"$XDG_BIN_HOME","subtitle":"~/.local/bin — user-installed executables (conventional path)","arg":"$XDG_BIN_HOME"},{"title":"$XDG_CACHE_HOME","subtitle":"~/.cache — data you can regenerate","arg":"$XDG_CACHE_HOME"},{"title":"$XDG_CONFIG_HOME","subtitle":"~/.config — settings and preferences","arg":"$XDG_CONFIG_HOME"},{"title":"$XDG_DATA_HOME","subtitle":"~/.local/share — assets, databases, and installed files","arg":"$XDG_DATA_HOME"},{"title":"$XDG_RUNTIME_DIR","subtitle":"No default — session files such as sockets and named pipes","arg":"$XDG_RUNTIME_DIR"},{"title":"$XDG_STATE_HOME","subtitle":"~/.local/state — persistent logs, history, and undo data","arg":"$XDG_STATE_HOME"}]</string>
 				<key>keyword</key>
 				<string>{var:keyword}</string>
 				<key>matchmode</key>

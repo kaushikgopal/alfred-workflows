@@ -8,29 +8,30 @@ VAR_INPUT="${1:-}"
 OPEN_BIN="${XDG_OPEN_BIN:-/usr/bin/open}"
 
 resolve_dir() {
-  case "$1" in
-    '$XDG_BIN_HOME'|'XDG_BIN_HOME')
-      printf '%s' "${XDG_BIN_HOME:-$HOME/.local/bin}"
-      ;;
-    '$XDG_CACHE_HOME'|'XDG_CACHE_HOME')
-      printf '%s' "${XDG_CACHE_HOME:-$HOME/.cache}"
-      ;;
-    '$XDG_CONFIG_HOME'|'XDG_CONFIG_HOME')
-      printf '%s' "${XDG_CONFIG_HOME:-$HOME/.config}"
-      ;;
-    '$XDG_DATA_HOME'|'XDG_DATA_HOME')
-      printf '%s' "${XDG_DATA_HOME:-$HOME/.local/share}"
-      ;;
-    '$XDG_STATE_HOME'|'XDG_STATE_HOME')
-      printf '%s' "${XDG_STATE_HOME:-$HOME/.local/state}"
-      ;;
-    '$XDG_RUNTIME_DIR'|'XDG_RUNTIME_DIR')
-      printf '%s' "${XDG_RUNTIME_DIR:-}"
-      ;;
-    *)
-      return 1
-      ;;
+  name="${1#\$}"
+  case "$name" in
+    XDG_BIN_HOME) override="${XDG_BIN_HOME:-}" ;;
+    XDG_CACHE_HOME) override="${XDG_CACHE_HOME:-}" ;;
+    XDG_CONFIG_HOME) override="${XDG_CONFIG_HOME:-}" ;;
+    XDG_DATA_HOME) override="${XDG_DATA_HOME:-}" ;;
+    XDG_STATE_HOME) override="${XDG_STATE_HOME:-}" ;;
+    XDG_RUNTIME_DIR) override="${XDG_RUNTIME_DIR:-}" ;;
+    *) return 1 ;;
   esac
+
+  if [ -n "$override" ]; then
+    printf '%s' "$override"
+    return 0
+  fi
+
+  while IFS='|' read -r variable fallback description; do
+    [ "$variable" = "$name" ] || continue
+    if [ -n "$fallback" ]; then
+      printf '%s/%s' "$HOME" "$fallback"
+    fi
+    return 0
+  done < "$(/usr/bin/dirname "$0")/xdg_directories.psv"
+  return 1
 }
 
 if ! TARGET="$(resolve_dir "$VAR_INPUT")"; then

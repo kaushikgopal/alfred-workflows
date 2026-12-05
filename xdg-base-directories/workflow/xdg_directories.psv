@@ -1,0 +1,6 @@
+XDG_BIN_HOME|.local/bin|user-installed executables (conventional path)
+XDG_CACHE_HOME|.cache|data you can regenerate
+XDG_CONFIG_HOME|.config|settings and preferences
+XDG_DATA_HOME|.local/share|assets, databases, and installed files
+XDG_RUNTIME_DIR||session files such as sockets and named pipes
+XDG_STATE_HOME|.local/state|persistent logs, history, and undo data
