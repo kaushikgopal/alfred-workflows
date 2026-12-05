@@ -7,7 +7,7 @@ import { after, before, describe, it } from "node:test";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
-import { parseAppPath, parseBool } from "../workflow/bin/ui_bridge.ts";
+import { buildResponse, parseAppPath, parseBool } from "../workflow/bin/ui_bridge.ts";
 import { executeUninstall, type ExecutionPorts } from "../workflow/lib/executor.ts";
 import {
   buildMatchKeys,
@@ -454,6 +454,25 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     };
   }
 
+  it("clears the preview and disables uninstall when no app is selected", async () => {
+    const detail = "No application bundle (.app) was passed.";
+    assert.deepEqual(await buildResponse("init", "1", "1", "1", []), {
+      variables: { reviewed_paths: "[]" },
+      update: {
+        relayout: true,
+        ids: {
+          header_label: { text: "App Uninstaller" },
+          summary_label: { text: detail },
+          warning_label: { text: `✗ ${detail}`, hidden: false, colour: "systemRedColor" },
+          artifact_list: { data: { type: "basic", src: [] } },
+          uninstall_btn: { enabled: false },
+          run_progress: { hidden: true, progress: 0 },
+          status_label: { text: detail, colour: "systemRedColor" },
+        },
+      },
+    });
+  });
+
   it("shows a cache created after preview before allowing it to be trashed", async () => {
     const app = await createFakeApp(appsDir, "Preview Fixture.app", {
       CFBundleIdentifier: "sh.kau.tests.preview-fixture",
@@ -475,6 +494,9 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     // The sandbox prevents Finder from running and lets us observe the attempt safely.
     const second = await runReview("uninstall", app, first.variables?.reviewed_paths);
     assert.deepEqual(second.update.ids.status_label, { text: "2 failed", colour: "systemRedColor" });
+    assert.deepEqual(second.update.ids.artifact_list.data.src.map((row) => row.uid), [app, cache]);
+    assert.deepEqual(second.update.ids.run_progress, { hidden: true, progress: 1 });
+    assert.deepEqual(second.update.ids.uninstall_btn, { text: "Retry Failed", enabled: true });
   });
 
   it("executes CLI entrypoints when invoked through a path with spaces and symlinks", async () => {
