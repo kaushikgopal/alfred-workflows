@@ -78,6 +78,7 @@ async function createFakeApp(
 describe("model helpers and protection rules", () => {
   it("blocks SIP system apps and Alfred itself", () => {
     assert.equal(classifyAppProtection("/System/Applications/Notes.app", "com.apple.Notes").kind, "system");
+    assert.equal(classifyAppProtection("/usr///", null).kind, "none");
     assert.equal(classifyAppProtection("/Applications/Alfred 6.app", "com.runningwithcrayons.Alfred").kind, "self");
     assert.equal(classifyAppProtection("/Applications/Alfred 6.app", "com.runningwithcrayons.Alfred.Preview").kind, "self");
     assert.equal(classifyAppProtection("/Applications/Companion.app", "com.runningwithcrayons.AlfredCompanion").kind, "none");
@@ -90,6 +91,9 @@ describe("model helpers and protection rules", () => {
     assert.equal(formatBytes(1500), "1.5 KB");
     assert.equal(formatBytes(12_500_000), "12.5 MB");
     assert.equal(shortenHome("/Users/kg/Library/Caches/foo", "/Users/kg"), "~/Library/Caches/foo");
+    assert.equal(shortenHome("/Users/kg/Library/Caches/foo", "/Users/kg///"), "~/Library/Caches/foo");
+    assert.equal(shortenHome("/Library/Caches/foo", "/"), "/Library/Caches/foo");
+    assert.equal(shortenHome("/Library/Caches/foo", ""), "/Library/Caches/foo");
     assert.equal(shortenHome("/Library/Caches/foo", "/Users/kg"), "/Library/Caches/foo");
   });
 
@@ -217,6 +221,17 @@ describe("pure matcher rules", () => {
       { path: "/Applications/Acme Studio.app", category: "app" },
       { path: "/Users/kg/Library/Caches/com.acme.studio", category: "caches" },
     ]);
+  });
+
+  it("deduplicates by slash-delimited paths without changing the raw-length order", () => {
+    const item = { category: "caches", sizeBytes: 1, matchReason: "Bundle ID", requiresAdmin: false } as const;
+    const paths = (...values: string[]) => values.map((path) => ({ ...item, path }));
+    const deduped = deduplicateArtifacts(paths("/sample/app/", "/sample/app", "/sample/app/child", "/sample/app-other"));
+    assert.deepEqual(deduped.map(({ path }) => path), ["/sample/app", "/sample/app-other"]);
+    assert.deepEqual(deduplicateArtifacts(paths("/sample/app////////", "/sample/app/child")).map(({ path }) => path),
+      ["/sample/app", "/sample/app/child"]);
+    assert.deepEqual(deduplicateArtifacts(paths("/", "/absolute", "relative")).map(({ path }) => path),
+      ["", "relative"]);
   });
 });
 
