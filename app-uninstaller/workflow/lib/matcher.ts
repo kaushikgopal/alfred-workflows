@@ -343,8 +343,6 @@ export function buildUninstallPlan(
     ? deduplicateArtifacts([appArtifact, ...discoveredLeftovers])
     : [appArtifact];
 
-  const totalBytes = selected.reduce((sum, item) => sum + item.sizeBytes, 0);
-
   if (app.isRunning && !config.quitIfRunning) {
     warnings.push("App is currently running — enable 'Quit if running' or quit it manually first.");
   }
@@ -364,7 +362,6 @@ export function buildUninstallPlan(
   return {
     app,
     artifacts: selected,
-    totalBytes,
     blockingError,
     warnings,
   };

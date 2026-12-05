@@ -87,7 +87,6 @@ export interface UninstallConfig {
 export interface UninstallPlan {
   readonly app: AppBundle;
   readonly artifacts: readonly DiscoveredArtifact[];
-  readonly totalBytes: number;
   readonly blockingError: string | null;
   readonly warnings: readonly string[];
 }

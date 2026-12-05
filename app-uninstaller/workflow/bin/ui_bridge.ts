@@ -144,6 +144,10 @@ function errorResponse(title: string, detail: string): Record<string, unknown> {
   return { variables: { reviewed_paths: "[]" }, update: { relayout: true, ids } };
 }
 
+function totalArtifactBytes(artifacts: readonly DiscoveredArtifact[]): number {
+  return artifacts.reduce((sum, artifact) => sum + artifact.sizeBytes, 0);
+}
+
 export async function buildResponse(
   action: string,
   includeLeftoversRaw: string,
@@ -180,7 +184,7 @@ export async function buildResponse(
   const summaryParts = [
     app.bundleId ?? "No bundle ID",
     `${plan.artifacts.length} ${itemNoun}`,
-    `${formatBytes(plan.totalBytes)} total`,
+    `${formatBytes(totalArtifactBytes(plan.artifacts))} total`,
   ];
   if (app.isRunning) summaryParts.push("Running");
   if (app.homebrewCask) summaryParts.push(`Homebrew Cask: ${app.homebrewCask}`);
