@@ -600,6 +600,24 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     }]);
   });
 
+  it("reports planned items that disappeared before trashing as already removed", async () => {
+    const app = await inspectAppBundle(fakeAppPath, { caskroomDirs: [], checkRunning: false, checkEntitlements: false });
+    assert.ok(app);
+    const config = { includeLeftovers: false, quitIfRunning: false, unlinkHomebrewCask: false };
+    let trashed: readonly string[] | null = null;
+    const result = await executeUninstall(buildUninstallPlan(app, [], config), config, {
+      quitApp: async () => true,
+      trashPaths: async (paths) => {
+        trashed = paths;
+        return [];
+      },
+      unlinkCask: async () => ({ ok: true, error: null }),
+      pathExists: async () => false,
+    });
+    assert.deepEqual(trashed, []);
+    assert.deepEqual(result.outcomes, [{ path: fakeAppPath, status: "skipped", message: "Already removed" }]);
+  });
+
   it("skips Homebrew unlink when no Cask was detected", async () => {
     const app = await inspectAppBundle(fakeAppPath, { caskroomDirs: [], checkRunning: false, checkEntitlements: false });
     assert.ok(app);
