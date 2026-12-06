@@ -600,6 +600,25 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     }]);
   });
 
+  it("skips Homebrew unlink when no Cask was detected", async () => {
+    const app = await inspectAppBundle(fakeAppPath, { caskroomDirs: [], checkRunning: false, checkEntitlements: false });
+    assert.ok(app);
+    assert.equal(app.homebrewCask, null);
+    const config = { includeLeftovers: false, quitIfRunning: false, unlinkHomebrewCask: true };
+    let unlinkCalled = false;
+    const result = await executeUninstall(buildUninstallPlan(app, [], config), config, {
+      quitApp: async () => true,
+      trashPaths: async (paths) => paths.map((p) => ({ path: p, status: "trashed", message: "Moved to Trash" })),
+      unlinkCask: async () => {
+        unlinkCalled = true;
+        return { ok: true, error: null };
+      },
+      pathExists: async () => true,
+    });
+    assert.equal(unlinkCalled, false);
+    assert.equal(result.brewUnlinked, false);
+  });
+
   it("refuses to uninstall protected apps", async () => {
     const protectedApp: AppBundle = {
       path: fixtureAppPath("/System/Applications/Notes.app"),
