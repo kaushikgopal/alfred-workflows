@@ -54,7 +54,7 @@ function stripMatchedPadding(lines) {
   })
 }
 
-function stripGutterLines(lines) {
+function stripLineGutters(lines) {
   const parsed = lines.map((line) => {
     const m = line.text.match(GUTTER_RE)
     return { ...line, prefix: m ? { ws: m[2], rest: m[3] } : null }
@@ -212,7 +212,7 @@ class Transformer {
   get stripClean() {
     const lines = splitLines(this.text)
     const cleaned =
-      stripGutterLines(lines) ||
+      stripLineGutters(lines) ||
       stripRepeatedSymbolPrefix(lines) ||
       stripLineMarkers(lines)
     return joinLines(cleaned)
