@@ -18,12 +18,12 @@ function joinLines(lines) {
   return lines.map(({ text, ending }) => text + ending).join('')
 }
 
-function trimHorizontal(line) {
-  return line.replace(/^[^\S\r\n]+|[^\S\r\n]+$/g, '')
-}
-
 function trimTrailingHorizontal(line) {
   return line.replace(/[^\S\r\n]+$/, '')
+}
+
+function trimHorizontal(line) {
+  return trimTrailingHorizontal(line.replace(/^[^\S\r\n]+/, ''))
 }
 
 function dedentLines(lines) {
