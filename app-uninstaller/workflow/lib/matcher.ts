@@ -113,13 +113,18 @@ interface ExactNameMatchKey {
   readonly nameLower: string;
 }
 
+interface VendorSubpathMatchKey {
+  readonly vendorLower: string;
+  readonly childLower: string;
+}
+
 export interface MatchKeys {
   readonly primaryBundleId: BundleIdMatchKey | null;
   readonly embeddedBundleIds: readonly BundleIdMatchKey[];
   readonly appGroups: readonly AppGroupMatchKey[];
   readonly exactNames: readonly ExactNameMatchKey[];
   /** Optional vendor/product pairs for 2-level folders like Application Support/Google/Chrome. */
-  readonly vendorSubpaths: readonly { readonly vendor: string; readonly child: string }[];
+  readonly vendorSubpaths: readonly VendorSubpathMatchKey[];
 }
 
 export interface MatchHit {
@@ -182,17 +187,17 @@ export function buildMatchKeys(app: AppBundle): MatchKeys {
   }
 
   // Extract safe 2-level vendor/child pairs (e.g. "Google Chrome" -> Google / Chrome)
-  const vendorSubpaths: { vendor: string; child: string }[] = [];
+  const vendorSubpaths: VendorSubpathMatchKey[] = [];
   const seenPairs = new Set<string>();
   const addPair = (vendor: string, child: string) => {
-    const v = vendor.trim();
-    const c = child.trim();
-    if (v.length < 3 || c.length < 3) return;
-    if (GENERIC_NAMES.has(c.toLowerCase())) return;
-    const key = `${v.toLowerCase()}/${c.toLowerCase()}`;
+    const vendorLower = vendor.trim().toLowerCase();
+    const childLower = child.trim().toLowerCase();
+    if (vendorLower.length < 3 || childLower.length < 3) return;
+    if (GENERIC_NAMES.has(childLower)) return;
+    const key = `${vendorLower}/${childLower}`;
     if (!seenPairs.has(key)) {
       seenPairs.add(key);
-      vendorSubpaths.push({ vendor: v, child: c });
+      vendorSubpaths.push({ vendorLower, childLower });
     }
   };
 

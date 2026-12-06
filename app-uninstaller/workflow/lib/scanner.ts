@@ -113,10 +113,10 @@ export async function scanLeftovers(
         if (spec.allowVendorSubdir && entry.isDirectory()) {
           const entryLower = entry.name.toLowerCase();
           for (const pair of keys.vendorSubpaths) {
-            if (pair.vendor.toLowerCase() === entryLower) {
+            if (pair.vendorLower === entryLower) {
               vendorDirsToCheck.push({
                 dirPath: fullPath,
-                expectedChildLower: pair.child.toLowerCase(),
+                expectedChildLower: pair.childLower,
               });
             }
           }
