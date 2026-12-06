@@ -68,3 +68,43 @@ describe("process-backed Text Transformer actions", () => {
     });
   });
 });
+
+describe("Foundation-backed Text Transformer actions", () => {
+  // Outputs come from macOS ICU transforms; each pins the operation's transform and direction.
+  for (const [name, input, expected] of [
+    ["xmlHexEscape", "<é>", "<&#xE9;>"],
+    ["xmlHexUnescape", "&#x3C;&#xE9;&#x3E;", "<é>"],
+    ["unicodeCharToName", "é!", "\\N{LATIN SMALL LETTER E WITH ACUTE}!"],
+    ["unicodeNameToChar", "\\N{LATIN SMALL LETTER E WITH ACUTE}!", "é!"],
+    ["stripDiacritics", "Crème brûlée", "Creme brulee"],
+    ["stripCombiningMarks", "Crème brûlée", "Creme brulee"],
+    ["transliterateToLatin", "Москва 東京", "Moskva dōng jīng"],
+    ["latinToArabic", "salam", "سَلَم"],
+    ["arabicToLatin", "سلام", "slạm"],
+    ["latinToCyrillic", "privet", "привет"],
+    ["cyrillicToLatin", "привет", "privet"],
+    ["latinToGreek", "kalimera", "καλιμερα"],
+    ["greekToLatin", "καλημέρα", "kalēméra"],
+    ["latinToHangul", "hangul", "한굴"],
+    ["hangulToLatin", "한글", "hangeul"],
+    ["latinToHebrew", "shalom", "סהַלֳם"],
+    ["hebrewToLatin", "שלום", "şlwm"],
+    ["latinToHiragana", "konnichiha", "こっにちは"],
+    ["hiraganaToLatin", "こんにちは", "kon'nichiha"],
+    ["latinToKatakana", "katakana", "カタカナ"],
+    ["katakanaToLatin", "カタカナ", "katakana"],
+    ["latinToThai", "sawasdi", "ซะวะซดิ"],
+    ["thaiToLatin", "สวัสดี", "s̄wạs̄dī"],
+    ["hiraganaToKatakana", "ひらがな", "ヒラガナ"],
+    ["katakanaToHiragana", "カタカナ", "かたかな"],
+    ["mandarinToLatin", "你好", "nǐ hǎo"],
+    ["cjkFullToHalf", "ＡＢＣ１２３", "ABC123"],
+    ["cjkHalfToFull", "ABC123", "ＡＢＣ１２３"],
+  ]) {
+    it(`${name} applies its Foundation transform`, () => {
+      assert.deepEqual(run(name, input), {
+        update: { ids: { textOutput: { text: expected, colour: "textColor" } } },
+      });
+    });
+  }
+});
