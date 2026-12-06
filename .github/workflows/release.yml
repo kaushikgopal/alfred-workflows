@@ -37,11 +37,11 @@ jobs:
             exit 1
           fi
 
-          ASSET_NAME="${PLIST_NAME}.alfredworkflow"
+          ASSET_PATH="${GITHUB_WORKSPACE}/${SLUG}/${PLIST_NAME}.alfredworkflow"
           echo "slug=${SLUG}" >> "${GITHUB_OUTPUT}"
           echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
           echo "name=${PLIST_NAME}" >> "${GITHUB_OUTPUT}"
-          echo "asset_name=${ASSET_NAME}" >> "${GITHUB_OUTPUT}"
+          echo "asset_path=${ASSET_PATH}" >> "${GITHUB_OUTPUT}"
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -64,7 +64,7 @@ jobs:
 
       - name: Package workflow
         run: |
-          ./scripts/pack.sh "${{ steps.meta.outputs.slug }}" "${{ steps.meta.outputs.asset_name }}"
+          ./scripts/pack.sh "${{ steps.meta.outputs.slug }}" "${{ steps.meta.outputs.asset_path }}"
 
       - name: Create GitHub Release
         env:
@@ -73,7 +73,7 @@ jobs:
           SLUG="${{ steps.meta.outputs.slug }}"
           NAME="${{ steps.meta.outputs.name }}"
           VERSION="${{ steps.meta.outputs.version }}"
-          ASSET="${SLUG}/${{ steps.meta.outputs.asset_name }}"
+          ASSET="${{ steps.meta.outputs.asset_path }}"
 
           gh release create "${GITHUB_REF_NAME}" "${ASSET}" \
             --title "${NAME} v${VERSION}" \
