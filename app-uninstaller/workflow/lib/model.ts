@@ -35,6 +35,11 @@ declare const resolvedAppPath: unique symbol;
 /** Lexically resolved bundle path; symbolic links keep their input spelling. */
 export type ResolvedAppPath = string & { readonly [resolvedAppPath]: true };
 
+declare const caskToken: unique symbol;
+
+/** Caskroom token whose install was associated with the inspected app. */
+export type CaskToken = string & { readonly [caskToken]: true };
+
 export interface AppBundle {
   readonly path: ResolvedAppPath;
   readonly name: string;
@@ -46,7 +51,7 @@ export interface AppBundle {
   readonly appGroups: readonly string[];
   readonly sizeBytes: number;
   readonly isRunning: boolean;
-  readonly homebrewCask: string | null;
+  readonly homebrewCask: CaskToken | null;
   readonly protection: AppProtection;
 }
 

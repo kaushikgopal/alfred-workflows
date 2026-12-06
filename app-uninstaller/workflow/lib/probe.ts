@@ -5,7 +5,13 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { classifyAppProtection, type AppBundle, type AppProtection, type ResolvedAppPath } from "./model.ts";
+import {
+  classifyAppProtection,
+  type AppBundle,
+  type AppProtection,
+  type CaskToken,
+  type ResolvedAppPath,
+} from "./model.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -169,7 +175,7 @@ export async function isAppRunning(appPath: ResolvedAppPath): Promise<boolean> {
 export async function detectHomebrewCask(
   appPath: ResolvedAppPath,
   caskroomDirs: readonly string[] = DEFAULT_CASKROOM_DIRS,
-): Promise<string | null> {
+): Promise<CaskToken | null> {
   const appBasename = path.basename(appPath);
 
   for (const caskroom of caskroomDirs) {
@@ -186,12 +192,12 @@ export async function detectHomebrewCask(
 
       // Modern Homebrew Cask places a symlink <caskroom>/<token>/<version>/<App.app> -> /Applications/<App.app>
       if (await caskVersionDirLinksApp(tokenDir, appBasename, appPath)) {
-        return tokenEntry.name;
+        return tokenEntry.name as CaskToken;
       }
 
       const metaRoot = path.join(tokenDir, ".metadata");
       if (await caskMetadataContainsApp(metaRoot, appBasename)) {
-        return tokenEntry.name;
+        return tokenEntry.name as CaskToken;
       }
     }
   }

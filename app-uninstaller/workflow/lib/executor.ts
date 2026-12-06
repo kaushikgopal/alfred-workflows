@@ -5,6 +5,7 @@ import fs from "node:fs/promises";
 import { promisify } from "node:util";
 import type {
   AppBundle,
+  CaskToken,
   ItemOutcome,
   UninstallConfig,
   UninstallPlan,
@@ -17,7 +18,7 @@ const execFileAsync = promisify(execFile);
 export interface ExecutionPorts {
   readonly quitApp: (app: AppBundle) => Promise<boolean>;
   readonly trashPaths: (paths: readonly string[]) => Promise<ItemOutcome[]>;
-  readonly unlinkCask: (token: string) => Promise<{ readonly ok: boolean; readonly error: string | null }>;
+  readonly unlinkCask: (token: CaskToken) => Promise<{ readonly ok: boolean; readonly error: string | null }>;
   readonly pathExists: (p: string) => Promise<boolean>;
 }
 
@@ -104,7 +105,7 @@ export async function moveToTrashViaFinder(paths: readonly string[]): Promise<It
 }
 
 export async function unlinkHomebrewCask(
-  token: string,
+  token: CaskToken,
 ): Promise<{ readonly ok: boolean; readonly error: string | null }> {
   const env = {
     ...process.env,
