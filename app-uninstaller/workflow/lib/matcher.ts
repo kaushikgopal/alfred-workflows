@@ -352,7 +352,7 @@ export function buildUninstallPlan(
     category: "app",
     sizeBytes: app.sizeBytes,
     matchReason: "Application Bundle",
-    requiresAdmin: app.path.startsWith("/Applications/") ? false : false,
+    requiresAdmin: false,
   };
 
   const selected = config.includeLeftovers
