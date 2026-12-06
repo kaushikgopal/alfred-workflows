@@ -255,13 +255,13 @@ export async function buildResponse(
 
     const trashedCount = result.outcomes.filter((o) => o.status === "trashed").length;
     const errorCount = result.outcomes.filter((o) => o.status === "error").length;
-    const reclaimedBytes = plan.artifacts
+    const trashedBytes = plan.artifacts
       .filter((a) => outcomeByPath.get(a.path)?.status === "trashed")
       .reduce((sum, a) => sum + a.sizeBytes, 0);
 
     const statusParts: string[] = [];
     if (trashedCount > 0) {
-      statusParts.push(`✓ Moved ${trashedCount} ${trashedCount === 1 ? "item" : "items"} to Trash (${formatBytes(reclaimedBytes)})`);
+      statusParts.push(`✓ Moved ${trashedCount} ${trashedCount === 1 ? "item" : "items"} to Trash (${formatBytes(trashedBytes)})`);
     }
     if (result.brewUnlinked && app.homebrewCask) {
       statusParts.push(`Homebrew Cask '${app.homebrewCask}' unlinked`);
