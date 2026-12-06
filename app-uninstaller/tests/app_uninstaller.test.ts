@@ -691,7 +691,12 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
       variables?: { reviewed_paths?: string };
       update: { ids: {
         summary_label: { text: string };
-        artifact_list: { data: { src: { uid: string; "row_title.text": string }[] } };
+        artifact_list: { data: { src: {
+          uid: string;
+          "row_title.text": string;
+          "row_detail.text": string;
+          "row_detail.colour": string;
+        }[] } };
         status_label: { text: string; colour: string };
         run_progress: { hidden: boolean; progress: number };
         uninstall_btn: { text: string; enabled: boolean };
@@ -734,6 +739,12 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
       [app, "[Application]  Preview Fixture.app"],
       [cache, "[Caches]  sh.kau.tests.preview-fixture"],
     ]);
+    assert.deepEqual(first.update.ids.artifact_list.data.src[1], {
+      uid: cache,
+      "row_title.text": "[Caches]  sh.kau.tests.preview-fixture",
+      "row_detail.text": "~/Library/Caches/sh.kau.tests.preview-fixture · 5 B · Bundle ID",
+      "row_detail.colour": "secondaryLabelColor",
+    });
     assert.equal(first.update.ids.summary_label.text, "sh.kau.tests.preview-fixture · 2 items · 5 B total");
     assert.deepEqual(first.update.ids.status_label, {
       text: "Review the updated list before pressing ↩︎ to uninstall.",
@@ -746,6 +757,10 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     const second = await runReview("uninstall", app, first.variables?.reviewed_paths);
     assert.deepEqual(second.update.ids.status_label, { text: "2 failed", colour: "systemRedColor" });
     assert.deepEqual(second.update.ids.artifact_list.data.src.map((row) => row.uid), [app, cache]);
+    const failedCache = second.update.ids.artifact_list.data.src[1];
+    assert.equal(failedCache["row_title.text"], "[Caches]  sh.kau.tests.preview-fixture");
+    assert.match(failedCache["row_detail.text"], /^✗ .+ · ~\/Library\/Caches\/sh\.kau\.tests\.preview-fixture$/);
+    assert.equal(failedCache["row_detail.colour"], "systemRedColor");
     assert.deepEqual(second.update.ids.run_progress, { hidden: true, progress: 1 });
     assert.deepEqual(second.update.ids.uninstall_btn, { text: "Retry Failed", enabled: true });
   });
