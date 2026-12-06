@@ -502,15 +502,28 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     }]);
   });
 
-  it("finds a vendor folder derived from the primary bundle ID", async () => {
+  it("finds a qualified vendor pair without broadening the scan", async () => {
     const inspected = await inspectAppBundle(fakeAppPath, { caskroomDirs: [], checkRunning: false, checkEntitlements: false });
     assert.ok(inspected);
     const isolated = path.join(tmpRoot, "ID Vendor Fixture");
     const expected = path.join(isolated, "Library", "Application Support", "LABSite", "CustomTool");
-    await fs.mkdir(expected, { recursive: true });
+    for (const dir of [
+      expected,
+      path.join(isolated, "Library", "Application Support", "LABSite", "OtherTool"),
+      path.join(isolated, "Library", "Application Support", "AB", "CustomTool"),
+      path.join(isolated, "Library", "Application Support", "LABSite", "ID"),
+      path.join(isolated, "Library", "Application Support", "LABSite", "Code"),
+      path.join(isolated, "Library", "Preferences", "LABSite", "CustomTool"),
+    ]) {
+      await fs.mkdir(dir, { recursive: true });
+    }
+    const options = { homeDir: isolated, systemLibraryDir: isolated };
     const app = { ...inspected, bundleId: " org.LabSite.CuStOmToOl " };
-    const leftovers = await scanLeftovers(app, { homeDir: isolated, systemLibraryDir: isolated });
+    const leftovers = await scanLeftovers(app, options);
     assert.deepEqual(leftovers.map(({ path, matchReason }) => [path, matchReason]), [[expected, "Vendor/App Folder"]]);
+    for (const name of ["AB CustomTool", "LABSite ID", "LABSite Code"]) {
+      assert.deepEqual(await scanLeftovers({ ...inspected, name }, options), [], name);
+    }
   });
 
   it("executes uninstall plan through ports, handling quit, trash, and Homebrew unlink", async () => {
