@@ -42,6 +42,18 @@ describe("process-backed Text Transformer actions", () => {
     });
   });
 
+  it("capitalizes every camel case token after the first and every Pascal case token", () => {
+    const input = "Über XMLHttp request_ßig ǆx";
+    for (const [name, expected] of [
+      ["camelCase", "überXmlHttpRequestSSigǄx"],
+      ["pascalCase", "ÜberXmlHttpRequestSSigǄx"],
+    ]) {
+      assert.deepEqual(run(name, input), {
+        update: { ids: { textOutput: { text: expected, colour: "textColor" } } },
+      }, name);
+    }
+  });
+
   it("retains the response for names outside the process actions", () => {
     assert.deepEqual(run("text", "original  ", "1"), {
       update: { ids: {
