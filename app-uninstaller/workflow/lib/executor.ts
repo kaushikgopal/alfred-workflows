@@ -51,6 +51,14 @@ export async function quitApplication(app: AppBundle): Promise<boolean> {
   return !(await isAppRunning(app.path));
 }
 
+function trashedOutcome(path: string): ItemOutcome {
+  return { path, status: "trashed", message: "Moved to Trash" };
+}
+
+function alreadyRemovedOutcome(path: string): ItemOutcome {
+  return { path, status: "skipped", message: "Already removed" };
+}
+
 async function finderDeleteBatch(paths: readonly string[]): Promise<void> {
   const script = [
     "on run argv",
@@ -73,11 +81,7 @@ export async function moveToTrashViaFinder(paths: readonly string[]): Promise<It
   // Fast path: move all items in a single Finder transaction (single auth prompt if needed)
   try {
     await finderDeleteBatch(paths);
-    return paths.map((p) => ({
-      path: p,
-      status: "trashed",
-      message: "Moved to Trash",
-    }));
+    return paths.map(trashedOutcome);
   } catch {
     // Fall back to individual items so one missing/locked item does not block the rest
   }
@@ -86,12 +90,12 @@ export async function moveToTrashViaFinder(paths: readonly string[]): Promise<It
   for (const p of paths) {
     const exists = await defaultPathExists(p);
     if (!exists) {
-      outcomes.push({ path: p, status: "skipped", message: "Already removed" });
+      outcomes.push(alreadyRemovedOutcome(p));
       continue;
     }
     try {
       await finderDeleteBatch([p]);
-      outcomes.push({ path: p, status: "trashed", message: "Moved to Trash" });
+      outcomes.push(trashedOutcome(p));
     } catch (err) {
       const msg = err instanceof Error ? err.message.split("\n")[0] : String(err);
       outcomes.push({
@@ -178,11 +182,7 @@ export async function executeUninstall(
     if (await ports.pathExists(artifact.path)) {
       existingPaths.push(artifact.path);
     } else {
-      skippedOutcomes.push({
-        path: artifact.path,
-        status: "skipped",
-        message: "Already removed",
-      });
+      skippedOutcomes.push(alreadyRemovedOutcome(artifact.path));
     }
   }
 
