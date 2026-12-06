@@ -346,6 +346,10 @@ function run(argv) {
   const transformationName = argv[0]
   const textInput = argv[1]
   const rewriteInput = argv[2] === "1"
+  const update = (text, colour) => JSON.stringify({ update: { ids: {
+    ...(rewriteInput && { textInput: { text: textInput } }),
+    textOutput: { text, colour }
+  } } })
 
   try {
     if (transformationName.length === 0) throw Error("No transformation selected")
@@ -357,16 +361,8 @@ function run(argv) {
 
     if (typeof textOutput !== "string") throw Error("Failed to generate textual output")
 
-    const output = textOutput.trimEnd()
-
-    return JSON.stringify({ update: { ids: {
-      ...(rewriteInput && { textInput: { text: textInput } }),
-      textOutput: { text: output, colour: "textColor" }
-    } } })
+    return update(textOutput.trimEnd(), "textColor")
   } catch(error) {
-    return JSON.stringify({ update: { ids: {
-      ...(rewriteInput && { textInput: { text: textInput } }),
-      textOutput: { text: error.message, colour: "systemRedColor" }
-    } } })
+    return update(error.message, "systemRedColor")
   }
 }
