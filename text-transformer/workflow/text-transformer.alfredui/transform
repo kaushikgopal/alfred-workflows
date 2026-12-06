@@ -39,28 +39,28 @@ function dedentLines(lines) {
   })
 }
 
-function stripMatchedPadding(lines) {
+function cleanPrefixedBlock(lines) {
   let commonPad = Infinity
   for (const { prefix } of lines) {
-    if (prefix && prefix.rest.length > 0 && prefix.ws.length < commonPad) {
-      commonPad = prefix.ws.length
+    if (prefix && prefix.content.length > 0 && prefix.padding.length < commonPad) {
+      commonPad = prefix.padding.length
     }
   }
 
   return lines.map(({ text, ending, prefix }) => {
     if (!prefix) return { text: trimHorizontal(text), ending }
-    const { ws, rest } = prefix
-    return { text: rest.length === 0 ? '' : trimTrailingHorizontal(ws.slice(commonPad) + rest), ending }
+    const { padding, content } = prefix
+    return { text: content.length === 0 ? '' : trimTrailingHorizontal(padding.slice(commonPad) + content), ending }
   })
 }
 
 function stripLineGutters(lines) {
   const parsed = lines.map((line) => {
     const m = line.text.match(GUTTER_RE)
-    return { ...line, prefix: m ? { ws: m[2], rest: m[3] } : null }
+    return { ...line, prefix: m ? { padding: m[2], content: m[3] } : null }
   })
   if (!parsed.some(({ prefix }) => prefix)) return null
-  return stripMatchedPadding(parsed)
+  return cleanPrefixedBlock(parsed)
 }
 
 function stripRepeatedSymbolPrefix(lines) {
@@ -73,7 +73,7 @@ function stripRepeatedSymbolPrefix(lines) {
     const token = m[1]
     if (PRESERVED_BULLETS.has(token)) return { ...line, prefix: null }
     counts.set(token, (counts.get(token) || 0) + 1)
-    return { ...line, prefix: { token, ws: m[2] || '', rest: m[3] || '' } }
+    return { ...line, prefix: { token, padding: m[2] || '', content: m[3] || '' } }
   })
 
   let bestToken = null
@@ -87,7 +87,7 @@ function stripRepeatedSymbolPrefix(lines) {
 
   if (!bestToken || bestCount < 2 || bestCount * 2 < nonEmptyCount) return null
 
-  return stripMatchedPadding(parsed.map((line) =>
+  return cleanPrefixedBlock(parsed.map((line) =>
     line.prefix && line.prefix.token === bestToken ? line : { ...line, prefix: null }
   ))
 }
