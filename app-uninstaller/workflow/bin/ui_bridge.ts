@@ -77,45 +77,33 @@ function rowFromArtifact(
   outcome: ItemOutcome | null = null,
 ): UiRow {
   const categoryLabel = ARTIFACT_CATEGORIES[artifact.category].label;
-  const baseName = path.basename(artifact.path);
-  const title = `[${categoryLabel}]  ${baseName}`;
   const shortPath = shortenHome(artifact.path, homeDir);
   const sizeStr = formatBytes(artifact.sizeBytes);
+  const row = (detail: string, colour: string): UiRow => ({
+    uid: artifact.path,
+    "row_title.text": `[${categoryLabel}]  ${path.basename(artifact.path)}`,
+    "row_detail.text": detail,
+    "row_detail.colour": colour,
+  });
 
   if (outcome) {
     if (outcome.status === "trashed") {
-      return {
-        uid: artifact.path,
-        "row_title.text": title,
-        "row_detail.text": `✓ ${outcome.message} · ${shortPath} (${sizeStr})`,
-        "row_detail.colour": "systemGreenColor",
-      };
+      return row(`✓ ${outcome.message} · ${shortPath} (${sizeStr})`, "systemGreenColor");
     }
     if (outcome.status === "skipped") {
-      return {
-        uid: artifact.path,
-        "row_title.text": title,
-        "row_detail.text": `↷ ${outcome.message} · ${shortPath}`,
-        "row_detail.colour": "systemOrangeColor",
-      };
+      return row(`↷ ${outcome.message} · ${shortPath}`, "systemOrangeColor");
     }
-    return {
-      uid: artifact.path,
-      "row_title.text": title,
-      "row_detail.text": `✗ ${outcome.message} · ${shortPath}`,
-      "row_detail.colour": "systemRedColor",
-    };
+    return row(`✗ ${outcome.message} · ${shortPath}`, "systemRedColor");
   }
 
   const detailParts = [shortPath, sizeStr, artifact.matchReason];
   if (artifact.requiresAdmin) detailParts.push("Admin");
 
-  return {
-    uid: artifact.path,
-    "row_title.text": title,
-    "row_detail.text": detailParts.join(" · "),
-    "row_detail.colour": artifact.requiresAdmin ? "systemOrangeColor" : "secondaryLabelColor",
-  };
+  return row(detailParts.join(" · "), artifact.requiresAdmin ? "systemOrangeColor" : "secondaryLabelColor");
+}
+
+function artifactList(rows: readonly UiRow[]): ComponentUpdates["artifact_list"] {
+  return { data: { type: "basic", src: rows } };
 }
 
 function parseReviewedPaths(raw: string): ReadonlySet<string> {
@@ -231,7 +219,7 @@ export async function buildResponse(
     const rows = plan.artifacts.map((a) => rowFromArtifact(a, homeDir));
     const ids: ComponentUpdates = {
       ...baseIds,
-      artifact_list: { data: { type: "basic", src: rows } },
+      artifact_list: artifactList(rows),
       run_progress: { hidden: true, progress: 0.0 },
       status_label: {
         text: plan.blockingError
@@ -293,7 +281,7 @@ export async function buildResponse(
 
     const ids: ComponentUpdates = {
       ...baseIds,
-      artifact_list: { data: { type: "basic", src: rows } },
+      artifact_list: artifactList(rows),
       run_progress: { hidden: true, progress: 1.0 },
       status_label: {
         text: statusParts.join(" · ") || "Nothing removed",
