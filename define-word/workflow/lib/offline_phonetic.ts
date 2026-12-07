@@ -104,19 +104,32 @@ function hasValidShardedIndex(shardsDir: string): boolean {
   }
 }
 
-function readShard(
-  shardsDir: string,
-  shardId: string,
-): { primary: Record<string, string[]>; secondary: Record<string, string[]> } | null {
+type PhoneticShard = {
+  primary: Record<string, string[]>;
+  secondary: Record<string, string[]>;
+};
+
+type ShardReadResult =
+  | { kind: "available"; shard: PhoneticShard }
+  | { kind: "missing" }
+  | { kind: "corrupt" };
+
+function readShard(shardsDir: string, shardId: string): ShardReadResult {
   const shardPath = path.join(shardsDir, `${shardId}.json`);
+  let contents: string;
   try {
-    if (!fs.existsSync(shardPath)) return null;
-    return JSON.parse(fs.readFileSync(shardPath, "utf8")) as {
-      primary: Record<string, string[]>;
-      secondary: Record<string, string[]>;
-    };
+    contents = fs.readFileSync(shardPath, "utf8");
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT") {
+      return { kind: "missing" };
+    }
+    return { kind: "corrupt" };
+  }
+
+  try {
+    return { kind: "available", shard: JSON.parse(contents) as PhoneticShard };
   } catch {
-    return null;
+    return { kind: "corrupt" };
   }
 }
 
@@ -163,8 +176,25 @@ export function lookupOfflinePhoneticCached(
   const secondary: Record<string, string[]> = Object.create(null);
 
   for (const id of shardIds) {
-    const shard = readShard(shardsDir, id);
-    if (!shard) continue;
+    const result = readShard(shardsDir, id);
+    if (result.kind === "missing") continue;
+    if (result.kind === "corrupt") {
+      let rawWords: string;
+      try {
+        rawWords = fs.readFileSync(dictPath, "utf8");
+      } catch {
+        throw new Error(`Cannot rebuild corrupt offline phonetic shard ${id}; word list is unavailable`);
+      }
+
+      const rebuilt = buildPhoneticIndex(rawWords.split(/\r?\n/));
+      try {
+        writeShardedIndex(shardsDir, rebuilt);
+      } catch {
+        // The rebuilt in-memory index can still serve this lookup.
+      }
+      return findOfflinePhoneticMatches(query, rebuilt, limit);
+    }
+    const { shard } = result;
     if (qPrimary && shard.primary[qPrimary]) primary[qPrimary] = shard.primary[qPrimary];
     if (qSecondary && shard.primary[qSecondary]) primary[qSecondary] = shard.primary[qSecondary];
     if (qPrimary && shard.secondary[qPrimary]) secondary[qPrimary] = shard.secondary[qPrimary];

@@ -99,12 +99,93 @@ describe("offline phonetic index", () => {
       fs.writeFileSync(dictPath, "giraffe\nphlegm\nProperNoun\n123\na\n", "utf8");
 
       const first = lookupOfflinePhoneticCached("jirraf", tmpDir, 5, dictPath);
-      assert.equal(first[0]?.word, "giraffe");
+      assert.deepEqual(first, [{ word: "giraffe", score: 225.5 }]);
 
       // Delete source dict to verify the cached shards are used on reload
       fs.unlinkSync(dictPath);
       const cached = lookupOfflinePhoneticCached("flem", tmpDir, 5, dictPath);
-      assert.equal(cached[0]?.word, "phlegm");
+      assert.deepEqual(cached, [{ word: "phlegm", score: 233 }]);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("rebuilds malformed required shards from the word list", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "define-word-corrupt-shard-"));
+    try {
+      const dictPath = path.join(tmpDir, "words.txt");
+      const shardsDir = path.join(tmpDir, "phonetic-shards-v2");
+      fs.writeFileSync(dictPath, "giraffe\n", "utf8");
+      const expected = [{ word: "giraffe", score: 225.5 }];
+      assert.deepEqual(lookupOfflinePhoneticCached("jirraf", tmpDir, 5, dictPath), expected);
+
+      const shardId = doubleMetaphone("jirraf")[0]?.[0] ?? "_";
+      fs.writeFileSync(path.join(shardsDir, `${shardId}.json`), "{", "utf8");
+
+      assert.deepEqual(lookupOfflinePhoneticCached("jirraf", tmpDir, 5, dictPath), expected);
+      fs.unlinkSync(dictPath);
+      assert.deepEqual(lookupOfflinePhoneticCached("jirraf", tmpDir, 5, dictPath), expected);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("rebuilds unreadable required shards in memory when cache writes fail", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "define-word-unreadable-shard-"));
+    try {
+      const dictPath = path.join(tmpDir, "words.txt");
+      const shardsDir = path.join(tmpDir, "phonetic-shards-v2");
+      fs.writeFileSync(dictPath, "giraffe\n", "utf8");
+      const expected = [{ word: "giraffe", score: 225.5 }];
+      assert.deepEqual(lookupOfflinePhoneticCached("jirraf", tmpDir, 5, dictPath), expected);
+
+      const shardId = doubleMetaphone("jirraf")[0]?.[0] ?? "_";
+      const shardPath = path.join(shardsDir, `${shardId}.json`);
+      fs.unlinkSync(shardPath);
+      fs.mkdirSync(shardPath);
+
+      assert.deepEqual(lookupOfflinePhoneticCached("jirraf", tmpDir, 5, dictPath), expected);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("reports a corrupt shard when the word list is unavailable", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "define-word-missing-dictionary-"));
+    try {
+      const dictPath = path.join(tmpDir, "words.txt");
+      const shardsDir = path.join(tmpDir, "phonetic-shards-v2");
+      fs.writeFileSync(dictPath, "giraffe\n", "utf8");
+      lookupOfflinePhoneticCached("jirraf", tmpDir, 5, dictPath);
+
+      const shardId = doubleMetaphone("jirraf")[0]?.[0] ?? "_";
+      fs.writeFileSync(path.join(shardsDir, `${shardId}.json`), "{", "utf8");
+      fs.unlinkSync(dictPath);
+
+      assert.throws(
+        () => lookupOfflinePhoneticCached("jirraf", tmpDir, 5, dictPath),
+        { message: `Cannot rebuild corrupt offline phonetic shard ${shardId}; word list is unavailable` },
+      );
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps an absent required shard as a cache miss", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "define-word-missing-shard-"));
+    try {
+      const dictPath = path.join(tmpDir, "words.txt");
+      const shardsDir = path.join(tmpDir, "phonetic-shards-v2");
+      fs.writeFileSync(dictPath, "giraffe\n", "utf8");
+      assert.deepEqual(lookupOfflinePhoneticCached("jirraf", tmpDir, 5, dictPath), [
+        { word: "giraffe", score: 225.5 },
+      ]);
+
+      fs.unlinkSync(dictPath);
+      const shardId = doubleMetaphone("jirraf")[0]?.[0] ?? "_";
+      fs.unlinkSync(path.join(shardsDir, `${shardId}.json`));
+
+      assert.deepEqual(lookupOfflinePhoneticCached("jirraf", tmpDir, 5, dictPath), []);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
