@@ -14,6 +14,7 @@ import {
   type AlfredItem,
   type AlfredResponse,
   type PhoneticCandidate,
+  type PhoneticBatch,
 } from "../lib/merge.ts";
 import { lookupOfflinePhoneticCached } from "../lib/offline_phonetic.ts";
 
@@ -90,9 +91,12 @@ function spawnBackgroundDatamuseFetch(query: string, cacheDir: string, markerPat
   }
 }
 
-function offlineCandidates(query: string, cacheDir: string): readonly PhoneticCandidate[] {
+function offlineCandidates(query: string, cacheDir: string): PhoneticBatch {
   const matches = lookupOfflinePhoneticCached(query, cacheDir, 8);
-  return matches.map((m) => ({ word: m.word, source: "offline" as const }));
+  return {
+    source: "offline",
+    candidates: matches.map((m) => ({ word: m.word, source: "offline" as const })),
+  };
 }
 
 async function hydrateCandidates(
@@ -114,7 +118,7 @@ async function hydrateCandidates(
       if (exact.length > 0) {
         return [annotateHydratedPhoneticItem(exact[0], query, cand.source)];
       }
-      if (cand.defs && cand.defs.length > 0) {
+      if (cand.source === "datamuse" && cand.defs.length > 0) {
         return [buildPhoneticAlfredItem(cand, query)];
       }
       return [];
@@ -126,7 +130,7 @@ async function hydrateCandidates(
     items.push(...list);
   }
   for (const cand of rest) {
-    if ((cand.defs && cand.defs.length > 0) || items.length < 3) {
+    if ((cand.source === "datamuse" && cand.defs.length > 0) || items.length < 3) {
       items.push(buildPhoneticAlfredItem(cand, query));
     }
   }
@@ -150,14 +154,17 @@ async function main(): Promise<void> {
   const defineItems = await runDefineWord(query, env);
   const { realItems } = partitionDefineWordItems(defineItems);
 
-  let rawCandidates: readonly PhoneticCandidate[] = [];
+  let rawCandidates: PhoneticBatch;
 
   if (!apiEnabled) {
     rawCandidates = offlineCandidates(query, cacheDir);
   } else if (cached?.hit) {
     rawCandidates =
       cached.ok && cached.words.length > 0
-        ? cached.words.map((w) => ({ word: w.word, defs: w.defs, source: "datamuse" as const }))
+        ? {
+            source: "datamuse",
+            candidates: cached.words.map((w) => ({ word: w.word, defs: w.defs, source: "datamuse" as const })),
+          }
         : offlineCandidates(query, cacheDir);
   } else {
     // Unified two-pass rendering for all uncached queries (exact words & misspellings):
@@ -191,20 +198,20 @@ async function main(): Promise<void> {
   const maxPhonetic = realItems.length > 0 ? 5 : 7;
   const candidates = selectNewPhoneticCandidates(query, realItems, rawCandidates, maxPhonetic);
 
-  if (candidates.length === 0) {
+  if (candidates.candidates.length === 0) {
     process.stdout.write(JSON.stringify({ items: defineItems }));
     return;
   }
 
   // Only hydrate via DefineWord when there are no local matches (misspellings)
   // or when candidates came from offline Double Metaphone (which lacks inline defs).
-  const needsHydration = realItems.length === 0 || candidates[0]?.source === "offline";
-  const hydrateCount = needsHydration ? Math.min(3, candidates.length) : 0;
+  const needsHydration = realItems.length === 0 || candidates.source === "offline";
+  const hydrateCount = needsHydration ? Math.min(3, candidates.candidates.length) : 0;
 
   const phoneticItems =
     hydrateCount > 0
-      ? await hydrateCandidates(query, candidates, hydrateCount, env)
-      : candidates.map((c) => buildPhoneticAlfredItem(c, query));
+      ? await hydrateCandidates(query, candidates.candidates, hydrateCount, env)
+      : candidates.candidates.map((c) => buildPhoneticAlfredItem(c, query));
 
   const merged = mergeDictionaryAndPhonetic(defineItems, phoneticItems);
   process.stdout.write(JSON.stringify(merged));

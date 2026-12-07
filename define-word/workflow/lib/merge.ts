@@ -25,11 +25,22 @@ export interface AlfredResponse {
   readonly items: readonly AlfredItem[];
 }
 
-export interface PhoneticCandidate {
+export interface DatamuseCandidate {
   readonly word: string;
-  readonly defs?: readonly string[];
-  readonly source: "datamuse" | "offline";
+  readonly defs: readonly string[];
+  readonly source: "datamuse";
 }
+
+export interface OfflineCandidate {
+  readonly word: string;
+  readonly source: "offline";
+}
+
+export type PhoneticCandidate = DatamuseCandidate | OfflineCandidate;
+
+export type PhoneticBatch =
+  | { readonly source: "datamuse"; readonly candidates: readonly DatamuseCandidate[] }
+  | { readonly source: "offline"; readonly candidates: readonly OfflineCandidate[] };
 
 /**
  * Detects the generic "Open '<word>' in Dictionary App" fallback item emitted
@@ -99,7 +110,7 @@ export function buildPhoneticAlfredItem(
   candidate: PhoneticCandidate,
   query: string,
 ): AlfredItem {
-  const defs = candidate.defs ?? [];
+  const defs = candidate.source === "datamuse" ? candidate.defs : [];
   const firstDef = defs[0] ?? "Open in Dictionary App";
   const prefix = `Sounds like "${query}"`;
   const allDefsText =
@@ -134,27 +145,45 @@ export function buildPhoneticAlfredItem(
  * Filters phonetic candidates against words already shown by DefineWord (and the
  * query itself) and caps the list.
  */
-export function selectNewPhoneticCandidates(
+function selectCandidates<T extends PhoneticCandidate>(
   query: string,
   existingRealItems: readonly AlfredItem[],
-  candidates: readonly PhoneticCandidate[],
-  maxPhonetic: number = 6,
-): readonly PhoneticCandidate[] {
+  candidates: readonly T[],
+  maxPhonetic: number,
+): readonly T[] {
   const seen = new Set<string>();
   seen.add(query.trim().toLowerCase());
   for (const item of existingRealItems) {
     seen.add(item.title.trim().toLowerCase());
   }
 
-  const chosen: PhoneticCandidate[] = [];
-  for (const cand of candidates) {
-    const key = cand.word.trim().toLowerCase();
+  const chosen: T[] = [];
+  for (const candidate of candidates) {
+    const key = candidate.word.trim().toLowerCase();
     if (!key || seen.has(key)) continue;
     seen.add(key);
-    chosen.push(cand);
+    chosen.push(candidate);
     if (chosen.length >= maxPhonetic) break;
   }
   return chosen;
+}
+
+export function selectNewPhoneticCandidates(
+  query: string,
+  existingRealItems: readonly AlfredItem[],
+  batch: PhoneticBatch,
+  maxPhonetic: number = 6,
+): PhoneticBatch {
+  if (batch.source === "datamuse") {
+    return {
+      source: "datamuse",
+      candidates: selectCandidates(query, existingRealItems, batch.candidates, maxPhonetic),
+    };
+  }
+  return {
+    source: "offline",
+    candidates: selectCandidates(query, existingRealItems, batch.candidates, maxPhonetic),
+  };
 }
 
 /**
