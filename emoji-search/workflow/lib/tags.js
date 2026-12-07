@@ -1,6 +1,5 @@
 "use strict";
 
-const BUNDLE_ID = "kau.sh.alfred.emojisearch";
 const TAGS_PREFIX_RE = /^Tags:\s*/i;
 
 function normalizeTag(raw) {
@@ -268,24 +267,7 @@ function buildTagEditorItems(item, customTagsMap, rawQuery) {
   return { items };
 }
 
-function resolveCustomTagsPath(env, workflowDir) {
-  const e = env || {};
-  if (e.EMOJI_SEARCH_CUSTOM_TAGS_PATH) {
-    return e.EMOJI_SEARCH_CUSTOM_TAGS_PATH;
-  }
-  const bundleId = e.alfred_workflow_bundleid || BUNDLE_ID;
-  if (e.alfred_preferences) {
-    return e.alfred_preferences.replace(/\/+$/, "") + "/workflow-data/" + bundleId + "/custom-tags.json";
-  }
-  if (e.alfred_workflow_data) {
-    return e.alfred_workflow_data.replace(/\/+$/, "") + "/custom-tags.json";
-  }
-  const base = (workflowDir || ".").replace(/\/+$/, "");
-  return base + "/custom-tags.json";
-}
-
 module.exports = {
-  BUNDLE_ID,
   normalizeTag,
   parseTagInput,
   extractBuiltInTags,
@@ -297,5 +279,4 @@ module.exports = {
   removeTag,
   resetTags,
   buildTagEditorItems,
-  resolveCustomTagsPath,
 };

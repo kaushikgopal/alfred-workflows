@@ -1,5 +1,7 @@
 "use strict";
 
+const BUNDLE_ID = "kau.sh.alfred.emojisearch";
+
 function getWorkflowDir() {
   return $.NSFileManager.defaultManager.currentDirectoryPath.js;
 }
@@ -19,6 +21,22 @@ function getEnvMap() {
     alfred_workflow_bundleid: getEnv("alfred_workflow_bundleid", ""),
     target_glyph: getEnv("target_glyph", ""),
   };
+}
+
+function resolveCustomTagsPath(env, workflowDir) {
+  const e = env || {};
+  if (e.EMOJI_SEARCH_CUSTOM_TAGS_PATH) {
+    return e.EMOJI_SEARCH_CUSTOM_TAGS_PATH;
+  }
+  const bundleId = e.alfred_workflow_bundleid || BUNDLE_ID;
+  if (e.alfred_preferences) {
+    return e.alfred_preferences.replace(/\/+$/, "") + "/workflow-data/" + bundleId + "/custom-tags.json";
+  }
+  if (e.alfred_workflow_data) {
+    return e.alfred_workflow_data.replace(/\/+$/, "") + "/custom-tags.json";
+  }
+  const base = (workflowDir || ".").replace(/\/+$/, "");
+  return base + "/custom-tags.json";
 }
 
 function readUtf8(filePath) {
@@ -109,4 +127,5 @@ module.exports = {
   loadCatalog,
   loadCustomTags,
   saveCustomTags,
+  resolveCustomTagsPath,
 };

@@ -29,7 +29,7 @@ function run(argv) {
 
   const catalog = io.loadCatalog(workflowDir);
   const item = catalog.find((entry) => entry.arg === targetGlyph) || null;
-  const customTagsPath = tags.resolveCustomTagsPath(env, workflowDir);
+  const customTagsPath = io.resolveCustomTagsPath(env, workflowDir);
   const customTags = io.loadCustomTags(customTagsPath);
 
   return JSON.stringify(tags.buildTagEditorItems(item, customTags, query));

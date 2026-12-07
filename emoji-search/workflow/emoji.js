@@ -24,7 +24,7 @@ function run() {
   const tags = loadCommonJs(workflowDir + "/lib/tags.js");
 
   const items = io.loadCatalog(workflowDir);
-  const customTagsPath = tags.resolveCustomTagsPath(io.getEnvMap(), workflowDir);
+  const customTagsPath = io.resolveCustomTagsPath(io.getEnvMap(), workflowDir);
   const customTags = io.loadCustomTags(customTagsPath);
   const merged = tags.applyCustomTags(items, customTags);
 

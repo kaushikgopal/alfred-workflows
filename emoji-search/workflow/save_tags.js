@@ -32,7 +32,7 @@ function run(argv) {
   const item = catalog.find((entry) => entry.arg === targetGlyph) || null;
   if (!item) return "";
 
-  const customTagsPath = tags.resolveCustomTagsPath(env, workflowDir);
+  const customTagsPath = io.resolveCustomTagsPath(env, workflowDir);
   const customTags = io.loadCustomTags(customTagsPath);
 
   let nextMap = customTags;
