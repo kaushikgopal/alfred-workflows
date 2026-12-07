@@ -3,8 +3,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { executeBatch, type ExecutionResult } from "../lib/engine.ts";
-import { executePdfBatch } from "../lib/pdf.ts";
+import { runBatch } from "../lib/application.ts";
 import {
   ALWAYS_LOSSLESS,
   DEFAULT_QUALITY,
@@ -223,11 +222,12 @@ export async function buildResponse(
   const requestedFmt = action === "init" ? extractRequestedFormat(fileArgs) : null;
   const files = parseFileArgs(fileArgs);
   const tools = detectTools();
-  const items = await probeMediaBatch(files, tools);
+  const isExecutionAction = action === "measure" || action === "convert";
+  const previewItems = isExecutionAction ? null : await probeMediaBatch(files, tools);
 
   const initBaseFmt = requestedFmt ?? targetFmtInput;
   const targetFmt =
-    action === "init" ? resolveInitFormat(initBaseFmt, items) : targetFmtInput;
+    action === "init" ? resolveInitFormat(initBaseFmt, previewItems ?? []) : targetFmtInput;
   const effectiveQualityRaw =
     action === "init" && targetFmt !== targetFmtInput && targetFmt in DEFAULT_QUALITY
       ? String(DEFAULT_QUALITY[targetFmt])
@@ -254,7 +254,11 @@ export async function buildResponse(
     skipIfLarger: isOptimize,
     maxSizeMb,
   };
-  const plans = planBatch(items, config, tools, fs.existsSync);
+  const batchRun = isExecutionAction
+    ? await runBatch(files, config, tools, action === "measure", fs.existsSync)
+    : null;
+  const items = batchRun?.items ?? previewItems ?? [];
+  const plans = batchRun?.plans ?? planBatch(items, config, tools, fs.existsSync);
 
   const totalIn = items.reduce((acc, item) => acc + item.sizeBytes, 0);
   const count = items.length;
@@ -334,9 +338,9 @@ export async function buildResponse(
     };
   }
 
-  if (isPdf && (action === "measure" || action === "convert")) {
+  if (batchRun?.kind === "pdf") {
     const isMeasure = action === "measure";
-    const pdfRes = await executePdfBatch(plans, config, tools, isMeasure);
+    const pdfRes = batchRun.result;
     const pageWord = pdfRes.pageCount === 1 ? "page" : "pages";
     const rows: UiRow[] = pdfRes.pageResults.map((r) => {
       const title =
@@ -376,8 +380,8 @@ export async function buildResponse(
     return { update: { relayout: true, ids: idsUpdate } };
   }
 
-  if (action === "measure") {
-    const results: ExecutionResult[] = await executeBatch(plans, config, tools, true);
+  if (action === "measure" && batchRun?.kind === "items") {
+    const results = batchRun.results;
     const rows: UiRow[] = [];
     let measuredIn = 0;
     let measuredOut = 0;
@@ -404,8 +408,8 @@ export async function buildResponse(
     return { update: { relayout: true, ids: idsUpdate } };
   }
 
-  if (action === "convert") {
-    const results = await executeBatch(plans, config, tools, false);
+  if (action === "convert" && batchRun?.kind === "items") {
+    const results = batchRun.results;
     const rows: UiRow[] = [];
     let okCount = 0;
     let skipCount = 0;

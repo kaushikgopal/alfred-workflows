@@ -3,17 +3,14 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { executeBatch } from "../lib/engine.ts";
-import { executePdfBatch } from "../lib/pdf.ts";
+import { runBatch } from "../lib/application.ts";
 import {
   FORMAT_LABEL,
   formatBytes,
   formatDelta,
   parseMaxSizeMb,
-  planBatch,
   type OperationConfig,
 } from "../lib/planner.ts";
-import { probeMediaBatch } from "../lib/probe.ts";
 import { detectTools, isMainModule } from "../lib/tools.ts";
 import { parseBool, parseFileArgs, parseFormat } from "./convert_args.ts";
 
@@ -48,7 +45,6 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
 
   const tools = detectTools();
-  const items = await probeMediaBatch(paths, tools);
   const isOptimize = targetFmt === "optimize";
   const maxSizeMb = targetFmt === "pdf" ? parseMaxSizeMb(process.env.max_size_mb) : null;
   const config: OperationConfig = {
@@ -60,10 +56,10 @@ export async function main(argv: readonly string[]): Promise<number> {
     skipIfLarger: isOptimize,
     maxSizeMb,
   };
-  const plans = planBatch(items, config, tools, fs.existsSync);
+  const batch = await runBatch(paths, config, tools, false, fs.existsSync);
 
-  if (targetFmt === "pdf") {
-    const pdfRes = await executePdfBatch(plans, config, tools, false);
+  if (batch.kind === "pdf") {
+    const { result: pdfRes, plans } = batch;
     if (pdfRes.status === "ok" && pdfRes.outputPath) {
       const pageWord = pdfRes.pageCount === 1 ? "page" : "pages";
       const firstOkPlan = pdfRes.pageResults.find((r) => r.status === "ok")?.plan ?? plans[0];
@@ -87,7 +83,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     return 0;
   }
 
-  const results = await executeBatch(plans, config, tools, false);
+  const results = batch.results;
 
   const okItems = results.filter((r) => r.status === "ok");
   const skippedItems = results.filter((r) => r.status === "skipped");
