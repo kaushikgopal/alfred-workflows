@@ -7,11 +7,17 @@ export interface DatamuseWord {
   readonly defs: readonly string[];
 }
 
-export interface DatamuseResult {
-  readonly ok: boolean;
-  readonly source: "api" | "cache" | "error";
-  readonly words: readonly DatamuseWord[];
-}
+export type DatamuseResult =
+  | {
+      readonly ok: true;
+      readonly source: "api" | "cache";
+      readonly words: readonly DatamuseWord[];
+    }
+  | {
+      readonly ok: false;
+      readonly source: "error";
+      readonly words: readonly [];
+    };
 
 export type DatamuseCacheLookup =
   | { readonly hit: false }
