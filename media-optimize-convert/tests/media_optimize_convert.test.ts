@@ -950,6 +950,34 @@ exit 2`,
     });
   });
 
+  it("writes Alfred notification payloads without trailing newlines", () => {
+    const optimizeOut = execFileSync(
+      process.execPath,
+      [path.join(WORKFLOW_DIR, "bin", "optimize_action.ts")],
+      { encoding: "utf8" },
+    );
+    const convertOut = execFileSync(
+      process.execPath,
+      [path.join(WORKFLOW_DIR, "bin", "convert_action.ts"), "webp"],
+      { encoding: "utf8", env: { ...process.env, selected_files: "" } },
+    );
+
+    assert.equal(optimizeOut.endsWith("\n"), false);
+    assert.equal(convertOut.endsWith("\n"), false);
+    assert.deepEqual(JSON.parse(optimizeOut), {
+      alfredworkflow: {
+        arg: "",
+        variables: { notif_title: "Optimize", notif_text: "No media files were passed." },
+      },
+    });
+    assert.deepEqual(JSON.parse(convertOut), {
+      alfredworkflow: {
+        arg: "",
+        variables: { notif_title: "Convert", notif_text: "No media files were passed." },
+      },
+    });
+  });
+
   it("convert_filter lists media-appropriate formats and convert_action converts immediately", async (t) => {
     if (!tools.cwebp) {
       t.skip("cwebp not installed");
