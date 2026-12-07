@@ -3,7 +3,9 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { atomicMoveNoClobber, renderPdfPagesToPngs, runCommand } from "./engine.ts";
+import { renderPdfPagesToPngs } from "./pdf_renderer.ts";
+import { runCommand } from "./process.ts";
+import { atomicMoveNoClobber } from "./publication.ts";
 import {
   computePdfImageBudgetBytes,
   formatBytes,

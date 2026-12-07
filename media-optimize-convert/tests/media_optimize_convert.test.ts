@@ -8,7 +8,9 @@ import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { atomicMoveNoClobber, buildFfmpegArgs, buildGsOptimizeArgs, executeItem, renderPdfPagesToPngs } from "../workflow/lib/engine.ts";
+import { buildFfmpegArgs, buildGsOptimizeArgs, executeItem } from "../workflow/lib/engine.ts";
+import { renderPdfPagesToPngs } from "../workflow/lib/pdf_renderer.ts";
+import { atomicMoveNoClobber } from "../workflow/lib/publication.ts";
 import {
   buildPdfFromJpegs,
   executePdfBatch,
@@ -226,7 +228,7 @@ describe("Media Optimize & Convert workflow", () => {
     await withTempDir(async (d) => {
       const partialRenderer = writeExecutable(
         path.join(d, "pdftoppm-partial"),
-        `printf 'partial page' > "$5-0001.png"
+        `printf 'partial page' > "$5-9999.png"
 printf 'first renderer failed' >&2
 exit 1`,
       );
@@ -239,6 +241,28 @@ done
 out_dir=\${output%/page-%04d.png}
 printf 'fallback page one' > "$out_dir/page-0001.png"
 printf 'fallback page two' > "$out_dir/page-0002.png"`,
+      );
+      const failedGhostscript = writeExecutable(
+        path.join(d, "gs-partial"),
+        `for arg in "$@"; do
+  case "$arg" in -sOutputFile=*) output=\${arg#-sOutputFile=} ;; esac
+done
+out_dir=\${output%/page-%04d.png}
+printf 'partial Ghostscript page' > "$out_dir/page-9998.png"
+printf 'Ghostscript failed' >&2
+exit 1`,
+      );
+      const imageMagick = writeExecutable(
+        path.join(d, "magick"),
+        `for arg in "$@"; do
+  case "$arg" in */page-%04d.png) output="$arg" ;; esac
+done
+out_dir=\${output%/page-%04d.png}
+printf 'ImageMagick fallback page' > "$out_dir/page-0001.png"`,
+      );
+      const firstRenderer = writeExecutable(
+        path.join(d, "pdftoppm-success"),
+        `printf 'first renderer page' > "$5-0001.png"`,
       );
       const renderTools = { ...tools, gs: ghostscript, magick: null };
       const [partialFallback, partialError] = await renderPdfPagesToPngs(
@@ -265,6 +289,32 @@ printf 'fallback page two' > "$out_dir/page-0002.png"`,
         emptyFallback.map((file) => fs.readFileSync(file, "utf8")),
         ["fallback page one", "fallback page two"],
       );
+      const [magickFallback, magickError] = await renderPdfPagesToPngs(
+        "input.pdf",
+        path.join(d, "magick-fallback"),
+        { ...renderTools, pdftoppm: partialRenderer, gs: failedGhostscript, magick: imageMagick },
+      );
+      assert.equal(magickError, null);
+      assert.deepEqual(magickFallback.map((file) => path.basename(file)), ["page-0001.png"]);
+      assert.equal(fs.readFileSync(magickFallback[0], "utf8"), "ImageMagick fallback page");
+      assert.deepEqual(fs.readdirSync(path.join(d, "magick-fallback")), ["page-0001.png"]);
+
+      const [firstResult, firstError] = await renderPdfPagesToPngs(
+        "input.pdf",
+        path.join(d, "first-success"),
+        { ...renderTools, pdftoppm: firstRenderer, gs: null },
+      );
+      assert.equal(firstError, null);
+      assert.deepEqual(firstResult.map((file) => path.basename(file)), ["page-0001.png"]);
+      assert.equal(fs.readFileSync(firstResult[0], "utf8"), "first renderer page");
+
+      const [noRendererFiles, noRendererError] = await renderPdfPagesToPngs(
+        "input.pdf",
+        path.join(d, "no-renderer"),
+        { ...tools, pdftoppm: null, gs: null, magick: null },
+      );
+      assert.deepEqual(noRendererFiles, []);
+      assert.equal(noRendererError, "No PDF renderer available (brew install poppler)");
     });
   });
 

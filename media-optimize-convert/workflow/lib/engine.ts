@@ -1,7 +1,5 @@
 /** Image and video conversion/optimization execution engine with atomic, non-clobbering writes. */
 
-import { execFile } from "node:child_process";
-import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -14,6 +12,9 @@ import {
   type PlannedItem,
 } from "./planner.ts";
 import { mapPool } from "./probe.ts";
+import { renderPdfPagesToPngs } from "./pdf_renderer.ts";
+import { runCommand } from "./process.ts";
+import { atomicMoveNoClobber } from "./publication.ts";
 import type { AvailableTools } from "./tools.ts";
 
 export interface ExecutionResult {
@@ -26,7 +27,6 @@ export interface ExecutionResult {
   readonly message: string;
 }
 
-const PDF_RENDER_DPI = 150;
 
 export function buildGsOptimizeArgs(
   src: string,
@@ -65,100 +65,6 @@ export function buildGsOptimizeArgs(
   return args;
 }
 
-function extractPageIndex(filename: string): number {
-  const match = /(\d+)\.png$/i.exec(filename);
-  return match ? Number.parseInt(match[1], 10) : Number.MAX_SAFE_INTEGER;
-}
-
-function collectRenderedPngs(dir: string): string[] {
-  return fs
-    .readdirSync(dir)
-    .filter((f) => f.endsWith(".png"))
-    .sort((a, b) => extractPageIndex(a) - extractPageIndex(b))
-    .map((f) => path.join(dir, f));
-}
-
-function clearPngs(dir: string): void {
-  for (const f of fs.readdirSync(dir)) {
-    if (f.endsWith(".png")) {
-      fs.rmSync(path.join(dir, f), { force: true });
-    }
-  }
-}
-
-export async function renderPdfPagesToPngs(
-  pdfPath: string,
-  outDir: string,
-  tools: AvailableTools,
-  dpi = PDF_RENDER_DPI,
-): Promise<readonly [string[], string | null]> {
-  fs.mkdirSync(outDir, { recursive: true });
-  const prefix = path.join(outDir, "page");
-
-  let errMsg = "";
-  if (tools.pdftoppm) {
-    const [code, err] = await runCommand([
-      tools.pdftoppm,
-      "-png",
-      "-r",
-      String(dpi),
-      pdfPath,
-      prefix,
-    ]);
-    if (code === 0) {
-      const files = collectRenderedPngs(outDir);
-      if (files.length > 0) return [files, null];
-    }
-    errMsg = err || "pdftoppm failed to render PDF";
-    clearPngs(outDir);
-  }
-
-  if (tools.gs) {
-    const outPattern = path.join(outDir, "page-%04d.png");
-    const [code, err] = await runCommand([
-      tools.gs,
-      "-q",
-      "-dNOPAUSE",
-      "-dBATCH",
-      "-dSAFER",
-      "-sDEVICE=png16m",
-      `-r${dpi}`,
-      `-sOutputFile=${outPattern}`,
-      pdfPath,
-    ]);
-    if (code === 0) {
-      const files = collectRenderedPngs(outDir);
-      if (files.length > 0) return [files, null];
-    }
-    errMsg = err || errMsg || "Ghostscript failed to render PDF";
-    clearPngs(outDir);
-  }
-
-  if (tools.magick) {
-    const outPattern = path.join(outDir, "page-%04d.png");
-    const [code, err] = await runCommand([
-      tools.magick,
-      "-density",
-      String(dpi),
-      pdfPath,
-      "-background",
-      "white",
-      "-alpha",
-      "remove",
-      "-alpha",
-      "off",
-      outPattern,
-    ]);
-    if (code === 0) {
-      const files = collectRenderedPngs(outDir);
-      if (files.length > 0) return [files, null];
-    }
-    errMsg = err || errMsg || "ImageMagick failed to render PDF";
-    clearPngs(outDir);
-  }
-
-  return [[], errMsg || "No PDF renderer available (brew install poppler)"];
-}
 
 function h264Crf(quality: number): number {
   const clamped = Math.max(1, Math.min(100, quality));
@@ -261,16 +167,6 @@ export function buildFfmpegArgs(
   return args;
 }
 
-export function runCommand(cmd: readonly string[]): Promise<readonly [number, string]> {
-  const [bin, ...args] = cmd;
-  return new Promise((resolve) => {
-    execFile(bin, args, { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
-      const code = err ? (typeof err.code === "number" ? err.code : 1) : 0;
-      const msg = (stderr || stdout || (err ? err.message : "")).trim();
-      resolve([code, msg]);
-    });
-  });
-}
 
 async function sipsConvert(
   sipsBin: string,
@@ -536,39 +432,6 @@ async function encodeToTemp(
   }
 
   return [null, "No compatible encoder found"];
-}
-
-export function atomicMoveNoClobber(srcTmp: string, dstPath: string): string {
-  const dstDir = path.dirname(dstPath);
-  const parsed = path.parse(dstPath);
-  const staged = path.join(
-    dstDir,
-    `.alfred-imgtmp-${process.pid}-${crypto.randomBytes(4).toString("hex")}${parsed.ext}`,
-  );
-  fs.copyFileSync(srcTmp, staged);
-  try {
-    let candidate = dstPath;
-    let counter = 2;
-    while (true) {
-      try {
-        fs.linkSync(staged, candidate);
-        return candidate;
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code === "EEXIST") {
-          candidate = path.join(dstDir, `${parsed.name}-${counter}${parsed.ext}`);
-          counter++;
-          continue;
-        }
-        throw err;
-      }
-    }
-  } finally {
-    try {
-      fs.unlinkSync(staged);
-    } catch {
-      // ignore cleanup error
-    }
-  }
 }
 
 async function executePdfToImages(
