@@ -3,5 +3,6 @@ node_modules/
 __pycache__/
 *.pyc
 prefs.plist
+*.alfredworkflow
 emoji-search/workflow/icons/*.svg
 world-time/World Time.alfredworkflow
