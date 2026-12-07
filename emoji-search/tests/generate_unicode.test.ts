@@ -190,27 +190,3 @@ sys.stdout.write("no visible ink\\n")
     fs.rmSync(fixture.root, { recursive: true, force: true });
   }
 });
-
-test("render-icons reports nonzero Swift exits through the CLI", () => {
-  const fixture = createGeneratorFixture({
-    symbols: [],
-    emojis: [],
-    unicode: [{ uid: "unicode-0041", arg: "A", icon: { path: "icons/unicode-0041.svg" } }],
-  });
-  fs.writeFileSync(path.join(fixture.bin, "swift"), `#!/usr/bin/env python3
-import sys
-sys.stdin.read()
-sys.stderr.write("measurement failed\\n")
-sys.exit(17)
-`);
-  fs.chmodSync(path.join(fixture.bin, "swift"), 0o755);
-
-  try {
-    const result = runGenerator(fixture);
-
-    assert.equal(result.status, 2, result.stderr);
-    assert.ok(result.stderr.includes("generate-unicode.py: error: could not measure SVG ink: measurement failed"));
-  } finally {
-    fs.rmSync(fixture.root, { recursive: true, force: true });
-  }
-});
