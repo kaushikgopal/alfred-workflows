@@ -147,10 +147,21 @@ def check_icon(path, char):
         raise ValueError("expected an SVG text icon for the result character")
 
 
-def write_svgs(directory, items, svgs):
+def icon_path(directory, item):
+    workflow_root = directory.resolve()
+    icons_directory = (workflow_root / "icons").resolve()
+    path = (workflow_root / item["icon"]["path"]).resolve()
+    try:
+        icons_directory.relative_to(workflow_root)
+        path.relative_to(icons_directory)
+    except ValueError:
+        raise ValueError(f"{item['uid']}: icon path must stay under icons/") from None
+    return path
+
+
+def write_svgs(directory, items, svgs, paths):
     with TemporaryDirectory(dir=directory) as staging:
-        for item, svg in zip(items, svgs):
-            path = directory / item["icon"]["path"]
+        for item, svg, path in zip(items, svgs, paths):
             if not path.is_file() or path.read_text(encoding="utf-8") != svg:
                 candidate = Path(staging) / path.name
                 candidate.write_text(svg, encoding="utf-8")
@@ -172,12 +183,13 @@ def main():
     if args.render_icons:
         svg_items = [item for item in items if item["icon"]["path"].endswith(".svg")]
         try:
+            paths = [icon_path(directory, item) for item in svg_items]
             svgs = render_icons(directory, svg_items) if svg_items else []
         except subprocess.CalledProcessError as error:
             parser.error(f"could not measure SVG ink: {error.stderr.strip()}")
         except ValueError as error:
             parser.error(str(error))
-        write_svgs(directory, svg_items, svgs)
+        write_svgs(directory, svg_items, svgs, paths)
         print(f"Rendered {len(svg_items)} SVG icons")
         return
 
@@ -211,6 +223,7 @@ def main():
     source = unicode_path.read_text(encoding="utf-8") if unicode_path.is_file() else ""
     updated = format_json_array(generated)
     try:
+        paths = [icon_path(directory, item) for item in svg_items]
         svgs = render_icons(directory, svg_items) if svg_items else []
     except subprocess.CalledProcessError as error:
         parser.error(f"could not measure SVG ink: {error.stderr.strip()}")
@@ -218,7 +231,7 @@ def main():
         parser.error(str(error))
 
     # Verify every rendering before installing new icons or changing the rows.
-    write_svgs(directory, svg_items, svgs)
+    write_svgs(directory, svg_items, svgs, paths)
     with TemporaryDirectory(dir=unicode_path.parent) as staging:
         if updated != source:
             candidate = Path(staging) / unicode_path.name
