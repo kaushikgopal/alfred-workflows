@@ -194,3 +194,14 @@ export async function queryDatamuseSoundsLike(
     return { ok: false, source: "error", words: [] };
   }
 }
+
+/**
+ * Runs the background cache-population policy without exposing cache-error
+ * persistence to the worker that invokes it.
+ */
+export function populateDatamuseCache(
+  rawQuery: string,
+  options: Omit<DatamuseOptions, "cacheErrors"> = {},
+): Promise<DatamuseResult> {
+  return queryDatamuseSoundsLike(rawQuery, { ...options, cacheErrors: true });
+}

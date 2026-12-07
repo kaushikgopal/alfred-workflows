@@ -4,7 +4,7 @@
  * return immediately while Datamuse populates the local cache for the next rerun.
  */
 import fs from "node:fs";
-import { queryDatamuseSoundsLike, readCachedDatamuse } from "../lib/datamuse.ts";
+import { populateDatamuseCache, readCachedDatamuse } from "../lib/datamuse.ts";
 
 const query = process.argv[2] ?? "";
 const cacheDir = process.argv[3] ?? "";
@@ -18,11 +18,10 @@ function clearMarkerIfCached(): void {
 }
 
 if (query.trim().length >= 2 && cacheDir) {
-  queryDatamuseSoundsLike(query, {
+  populateDatamuseCache(query, {
     cacheDir,
     max: 10,
     timeoutMs: 800,
-    cacheErrors: true,
   })
     .catch(() => {
       // Non-fatal background fetch error.
