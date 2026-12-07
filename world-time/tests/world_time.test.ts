@@ -130,9 +130,7 @@ const alfred = loadCommonJs<{
       tz: unknown;
       parser: unknown;
       sun?: unknown;
-      preview?: unknown;
       renderPreviewUrl?: (model: unknown) => string;
-      writePreview?: (slug: string, html: string) => string;
     }
   ): AlfredResponse;
 }>(path.join(workflowDir, "lib/alfred.js"));
@@ -142,7 +140,7 @@ const rawData: unknown = JSON.parse(
 );
 const placeIndex = places.createPlaceIndex(rawData);
 
-const deps = { tz, sun, weather, preview, parser };
+const deps = { tz, sun, weather, parser };
 
 // Fixed reference instants:
 // Winter (Jan 15, 2026 20:00 UTC -> 12:00 PM PST in SF, 1:30 AM Jan 16 IST in Chennai)
@@ -438,10 +436,6 @@ test("alfred: attaches Quick Look HTML detail preview with sunrise/sunset and DS
       written.set("preview", preview.renderCityDetailHtml(model, tz));
       return "file:///tmp/preview.html";
     },
-    writePreview(slug, html) {
-      written.set(slug, html);
-      return `file:///tmp/${slug}.html`;
-    },
   });
   assert.ok(res.items[0].quicklookurl?.startsWith("file:///tmp/"));
   const html = written.values().next().value as string;
@@ -456,10 +450,6 @@ test("alfred: conversion hero delegates preview rendering", () => {
   const res = alfred.evaluateQuery("5pm ldn in sf", WINTER_NOW, baseConfig, placeIndex, {
     ...deps,
     renderPreviewUrl() {
-      previewRendered = true;
-      return "file:///tmp/conversion.html";
-    },
-    writePreview() {
       previewRendered = true;
       return "file:///tmp/conversion.html";
     },
