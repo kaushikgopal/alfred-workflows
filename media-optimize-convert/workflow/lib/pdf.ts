@@ -10,7 +10,6 @@ import {
   computePdfImageBudgetBytes,
   formatBytes,
   formatDelta,
-  parseMaxSizeMb,
   type OperationConfig,
   type PlannedItem,
 } from "./planner.ts";
@@ -472,7 +471,7 @@ export async function executePdfBatch(
   const validPlans = plans.filter((p) => !p.blockingError);
   const firstValid = validPlans[0] ?? null;
   const fallbackFilename = firstValid?.outputFilename ?? "output.pdf";
-  const maxSizeMb = parseMaxSizeMb(config.maxSizeMb);
+  const maxSizeMb = config.maxSizeMb ?? null;
 
   if (validPlans.length === 0) {
     const firstErr = plans.find((p) => p.blockingError)?.blockingError ?? "No valid images or PDFs to combine into PDF";

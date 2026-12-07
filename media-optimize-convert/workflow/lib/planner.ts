@@ -125,6 +125,9 @@ export function qualityFromNumber(value: number | null | undefined): Quality | n
   return value as Quality;
 }
 
+declare const maxSizeMbBrand: unique symbol;
+export type MaxSizeMb = number & { readonly [maxSizeMbBrand]: "MaxSizeMb" };
+
 export interface OperationConfig {
   readonly mode: "convert" | "optimize";
   readonly targetFormat: string;
@@ -132,25 +135,28 @@ export interface OperationConfig {
   readonly lossless?: boolean;
   readonly keepExif?: boolean;
   readonly skipIfLarger?: boolean;
-  readonly maxSizeMb?: number | null;
+  readonly maxSizeMb?: MaxSizeMb | null;
 }
 
 export const PDF_MIN_IMAGE_BUDGET_BYTES = 8 * 1024;
 const PDF_BASE_OVERHEAD_BYTES = 1024;
 const PDF_PER_PAGE_OVERHEAD_BYTES = 1024;
 
-export function parseMaxSizeMb(val: string | number | null | undefined): number | null {
+// Finite-positive checks prove the invariant represented by MaxSizeMb.
+export function parseMaxSizeMb(val: string | number | null | undefined): MaxSizeMb | null {
   if (val === null || val === undefined) return null;
   if (typeof val === "number") {
-    return Number.isFinite(val) && val > 0 ? val : null;
+    if (!Number.isFinite(val) || val <= 0) return null;
+    return val as MaxSizeMb;
   }
   const cleaned = val.trim().replace(/\s*mb$/i, "");
   if (!cleaned) return null;
   const parsed = Number(cleaned);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  if (!Number.isFinite(parsed) || parsed <= 0) return null;
+  return parsed as MaxSizeMb;
 }
 
-export function computePdfImageBudgetBytes(maxSizeMb: number, imageCount: number): number {
+export function computePdfImageBudgetBytes(maxSizeMb: MaxSizeMb, imageCount: number): number {
   const count = Math.max(1, Math.trunc(imageCount));
   const targetBytes = Math.round(maxSizeMb * 1024 * 1024);
   const overheadBytes = PDF_BASE_OVERHEAD_BYTES + count * PDF_PER_PAGE_OVERHEAD_BYTES;
@@ -293,7 +299,7 @@ export function planBatch(
             existsFn,
           )
       : null;
-  const pdfMaxSizeMb = isPdfBatch ? parseMaxSizeMb(config.maxSizeMb) : null;
+  const pdfMaxSizeMb = isPdfBatch ? (config.maxSizeMb ?? null) : null;
   const totalPdfPages = validPdfInputs.reduce(
     (sum, item) => sum + (item.mediaKind === "pdf" ? (item.pageCount ?? 1) : 1),
     0,
