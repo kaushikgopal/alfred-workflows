@@ -1,7 +1,7 @@
 /** Pure planning rules: format metadata, defaults, collision-safe paths, and warnings. */
 
 import path from "node:path";
-import type { MediaInfo, MediaKind } from "./probe.ts";
+import type { MediaInfo, MediaKind } from "./media_model.ts";
 import { checkToolRequirement, type AvailableTools } from "./tools.ts";
 export { checkToolRequirement } from "./tools.ts";
 

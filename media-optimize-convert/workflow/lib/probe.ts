@@ -4,27 +4,10 @@ import { execFile } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import type { MediaInfo, MediaKind } from "./media_model.ts";
 import type { AvailableTools } from "./tools.ts";
+export type { MediaInfo, MediaKind } from "./media_model.ts";
 
-export type MediaKind = "image" | "video" | "pdf";
-
-export interface MediaInfo {
-  readonly path: string;
-  readonly filename: string;
-  readonly sizeBytes: number;
-  readonly ext: string;
-  readonly formatName: string;
-  readonly mediaKind: MediaKind;
-  readonly width: number | null;
-  readonly height: number | null;
-  readonly pageCount?: number | null;
-  readonly durationSec: number | null;
-  readonly hasAudio: boolean;
-  readonly hasAlpha: boolean;
-  readonly isAnimated: boolean;
-  readonly iccProfile: string | null;
-  readonly error: string | null;
-}
 
 export type ImageInfo = MediaInfo;
 
