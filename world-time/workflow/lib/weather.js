@@ -174,40 +174,6 @@ function formatOpenMeteoPollenCompact(pollenMap) {
   return `Pollen: ${summary.level} (${top} gr/m³)`;
 }
 
-function summarizeGooglePollen(pollenTypeInfo, plantInfo) {
-  if (!Array.isArray(pollenTypeInfo) || pollenTypeInfo.length === 0) return null;
-  const types = [];
-  for (let i = 0; i < pollenTypeInfo.length; i++) {
-    const item = pollenTypeInfo[i];
-    if (!item || (!item.displayName && !item.code)) continue;
-    const idx = item.indexInfo;
-    const hasVal = idx && typeof idx.value === "number";
-    types.push({
-      name: item.displayName || item.code || "Pollen",
-      value: hasVal ? idx.value : 0,
-      category: hasVal ? upiCategory(idx.value, idx.category) : "None",
-      inSeason: Boolean(item.inSeason),
-    });
-  }
-  if (types.length === 0) return null;
-
-  const plants = [];
-  if (Array.isArray(plantInfo)) {
-    for (let i = 0; i < plantInfo.length; i++) {
-      const p = plantInfo[i];
-      const idx = p && p.indexInfo;
-      if (!idx || typeof idx.value !== "number" || idx.value < 2) continue;
-      plants.push({
-        name: p.displayName || p.code,
-        value: idx.value,
-        category: upiCategory(idx.value, idx.category),
-      });
-    }
-    plants.sort((a, b) => b.value - a.value);
-  }
-
-  return { types, plants: plants.slice(0, 3) };
-}
 
 function formatWeatherSummary(data, tempUnit) {
   if (!data || typeof data.tempC !== "number") return null;
@@ -260,7 +226,6 @@ const weatherModule = {
   formatTemp,
   describeUsAqi,
   summarizePollen,
-  summarizeGooglePollen,
   formatWeatherSummary,
 };
 
