@@ -27,6 +27,12 @@ import { probeImage, probeMedia, type MediaInfo } from "../workflow/lib/probe.ts
 import { parseQuality } from "../workflow/bin/ui_bridge.ts";
 import { detectTools, type AvailableTools } from "../workflow/lib/tools.ts";
 
+function validMaxSizeMb(value: string) {
+  const parsed = parseMaxSizeMb(value);
+  assert.ok(parsed, `Expected valid max size: ${value}`);
+  return parsed;
+}
+
 const TESTS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const WORKFLOW_DIR = path.resolve(TESTS_DIR, "..", "workflow");
 
@@ -990,12 +996,12 @@ exit 2`,
     assert.equal(parseMaxSizeMb("abc"), null);
 
     // 1 MB across 4 images: (1_048_576 - 1024 - 4*1024) / 4 = 260_864 bytes
-    const budget4 = computePdfImageBudgetBytes(1, 4);
+    const budget4 = computePdfImageBudgetBytes(validMaxSizeMb("1"), 4);
     assert.equal(budget4, 260_864);
     assert.ok(budget4 * 4 < 1024 * 1024);
 
     // Extreme cap floors at 8 KB per image
-    assert.equal(computePdfImageBudgetBytes(0.001, 5), 8 * 1024);
+    assert.equal(computePdfImageBudgetBytes(validMaxSizeMb("0.001"), 5), 8 * 1024);
   });
 
   it("returns PDF page-encoding failures without publishing an empty PDF", async () => {
@@ -1032,7 +1038,7 @@ exit 9`,
   it("plans multi-image PDF into a single shared collision-safe output and rejects videos", async () => {
     const pngInfo = await probeImage(fixtures.png, tools);
     const jpgInfo = await probeImage(fixtures.jpg, tools);
-    const cfg: OperationConfig = { mode: "convert", targetFormat: "pdf", maxSizeMb: 1 };
+    const cfg: OperationConfig = { mode: "convert", targetFormat: "pdf", maxSizeMb: validMaxSizeMb("1") };
     const plans = planBatch([pngInfo, jpgInfo], cfg, tools, () => false);
 
     assert.equal(plans.length, 2);
@@ -1116,7 +1122,7 @@ exit 9`,
 
       // 3. Size-capped PDF: target 0.04 MB (~41 KB) across 2 high-frequency images
       const imgs = [await probeImage(png, tools), await probeImage(jpg, tools)];
-      const maxSizeMb = 0.04;
+      const maxSizeMb = validMaxSizeMb("0.04");
       const capCfg: OperationConfig = {
         mode: "convert",
         targetFormat: "pdf",
@@ -1299,7 +1305,7 @@ exit 9`,
 
     const smallerPlan = planBatch(
       [pdfInfo],
-      { mode: "convert", targetFormat: "pdf", maxSizeMb: 1 },
+      { mode: "convert", targetFormat: "pdf", maxSizeMb: validMaxSizeMb("1") },
       withPdfTools,
       () => false,
     )[0];
@@ -1377,7 +1383,7 @@ exit 9`,
       }
 
       // 3. Convert PDF -> Smaller PDF with Max MB cap via executePdfBatch
-      const maxSizeMb = 0.03;
+      const maxSizeMb = validMaxSizeMb("0.03");
       const shrinkCfg: OperationConfig = {
         mode: "convert",
         targetFormat: "pdf",
