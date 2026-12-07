@@ -16,6 +16,7 @@ import {
   formatBytes,
   formatDelta,
   formatDuration,
+  estimatePdfPageCount,
   parseMaxSizeMb,
   planBatch,
   qualityFromNumber,
@@ -264,10 +265,7 @@ export async function buildResponse(
   const count = items.length;
   const noun = count === 1 ? "file" : "files";
   const validPdfPlans = isPdf ? plans.filter((p) => !p.blockingError) : [];
-  const totalPdfPages = validPdfPlans.reduce(
-    (sum, p) => sum + (p.source.mediaKind === "pdf" ? (p.source.pageCount ?? 1) : 1),
-    0,
-  );
+  const totalPdfPages = isPdf ? estimatePdfPageCount(plans) : 0;
   const singlePdfSource = count === 1 && items[0]?.mediaKind === "pdf";
 
   let summary: string;

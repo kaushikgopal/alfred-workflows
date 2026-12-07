@@ -175,6 +175,16 @@ export interface PlannedItem {
   readonly blockingError: string | null;
 }
 
+export function estimatePdfPageCount(plans: readonly PlannedItem[]): number {
+  return plans
+    .filter((plan) => !plan.blockingError)
+    .reduce(
+      (pages, plan) =>
+        pages + (plan.source.mediaKind === "pdf" ? (plan.source.pageCount ?? 1) : 1),
+      0,
+    );
+}
+
 export function formatDuration(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "";
   if (seconds < 60) return `${seconds.toFixed(1)}s`;

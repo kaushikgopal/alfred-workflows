@@ -10,6 +10,7 @@ import {
   IMAGE_TARGET_FORMATS,
   LOSSLESS_CAPABLE,
   VIDEO_TARGET_FORMATS,
+  estimatePdfPageCount,
   formatBytes,
   planBatch,
   type OperationConfig,
@@ -179,9 +180,7 @@ export async function buildFilterItems(
       subtitle = `✗ ${firstBlocking}`;
     } else if (isPdf) {
       const pdfName = plans.find((p) => !p.blockingError)?.outputFilename ?? "output.pdf";
-      const totalPages = plans
-        .filter((p) => !p.blockingError)
-        .reduce((sum, p) => sum + (p.source.mediaKind === "pdf" ? (p.source.pageCount ?? 1) : 1), 0);
+      const totalPages = estimatePdfPageCount(plans);
       const pageWord = totalPages === 1 ? "page" : "pages";
       const preview =
         plans.length === 1
