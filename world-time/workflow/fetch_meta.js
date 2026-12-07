@@ -91,7 +91,10 @@ function curlDownload(url, destPath, timeoutSec) {
   }
   const fm = $.NSFileManager.defaultManager;
   fm.removeItemAtPathError(destPath, $());
-  return fm.moveItemAtPathToPathError(tmpPath, destPath, $());
+  // The move fails when another fetcher recreated destPath after the remove above.
+  if (fm.moveItemAtPathToPathError(tmpPath, destPath, $())) return true;
+  fm.removeItemAtPathError(tmpPath, $());
+  return false;
 }
 
 function distanceKm(lat1, lon1, lat2, lon2) {

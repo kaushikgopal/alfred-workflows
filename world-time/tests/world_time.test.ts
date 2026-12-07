@@ -663,6 +663,28 @@ test("fetch_meta: JSON null or non-array pages from a photo search is a failed s
     }
   }
 });
+test("fetch_meta: a photo download that cannot replace the cached photo leaves no temp file", async () => {
+  // A non-removable directory at testville.jpg makes the final move fail, the same
+  // branch hit when an overlapping fetcher recreates the photo before this one moves.
+  const locked = (cacheDir: string) => path.join(cacheDir, "images", "testville.jpg", "locked");
+  const run = await runFetchMeta(
+    () => ({ status: 200, body: "JPEG" }),
+    (cacheDir) => {
+      fs.mkdirSync(locked(cacheDir), { recursive: true });
+      fs.writeFileSync(path.join(locked(cacheDir), "keep"), "x");
+      fs.chmodSync(locked(cacheDir), 0o555);
+    },
+    [{ ...photoCity, customPhoto: "https://example.com/testville.jpg" }]
+  );
+  try {
+    assert.equal(run.requests.length, 1);
+    assert.deepEqual(fs.readdirSync(path.join(run.cacheDir, "images")), ["testville.jpg"]);
+  } finally {
+    fs.chmodSync(locked(run.cacheDir), 0o755);
+    run.cleanup();
+  }
+});
+
 
 
 test("clear_cache.sh removes cached images, weather, pollen, and previews", () => {
