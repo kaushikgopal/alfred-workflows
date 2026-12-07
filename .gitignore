@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 prefs.plist
 emoji-search/workflow/icons/*.svg
+world-time/World Time.alfredworkflow

@@ -59,7 +59,7 @@ Runs natively on macOS JavaScript (JXA) with no external dependencies. Open **Co
 
 ## Install
 
-Download `World Time.alfredworkflow` from [Releases](https://github.com/kaushikgopal/alfred-workflows/releases) (or double-click `world-time/World Time.alfredworkflow`).
+Download [`world-time.alfredworkflow`](https://github.com/kaushikgopal/alfred-workflows/releases/latest/download/world-time.alfredworkflow) from the latest GitHub Release, then double-click it to import into Alfred.
 
 ## Development & Validation
 
