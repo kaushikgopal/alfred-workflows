@@ -108,10 +108,27 @@ export const ALPHA_CAPABLE: ReadonlySet<string> = new Set([
 export const ANIMATION_CAPABLE: ReadonlySet<string> = new Set(["webp", "gif"]);
 export const AUDIO_CAPABLE: ReadonlySet<string> = new Set(["mp4", "webm", "mov", "mkv"]);
 
+declare const qualityBrand: unique symbol;
+export type Quality = number & { readonly [qualityBrand]: "Quality" };
+
+export function qualityFromNumber(value: number | null | undefined): Quality | null {
+  if (
+    value === null ||
+    value === undefined ||
+    !Number.isInteger(value) ||
+    value < 1 ||
+    value > 100
+  ) {
+    return null;
+  }
+  // These checks prove the integer 1–100 invariant represented by Quality.
+  return value as Quality;
+}
+
 export interface OperationConfig {
   readonly mode: "convert" | "optimize";
   readonly targetFormat: string;
-  readonly quality?: number | null;
+  readonly quality?: Quality | null;
   readonly lossless?: boolean;
   readonly keepExif?: boolean;
   readonly skipIfLarger?: boolean;
@@ -161,12 +178,9 @@ export function formatDuration(seconds: number): string {
   return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
 }
 
-export function clampQuality(value: number | null | undefined, fmt: string): number | null {
+export function clampQuality(value: Quality | null | undefined, fmt: string): number | null {
   if (!QUALITY_FORMATS.has(fmt)) return null;
-  if (value === null || value === undefined || Number.isNaN(value)) {
-    return DEFAULT_QUALITY[fmt] ?? 85;
-  }
-  return Math.max(1, Math.min(100, Math.trunc(value)));
+  return value ?? DEFAULT_QUALITY[fmt] ?? 85;
 }
 
 export function formatBytes(numBytes: number): string {

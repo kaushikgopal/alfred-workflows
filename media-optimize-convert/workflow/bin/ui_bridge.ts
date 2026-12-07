@@ -18,8 +18,10 @@ import {
   formatDuration,
   parseMaxSizeMb,
   planBatch,
+  qualityFromNumber,
   type OperationConfig,
   type PlannedItem,
+  type Quality,
 } from "../lib/planner.ts";
 import { probeMediaBatch, type MediaInfo } from "../lib/probe.ts";
 import { detectTools, isMainModule } from "../lib/tools.ts";
@@ -85,15 +87,15 @@ export function parseBool(val: string | null | undefined, defaultVal = false): b
   return s === "1" || s === "true" || s === "yes" || s === "on";
 }
 
-export function parseQuality(val: string, fmt: string): number | null {
+export function parseQuality(val: string, fmt: string): Quality | null {
   const trimmed = String(val).trim();
   if (trimmed !== "") {
     const parsed = Number(trimmed);
     if (!Number.isNaN(parsed) && Number.isFinite(parsed)) {
-      return Math.max(1, Math.min(100, Math.trunc(parsed)));
+      return qualityFromNumber(Math.max(1, Math.min(100, Math.trunc(parsed))));
     }
   }
-  return DEFAULT_QUALITY[fmt] ?? null;
+  return qualityFromNumber(DEFAULT_QUALITY[fmt]);
 }
 
 export function parseFormat(val: string): string {
