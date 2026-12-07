@@ -978,6 +978,37 @@ exit 2`,
     assert.equal(computePdfImageBudgetBytes(0.001, 5), 8 * 1024);
   });
 
+  it("returns PDF page-encoding failures without publishing an empty PDF", async () => {
+    await withTempDir(async (d) => {
+      const png = copyFixture("png", d);
+      const image = await probeImage(png, tools);
+      const failingSips = writeExecutable(
+        path.join(d, "sips-fails"),
+        `printf 'synthetic JPEG encoder failure' >&2
+exit 9`,
+      );
+      const pdfTools = { ...tools, sips: failingSips, magick: null };
+      const config: OperationConfig = {
+        mode: "convert",
+        targetFormat: "pdf",
+        quality: 85,
+        keepExif: false,
+      };
+      const plan = planBatch([image], config, pdfTools, () => false)[0];
+      assert.equal(plan.blockingError, null);
+
+      const result = await executePdfBatch([plan], config, pdfTools);
+      assert.equal(result.status, "error");
+      assert.equal(result.outputPath, null);
+      assert.equal(result.pageResults.length, 1);
+      assert.equal(result.pageResults[0].status, "error");
+      assert.equal(result.pageResults[0].pageNumber, null);
+      assert.equal(result.pageResults[0].message, "synthetic JPEG encoder failure");
+      assert.equal(fs.existsSync(plan.outputPath), false);
+    });
+  });
+
+
   it("plans multi-image PDF into a single shared collision-safe output and rejects videos", async () => {
     const pngInfo = await probeImage(fixtures.png, tools);
     const jpgInfo = await probeImage(fixtures.jpg, tools);
