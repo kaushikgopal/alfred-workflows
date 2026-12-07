@@ -100,7 +100,7 @@ function renderDstLine(dst, timeZone, tz) {
   const dir = dst.shiftMinutes > 0 ? "spring forward" : "fall back";
   const amount = formatDurationMinutes(Math.abs(dst.shiftMinutes));
   const when = tz.formatDateWithYear(dst.date, timeZone);
-  const weekday = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short" }).format(dst.date);
+  const weekday = tz.formatShortWeekday(dst.date, timeZone);
   return `<div class="dst-line">Clocks ${escapeHtml(dir)} ${escapeHtml(amount)} on ${escapeHtml(weekday)}, ${escapeHtml(when)} (${escapeHtml(dst.fromAbbrev)} → ${escapeHtml(dst.toAbbrev)})</div>`;
 }
 

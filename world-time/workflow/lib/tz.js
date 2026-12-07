@@ -142,12 +142,16 @@ function formatLongDate(date, timeZone) {
   }).format(date);
 }
 
-function formatHumanDateTime(date, timeZone, timeFormat) {
-  const datePart = formatDateWithYear(date, timeZone);
-  const weekday = new Intl.DateTimeFormat("en-US", {
+function formatShortWeekday(date, timeZone) {
+  return new Intl.DateTimeFormat("en-US", {
     timeZone,
     weekday: "short",
   }).format(date);
+}
+
+function formatHumanDateTime(date, timeZone, timeFormat) {
+  const datePart = formatDateWithYear(date, timeZone);
+  const weekday = formatShortWeekday(date, timeZone);
   const timePart = formatTime(date, timeZone, timeFormat);
   return `${datePart} (${weekday}) - ${timePart}`;
 }
@@ -301,6 +305,7 @@ const tzModule = {
   formatShortDate,
   formatDateWithYear,
   formatLongDate,
+  formatShortWeekday,
   formatHumanDateTime,
   getZoneLongName,
   findNextDstChange,
