@@ -318,22 +318,24 @@ function getEnv(name, fallback) {
   return val.js;
 }
 
+// Returns { ok: false } when the request fails or the body is not JSON, so the
+// caller does not cache a provider failure as answered no-pollen data.
 function fetchGooglePollen(lat, lon, apiKey) {
-  if (!apiKey) return null;
+  if (!apiKey) return { ok: false };
   const url =
     `https://pollen.googleapis.com/v1/forecast:lookup?key=${encodeURIComponent(apiKey)}` +
     `&location.latitude=${lat}&location.longitude=${lon}&days=1`;
   const raw = curlText(url, 5);
-  if (!raw) return null;
+  if (!raw) return { ok: false };
   let parsed;
   try {
     parsed = JSON.parse(raw);
   } catch (_) {
-    return null;
+    return { ok: false };
   }
   const daily = parsed && Array.isArray(parsed.dailyInfo) ? parsed.dailyInfo[0] : null;
   const types = daily && Array.isArray(daily.pollenTypeInfo) ? daily.pollenTypeInfo : null;
-  if (!types || types.length === 0) return null;
+  if (!types || types.length === 0) return { ok: true, data: null };
 
   const parsedTypes = [];
   for (let i = 0; i < types.length; i++) {
@@ -348,7 +350,7 @@ function fetchGooglePollen(lat, lon, apiKey) {
       inSeason: Boolean(item.inSeason),
     });
   }
-  if (parsedTypes.length === 0) return null;
+  if (parsedTypes.length === 0) return { ok: true, data: null };
 
   const plants = [];
   if (Array.isArray(daily.plantInfo)) {
@@ -366,8 +368,8 @@ function fetchGooglePollen(lat, lon, apiKey) {
   }
 
   return {
-    types: parsedTypes,
-    plants: plants.slice(0, 3),
+    ok: true,
+    data: { types: parsedTypes, plants: plants.slice(0, 3) },
   };
 }
 
@@ -454,8 +456,9 @@ function fetchPollenCache(city, pollenDir) {
 
   const lat = city.lat.toFixed(2);
   const lon = city.lon.toFixed(2);
-  const data = fetchGooglePollen(lat, lon, googleKey);
-  writeAtomic(outPath, JSON.stringify({ fetchedAt: Date.now(), data: data || null }));
+  const result = fetchGooglePollen(lat, lon, googleKey);
+  if (!result.ok) return;
+  writeAtomic(outPath, JSON.stringify({ fetchedAt: Date.now(), data: result.data }));
 }
 
 function parseCityRecord(value) {

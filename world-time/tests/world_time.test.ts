@@ -566,7 +566,8 @@ test("alfred: homeLocation replaces local when in same timezone, and shows both 
 async function runFetchMeta(
   respond: (url: string) => { status: number; body: string | Buffer },
   seed: (cacheDir: string) => void,
-  cities: Array<Record<string, unknown>>
+  cities: Array<Record<string, unknown>>,
+  googlePollenApiKey = ""
 ): Promise<{ cacheDir: string; requests: string[]; cleanup: () => void }> {
   const tmp = fs.mkdtempSync("/tmp/world-time-fetch-test-");
   execFileSync("/usr/bin/openssl", [
@@ -595,7 +596,7 @@ async function runFetchMeta(
     await promisify(execFile)(
       "/usr/bin/osascript",
       ["-l", "JavaScript", path.join(workflowDir, "fetch_meta.js"), cacheDir, JSON.stringify(cities)],
-      { env: { ...process.env, CURL_HOME: tmp, google_pollen_api_key: "" } }
+      { env: { ...process.env, CURL_HOME: tmp, google_pollen_api_key: googlePollenApiKey } }
     );
   } catch (error) {
     workerFailure = error;
@@ -699,6 +700,46 @@ test("fetch_meta: a photo download that cannot replace the cached photo leaves n
   } finally {
     fs.chmodSync(locked(run.cacheDir), 0o755);
     run.cleanup();
+  }
+});
+test("fetch_meta: failed Google Pollen requests cache nothing; answered responses keep caching", async () => {
+  const pollenCity = { ...photoCity, needPhoto: false, needGooglePollen: true };
+  const offSeason = '{"dailyInfo":[{"pollenTypeInfo":[{"code":"GRASS","displayName":"Grass","inSeason":false}]}]}';
+  const expired = '{"fetchedAt":1,"data":{"types":[{"name":"Grass","value":3,"category":"Moderate","inSeason":true}],"plants":[]}}';
+  const cases: Array<{ name: string; status: number; body: string; seed?: string; cached: unknown }> = [
+    { name: "HTTP 500", status: 500, body: "error", cached: null },
+    { name: "malformed JSON", status: 200, body: "<html>not json</html>", cached: null },
+    { name: "HTTP 500 keeps expired data", status: 500, body: "error", seed: expired, cached: JSON.parse(expired) },
+    { name: "answered without types", status: 200, body: "{}", cached: { data: null } },
+    {
+      name: "off-season",
+      status: 200,
+      body: offSeason,
+      cached: { data: { types: [{ name: "Grass", value: 0, category: "None", inSeason: false }], plants: [] } },
+    },
+  ];
+  for (const c of cases) {
+    const run = await runFetchMeta(
+      () => ({ status: c.status, body: c.body }),
+      (cacheDir) => {
+        if (!c.seed) return;
+        const file = path.join(cacheDir, "pollen", "testville.json");
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, c.seed);
+        fs.utimesSync(file, new Date(0), new Date(0));
+      },
+      [pollenCity],
+      "test-key"
+    );
+    try {
+      assert.equal(run.requests.length, 1, c.name);
+      const file = path.join(run.cacheDir, "pollen", "testville.json");
+      const cached = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : null;
+      if (cached && !c.seed) delete cached.fetchedAt;
+      assert.deepEqual(cached, c.cached, c.name);
+    } finally {
+      run.cleanup();
+    }
   }
 });
 
