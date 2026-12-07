@@ -245,7 +245,7 @@ describe("datamuse client", () => {
       source: "error",
       words: [{ word: "giraffe", score: 1, defs: [] }],
     };
-    const mixedBatch: PhoneticBatch = {
+    const mixedBatch: Extract<PhoneticBatch, { source: "datamuse" }> = {
       source: "datamuse",
       candidates: [
         { word: "giraffe", defs: [], source: "datamuse" },
