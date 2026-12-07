@@ -383,42 +383,61 @@ def download_bytes(url: str) -> bytes:
 def load_countries(path: Path | None) -> dict[str, str]:
     if path is not None:
         raw = path.read_text(encoding="utf-8")
+        source = str(path)
     else:
         raw = download_bytes(GEONAMES_COUNTRIES_URL).decode("utf-8")
+        source = GEONAMES_COUNTRIES_URL
     countries: dict[str, str] = {}
-    for line in raw.splitlines():
+    for line_number, line in enumerate(raw.splitlines(), start=1):
         if not line or line.startswith("#"):
             continue
         parts = line.split("\t")
-        if len(parts) >= 5:
-            code, name = parts[0].strip(), parts[4].strip()
-            if code and name:
-                countries[code] = name
+        if len(parts) < 5:
+            raise ValueError(
+                f"{source}:{line_number}: expected at least 5 fields, got {len(parts)}"
+            )
+        code, name = parts[0].strip(), parts[4].strip()
+        if not code or not name:
+            raise ValueError(
+                f"{source}:{line_number}: missing country code or name"
+            )
+        countries[code] = name
+    if not countries:
+        raise ValueError(f"{source}: no country records")
     return countries
 
 
 def load_cities(path: Path | None) -> list[dict]:
     if path is not None:
         raw = path.read_text(encoding="utf-8")
+        source = str(path)
     else:
         data = download_bytes(GEONAMES_CITIES_URL)
         with zipfile.ZipFile(io.BytesIO(data)) as zf:
             raw = zf.read("cities15000.txt").decode("utf-8")
+        source = f"{GEONAMES_CITIES_URL} (cities15000.txt)"
 
     rows: list[dict] = []
-    for line in raw.splitlines():
+    for line_number, line in enumerate(raw.splitlines(), start=1):
         if not line:
             continue
         parts = line.split("\t")
         if len(parts) < 18:
-            continue
+            raise ValueError(
+                f"{source}:{line_number}: expected at least 18 fields, got {len(parts)}"
+            )
         name = parts[1].strip()
         ascii_name = parts[2].strip() or name
-        lat = round(float(parts[4]), 2)
-        lon = round(float(parts[5]), 2)
+        try:
+            lat = round(float(parts[4]), 2)
+            lon = round(float(parts[5]), 2)
+            pop = int(parts[14] or 0)
+        except ValueError as error:
+            raise ValueError(
+                f"{source}:{line_number}: invalid numeric city field"
+            ) from error
         feature_code = parts[7].strip()
         country_code = parts[8].strip()
-        pop = int(parts[14] or 0)
         tz = parts[17].strip()
         if not is_valid_tz(tz):
             continue
@@ -436,6 +455,8 @@ def load_cities(path: Path | None) -> list[dict]:
                 "capital": feature_code == "PPLC",
             }
         )
+    if not rows:
+        raise ValueError(f"{source}: no usable city records")
     return rows
 
 
