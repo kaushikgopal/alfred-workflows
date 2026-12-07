@@ -1,7 +1,25 @@
 import AppKit
 import zlib
+import Darwin
 
-let directory = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
+func fail(_ message: String) -> Never {
+    fputs("render-symbol-icons: \(message)\n", stderr)
+    exit(EXIT_FAILURE)
+}
+
+guard CommandLine.arguments.count > 1, !CommandLine.arguments[1].isEmpty else {
+    fail("missing output directory argument")
+}
+
+let directory = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true).standardizedFileURL
+let resolvedDirectory = directory.resolvingSymlinksInPath().standardizedFileURL
+
+func isWithin(_ url: URL, directory: URL) -> Bool {
+    let directoryPath = directory.path
+    let prefix = directoryPath.hasSuffix("/") ? directoryPath : directoryPath + "/"
+    return url.standardizedFileURL.path.hasPrefix(prefix)
+}
+
 let canvas = NSSize(width: 64, height: 64)
 let attributes: [NSAttributedString.Key: Any] = [
     .font: NSFont.systemFont(ofSize: 48, weight: .medium),
@@ -51,8 +69,26 @@ func optimizedPNG(_ png: Data, scanlineCapacity: Int) -> Data {
 }
 
 while let line = readLine() {
-    let fields = line.split(separator: "\t", maxSplits: 1)
-    let filename = String(fields[0]) + ".png"
+    let fields = line.components(separatedBy: "\t")
+    guard fields.count == 2, !fields[0].isEmpty, !fields[1].isEmpty else {
+        fail("expected ID<TAB>glyph with nonempty fields")
+    }
+    let identifier = fields[0]
+    guard identifier.range(
+        of: "^(?:symbol-[0-9A-Fa-f]{4}|unicode-[0-9A-Fa-f]{4,6})$",
+        options: .regularExpression
+    ) != nil else {
+        fail("invalid icon ID")
+    }
+    let filename = identifier + ".png"
+    let outputURL = directory.appendingPathComponent(filename).standardizedFileURL
+    let resolvedOutput = outputURL.resolvingSymlinksInPath().standardizedFileURL
+    guard isWithin(resolvedOutput, directory: resolvedDirectory) else {
+        fail("output path is outside the requested directory")
+    }
+    guard (try? FileManager.default.destinationOfSymbolicLink(atPath: outputURL.path)) == nil else {
+        fail("output path is a symbolic link: \(filename)")
+    }
     let glyph = String(fields[1]) as NSString
     let size = glyph.size(withAttributes: attributes)
     let image = NSImage(size: canvas)
@@ -69,5 +105,5 @@ while let line = readLine() {
     let preview = fields[0].hasPrefix("unicode-")
         ? optimizedPNG(png, scanlineCapacity: bitmap.pixelsHigh * (bitmap.bytesPerRow + 1))
         : png
-    try preview.write(to: directory.appendingPathComponent(filename))
+    try preview.write(to: outputURL)
 }

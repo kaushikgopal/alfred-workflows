@@ -330,3 +330,105 @@ test("save_tags.js preserves unrelated overrides when adding to a valid file", (
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+const rendererScript = path.join(workflowDir, "render-symbol-icons.swift");
+
+function runSymbolRenderer(args: string[], input: string) {
+  return spawnSync("swift", [rendererScript, ...args], {
+    cwd: workflowDir,
+    input,
+    encoding: "utf-8",
+  });
+}
+
+test("render-symbol-icons requires an output directory and two nonempty tab-separated fields", () => {
+  const missingDirectory = runSymbolRenderer([], "");
+  assert.notEqual(missingDirectory.status, 0);
+  assert.match(missingDirectory.stderr, /missing output directory argument/);
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "emoji-search-render-input-"));
+  const outputDir = path.join(dir, "icons");
+  fs.mkdirSync(outputDir);
+
+  try {
+    for (const input of [
+      "symbol-2196\n",
+      "\t↖\n",
+      "symbol-2196\t\n",
+      "symbol-2196\t↖\textra\n",
+    ]) {
+      const result = runSymbolRenderer([outputDir], input);
+      assert.notEqual(result.status, 0, JSON.stringify(input));
+      assert.match(result.stderr, /expected ID<TAB>glyph with nonempty fields/);
+      assert.deepEqual(fs.readdirSync(outputDir), []);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("render-symbol-icons rejects unsafe IDs before writing outside the requested directory", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "emoji-search-render-id-"));
+  const outputDir = path.join(dir, "icons");
+  fs.mkdirSync(outputDir);
+  const escapedPath = path.join(dir, "escaped.png");
+
+  try {
+    for (const id of ["unknown", "symbol-123", "unicode-1234567", "../escaped", "/absolute"]) {
+      const result = runSymbolRenderer([outputDir], `symbol-2196\t↖\n${id}\tA\n`);
+      assert.notEqual(result.status, 0, id);
+      assert.match(result.stderr, /invalid icon ID/);
+      assert.equal(fs.existsSync(escapedPath), false);
+      assert.deepEqual(fs.readdirSync(outputDir), ["symbol-2196.png"]);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("render-symbol-icons refuses output symlinks that escape the requested directory", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "emoji-search-render-link-"));
+  const outputDir = path.join(dir, "icons");
+  const outsideDir = path.join(dir, "outside");
+  const outputPath = path.join(outputDir, "symbol-2196.png");
+  const outsideFile = path.join(outsideDir, "existing.png");
+  const danglingTarget = path.join(outsideDir, "not-created.png");
+  fs.mkdirSync(outputDir);
+  fs.mkdirSync(outsideDir);
+  fs.writeFileSync(outsideFile, "keep this file");
+
+  try {
+    for (const target of [outsideFile, danglingTarget]) {
+      fs.symlinkSync(target, outputPath);
+      const result = runSymbolRenderer([outputDir], "symbol-2196\t↖\n");
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /outside the requested directory|symbolic link/);
+      assert.equal(fs.readFileSync(outsideFile, "utf-8"), "keep this file");
+      assert.equal(fs.existsSync(danglingTarget), false);
+      fs.unlinkSync(outputPath);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("render-symbol-icons writes valid symbol and Unicode PNGs to the requested directory", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "emoji-search-render-valid-"));
+  const outputDir = path.join(dir, "icons");
+  fs.mkdirSync(outputDir);
+
+  try {
+    fs.writeFileSync(path.join(outputDir, "symbol-2196.png"), "replace this file");
+    const result = runSymbolRenderer(
+      [outputDir, "ignored-extra"],
+      "symbol-2196\t↖\nunicode-017E\tž\n",
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(fs.readdirSync(outputDir).sort(), ["symbol-2196.png", "unicode-017E.png"]);
+    const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    assert.deepEqual(fs.readFileSync(path.join(outputDir, "symbol-2196.png")).subarray(0, 8), pngSignature);
+    assert.deepEqual(fs.readFileSync(path.join(outputDir, "unicode-017E.png")).subarray(0, 8), pngSignature);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
