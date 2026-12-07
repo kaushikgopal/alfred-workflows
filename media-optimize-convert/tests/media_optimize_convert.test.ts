@@ -393,7 +393,7 @@ printf 'ImageMagick fallback page' > "$out_dir/page-0001.png"`,
     });
   });
 
-  it("preserves publication collisions and reports executor save errors", async () => {
+  it("preserves publication collisions and reports executor save errors while skipping equal-size output", async () => {
     await withTempDir(async (d) => {
       const tempOutput = path.join(d, "encoded.webp");
       const destination = path.join(d, "result.webp");
