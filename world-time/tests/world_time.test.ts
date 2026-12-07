@@ -438,6 +438,18 @@ test("alfred: attaches Quick Look HTML detail preview with sunrise/sunset and DS
   assert.match(html, /Sun elevation:/);
   assert.match(html, /Day length:/);
   assert.match(html, /Asia\/Kolkata/);
+
+  // Los Angeles changes clocks on March 8, so this reaches the DST weekday line.
+  let sfHtml = "";
+  const sfRes = alfred.evaluateQuery("in san francisco, united states", WINTER_NOW, baseConfig, placeIndex, {
+    ...deps,
+    renderPreviewUrl(model) {
+      sfHtml = preview.renderCityDetailHtml(model, tz);
+      return "file:///tmp/preview.html";
+    },
+  });
+  assert.ok(sfRes.items[0].quicklookurl?.startsWith("file:///tmp/"));
+  assert.match(sfHtml, /Clocks spring forward 1h on Sun, Mar 8, 2026/);
 });
 
 test("alfred: conversion hero delegates preview rendering", () => {
