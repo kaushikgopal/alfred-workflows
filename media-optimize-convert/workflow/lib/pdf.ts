@@ -207,17 +207,24 @@ export function buildPdfFromJpegs(pages: readonly JpegPage[]): Buffer {
   return Buffer.concat(chunks);
 }
 
+interface PdfPageInput {
+  readonly sourcePath: string;
+  readonly sourceFormat: string;
+  readonly isAnimated: boolean;
+  readonly quality: number | null;
+}
+
 async function encodeJpegVariant(
-  plan: PlannedItem,
+  page: PdfPageInput,
   dst: string,
   quality: number,
   maxDim: number | null,
   keepExif: boolean,
   tools: AvailableTools,
 ): Promise<readonly [boolean, string]> {
-  const src = plan.source.path;
-  const srcFmt = plan.source.formatName;
-  const isAnimated = plan.source.isAnimated;
+  const src = page.sourcePath;
+  const srcFmt = page.sourceFormat;
+  const isAnimated = page.isAnimated;
 
   if (tools.magick) {
     const inputSpec = isAnimated ? `${src}[0]` : src;
@@ -272,14 +279,14 @@ interface EncodedPageCandidate {
 }
 
 async function tryEncodeCandidate(
-  plan: PlannedItem,
+  page: PdfPageInput,
   tmpFile: string,
   quality: number,
   maxDim: number | null,
   keepExif: boolean,
   tools: AvailableTools,
 ): Promise<readonly [EncodedPageCandidate | null, string | null]> {
-  const [ok, err] = await encodeJpegVariant(plan, tmpFile, quality, maxDim, keepExif, tools);
+  const [ok, err] = await encodeJpegVariant(page, tmpFile, quality, maxDim, keepExif, tools);
   if (!ok) {
     return [null, err || "Failed to encode JPEG page"];
   }
@@ -292,7 +299,7 @@ async function tryEncodeCandidate(
 }
 
 async function binarySearchQuality(
-  plan: PlannedItem,
+  page: PdfPageInput,
   tmpFile: string,
   lowQ: number,
   highQ: number,
@@ -309,7 +316,7 @@ async function binarySearchQuality(
 
   for (let i = 0; i < iterations && hi - lo > 2; i++) {
     const mid = Math.floor((lo + hi) / 2);
-    const [cand] = await tryEncodeCandidate(plan, tmpFile, mid, maxDim, keepExif, tools);
+    const [cand] = await tryEncodeCandidate(page, tmpFile, mid, maxDim, keepExif, tools);
     if (!cand) break;
     if (cand.jpegBytes.length <= budgetBytes) {
       best = cand;
@@ -323,7 +330,7 @@ async function binarySearchQuality(
 }
 
 async function encodeImageToPdfPage(
-  plan: PlannedItem,
+  page: PdfPageInput,
   config: OperationConfig,
   tools: AvailableTools,
   perImageBudgetBytes: number | null,
@@ -331,14 +338,14 @@ async function encodeImageToPdfPage(
   index: number,
 ): Promise<readonly [EncodedPageCandidate | null, string | null]> {
   const tmpFile = path.join(workDir, `page-${index}.jpg`);
-  const maxQuality = plan.quality ?? 85;
+  const maxQuality = page.quality ?? 85;
   const minQuality = Math.min(MIN_PDF_JPEG_QUALITY, maxQuality);
   // Strip EXIF/XMP bloat when fitting a strict MB cap so camera thumbnails don't eat the budget.
   const keepExif = perImageBudgetBytes !== null ? false : (config.keepExif ?? false);
 
   // Step 1: Try requested/default quality at full resolution
   const [initial, initErr] = await tryEncodeCandidate(
-    plan,
+    page,
     tmpFile,
     maxQuality,
     null,
@@ -356,7 +363,7 @@ async function encodeImageToPdfPage(
   let atMinQ: EncodedPageCandidate = initial;
   if (minQuality < maxQuality) {
     const [minCand] = await tryEncodeCandidate(
-      plan,
+      page,
       tmpFile,
       minQuality,
       null,
@@ -370,7 +377,7 @@ async function encodeImageToPdfPage(
 
     if (atMinQ.jpegBytes.length <= perImageBudgetBytes) {
       const best = await binarySearchQuality(
-        plan,
+        page,
         tmpFile,
         minQuality,
         maxQuality,
@@ -401,7 +408,7 @@ async function encodeImageToPdfPage(
 
     const targetStartQ = Math.min(75, maxQuality);
     const [resizedHi] = await tryEncodeCandidate(
-      plan,
+      page,
       tmpFile,
       targetStartQ,
       currentMaxDim,
@@ -415,7 +422,7 @@ async function encodeImageToPdfPage(
     const [resizedMin] =
       minQuality < targetStartQ
         ? await tryEncodeCandidate(
-            plan,
+            page,
             tmpFile,
             minQuality,
             currentMaxDim,
@@ -432,7 +439,7 @@ async function encodeImageToPdfPage(
         return [resizedMin, null];
       }
       const best = await binarySearchQuality(
-        plan,
+        page,
         tmpFile,
         minQuality,
         targetStartQ,
@@ -452,7 +459,7 @@ async function encodeImageToPdfPage(
 
 interface PdfPageUnit {
   readonly planIdx: number;
-  readonly virtualPlan: PlannedItem;
+  readonly input: PdfPageInput;
 }
 
 export async function executePdfBatch(
@@ -502,6 +509,12 @@ export async function executePdfBatch(
         planErrors.set(planIdx, plan.blockingError);
         continue;
       }
+      const pageInput: PdfPageInput = {
+        sourcePath: plan.source.path,
+        sourceFormat: plan.source.formatName,
+        isAnimated: plan.source.isAnimated,
+        quality: plan.quality,
+      };
       if (plan.source.mediaKind === "pdf") {
         const renderDir = path.join(tmpDir, `render-${planIdx}`);
         const [renderedPngs, renderErr] = await renderPdfPagesToPngs(plan.source.path, renderDir, tools);
@@ -512,23 +525,16 @@ export async function executePdfBatch(
         for (const pngPath of renderedPngs) {
           pageUnits.push({
             planIdx,
-            virtualPlan: {
-              ...plan,
-              source: {
-                ...plan.source,
-                path: pngPath,
-                filename: path.basename(pngPath),
-                ext: "png",
-                formatName: "png",
-                mediaKind: "image",
-                hasAlpha: false,
-                isAnimated: false,
-              },
+            input: {
+              ...pageInput,
+              sourcePath: pngPath,
+              sourceFormat: "png",
+              isAnimated: false,
             },
           });
         }
       } else {
-        pageUnits.push({ planIdx, virtualPlan: plan });
+        pageUnits.push({ planIdx, input: pageInput });
       }
     }
 
@@ -540,7 +546,7 @@ export async function executePdfBatch(
     const workers = maxWorkers ?? Math.min(pageUnits.length || 1, os.availableParallelism() || 4, 8);
     const encodedUnits = await mapPool(pageUnits, workers, async (unit, unitIdx) => {
       const [candidate, error] = await encodeImageToPdfPage(
-        unit.virtualPlan,
+        unit.input,
         config,
         tools,
         perImageBudgetBytes,
