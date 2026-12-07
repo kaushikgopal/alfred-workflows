@@ -24,7 +24,13 @@ import {
   type OperationConfig,
 } from "../workflow/lib/planner.ts";
 import { probeImage, probeMedia, type MediaInfo } from "../workflow/lib/probe.ts";
-import { parseQuality } from "../workflow/bin/ui_bridge.ts";
+import {
+  extractRequestedFormat,
+  parseBool,
+  parseFileArgs,
+  parseFormat,
+  parseQuality,
+} from "../workflow/bin/ui_bridge.ts";
 import { detectTools, type AvailableTools } from "../workflow/lib/tools.ts";
 
 function validMaxSizeMb(value: string) {
@@ -223,6 +229,42 @@ describe("Media Optimize & Convert workflow", () => {
 
   after(() => {
     fs.rmSync(baseTmp, { recursive: true, force: true });
+  });
+
+  it("parses Alfred Convert selected files across JSON, tab, and fallback inputs", () => {
+    const rawArgs = [
+      '[" /tmp/a.png ", "", 7, "/tmp/b.png", "/tmp/a.png", "format:PDF"]',
+      "\t/tmp/a.png\tformat:webp\t/tmp/c.png\t",
+      "",
+    ];
+
+    assert.deepEqual(parseFileArgs(rawArgs), ["/tmp/a.png", "/tmp/b.png", "/tmp/c.png"]);
+    assert.equal(extractRequestedFormat(rawArgs), "pdf");
+    assert.equal(extractRequestedFormat(["/tmp/a.png"]), null);
+    assert.deepEqual(
+      parseFileArgs(["[not json]", '{"files":[]}']),
+      ["[not json]", '{"files":[]}'],
+    );
+  });
+
+  it("parses Alfred Convert format arguments and defaults", () => {
+    assert.equal(parseFormat(""), "webp");
+    assert.equal(parseFormat(" JPEG "), "jpeg");
+    assert.equal(parseFormat('{"value":"PDF"}'), "pdf");
+    assert.equal(parseFormat('{"name":"PDF"}'), '{"name":"pdf"}');
+    assert.equal(parseFormat("{broken"), "{broken");
+  });
+
+  it("parses Alfred Convert boolean settings and defaults", () => {
+    assert.equal(parseBool(null, true), true);
+    assert.equal(parseBool(undefined, true), true);
+    assert.equal(parseBool("", true), true);
+    for (const value of ["1", "true", "yes", "on"]) {
+      assert.equal(parseBool(value), true);
+    }
+    for (const value of ["0", "false", "no", "off", "unknown"]) {
+      assert.equal(parseBool(value), false);
+    }
   });
 
   function copyFixture(key: keyof Fixtures, destDir: string): string {
