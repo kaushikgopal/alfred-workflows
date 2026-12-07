@@ -299,3 +299,35 @@ test("generation accepts a missing optional Unicode catalog", () => {
     fs.rmSync(fixture.root, { recursive: true, force: true });
   }
 });
+
+test("Unicode generation excludes duplicates, whitespace, nonprinting characters, and marks", () => {
+  const script = `
+import importlib.util
+import json
+import sys
+
+spec = importlib.util.spec_from_file_location("generate_unicode", sys.argv[1])
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+module.BLOCKS = (
+    (0x0041, 0x0041, "duplicate"),
+    (0x0020, 0x0020, "whitespace"),
+    (0x00AD, 0x00AD, "nonprinting"),
+    (0x0300, 0x0300, "mark"),
+    (0x0042, 0x0042, "valid"),
+)
+items = [
+    item
+    for _, _, _, block_items in module.generate_items({"A"})
+    for item in block_items
+ ]
+print(json.dumps([item["arg"] for item in items]))
+`;
+  const result = spawnSync("python3", ["-c", script, generatorPath], {
+    encoding: "utf8",
+    timeout: 15_000,
+  });
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), ["B"]);
+});
