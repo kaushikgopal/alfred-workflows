@@ -1264,7 +1264,11 @@ cp "$input" "$output"`;
           ids: {
             file_list: {
               data: {
-                src: Array<{ "row_title.text": string; "row_detail.text": string }>;
+                src: Array<{
+                  "row_title.text": string;
+                  "row_detail.text": string;
+                  "row_detail.colour": string;
+                }>;
               };
             };
           };
@@ -1282,6 +1286,7 @@ cp "$input" "$output"`;
         execFileSync(bridge, ["measure", "webp", "86", "0", "1", png], { encoding: "utf8" }),
       ) as UiResponse;
       assert.match(measJson.update.ids.file_list.data.src[0]["row_detail.text"], /Measured:/);
+      assert.equal(measJson.update.ids.file_list.data.src[0]["row_detail.colour"], "systemBlueColor");
       assert.equal(fs.existsSync(path.join(d, "alpha-p3.webp")), false);
 
       const convJson = JSON.parse(
@@ -1817,6 +1822,33 @@ exit 9`,
       assert.match(jpgPayload.alfredworkflow.variables.notif_text, /Saved 2 files/);
       assert.ok(fs.existsSync(path.join(d, "sample deck-page-01.jpg")));
       assert.ok(fs.existsSync(path.join(d, "sample deck-page-02.jpg")));
+
+      const bridgePdfPath = path.join(d, "bridge-export.pdf");
+      fs.copyFileSync(pdfPath, bridgePdfPath);
+      const pageUiJson = JSON.parse(
+        execFileSync(
+          path.join(WORKFLOW_DIR, "convert.alfredui", "scripts", "bridge.sh"),
+          ["convert", "png", "86", "0", "1", bridgePdfPath],
+          { encoding: "utf8" },
+        ),
+      ) as {
+        update: {
+          ids: {
+            file_list: {
+              data: {
+                src: Array<{ "row_title.text": string; "row_detail.text": string }>;
+              };
+            };
+            status_label: { text: string };
+          };
+        };
+      };
+      const pageRow = pageUiJson.update.ids.file_list.data.src[0];
+      assert.match(pageRow["row_title.text"], /bridge-export-page-01\.png/);
+      assert.match(pageRow["row_detail.text"], /✓ Saved 2 files/);
+      assert.match(pageUiJson.update.ids.status_label.text, /✓ 1 saved/);
+      assert.ok(fs.existsSync(path.join(d, "bridge-export-page-01.png")));
+      assert.ok(fs.existsSync(path.join(d, "bridge-export-page-02.png")));
 
       // 6. ui_bridge init/measure for PDF
       const bridge = path.join(WORKFLOW_DIR, "convert.alfredui", "scripts", "bridge.sh");
