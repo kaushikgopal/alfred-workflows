@@ -12,9 +12,32 @@ ObjC.import("Foundation");
 
 const USER_AGENT =
   "WorldTimeAlfred/1.1 (https://github.com/kaushikgopal/alfred-workflows)";
-const WEATHER_TTL_MS = 30 * 60 * 1000;
-const POLLEN_TTL_MS = 6 * 60 * 60 * 1000;
-const NONE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+
+function readUtf8(filePath) {
+  const value = $.NSString.stringWithContentsOfFileEncodingError(
+    filePath,
+    $.NSUTF8StringEncoding,
+    null
+  );
+  if (!value || value.isNil()) {
+    throw new Error("Could not read file: " + filePath);
+  }
+  return value.js;
+}
+
+function loadCacheContract() {
+  const args = ObjC.deepUnwrap($.NSProcessInfo.processInfo.arguments);
+  // The process vector contains osascript, -l, and JavaScript before the script path.
+  const scriptPath = args[3];
+  if (typeof scriptPath !== "string" || !scriptPath) {
+    throw new Error("Could not locate workflow script");
+  }
+  const slash = scriptPath.lastIndexOf("/");
+  const workflowDir = slash < 0 ? "." : scriptPath.slice(0, slash);
+  return JSON.parse(readUtf8(workflowDir + "/cache-contract.json"));
+}
+
+const CACHE_CONTRACT = loadCacheContract();
 const MATCH_RADIUS_KM = 65;
 
 function fileExists(path) {
@@ -227,9 +250,9 @@ function copyLocalPhoto(fileUrl, destPath) {
 }
 
 function fetchPhoto(city, imagesDir) {
-  const jpgPath = `${imagesDir}/${city.slug}.jpg`;
-  const nonePath = `${imagesDir}/${city.slug}.none`;
-  const overrideMarker = `${imagesDir}/${city.slug}.override`;
+  const jpgPath = `${imagesDir}/${city.slug}${CACHE_CONTRACT.files.photo}`;
+  const nonePath = `${imagesDir}/${city.slug}${CACHE_CONTRACT.files.noPhoto}`;
+  const overrideMarker = `${imagesDir}/${city.slug}${CACHE_CONTRACT.files.override}`;
 
   // Tier 1: Custom photo override (https:// or file://)
   if (city.customPhoto) {
@@ -248,7 +271,7 @@ function fetchPhoto(city, imagesDir) {
   }
 
   if (fileExists(jpgPath)) return;
-  if (fileExists(nonePath) && fileAgeMs(nonePath) < NONE_TTL_MS) return;
+  if (fileExists(nonePath) && fileAgeMs(nonePath) < CACHE_CONTRACT.ttlMs.noPhoto) return;
 
   // Tier 2: English Wikipedia lead photo -> Tier 3: Wikivoyage landscape -> Tier 4: Nearby Wikipedia landmark
   const search = { failed: false };
@@ -375,8 +398,8 @@ function fetchGooglePollen(lat, lon, apiKey) {
 
 function fetchWeather(city, weatherDir) {
   if (typeof city.lat !== "number" || typeof city.lon !== "number") return;
-  const outPath = `${weatherDir}/${city.slug}.json`;
-  if (fileExists(outPath) && fileAgeMs(outPath) < WEATHER_TTL_MS) return;
+  const outPath = `${weatherDir}/${city.slug}${CACHE_CONTRACT.files.weather}`;
+  if (fileExists(outPath) && fileAgeMs(outPath) < CACHE_CONTRACT.ttlMs.weather) return;
 
   const lat = city.lat.toFixed(2);
   const lon = city.lon.toFixed(2);
@@ -451,8 +474,8 @@ function fetchPollenCache(city, pollenDir) {
   if (typeof city.lat !== "number" || typeof city.lon !== "number") return;
   const googleKey = getEnv("google_pollen_api_key", "").trim();
   if (!googleKey) return;
-  const outPath = `${pollenDir}/${city.slug}.json`;
-  if (fileExists(outPath) && fileAgeMs(outPath) < POLLEN_TTL_MS) return;
+  const outPath = `${pollenDir}/${city.slug}${CACHE_CONTRACT.files.pollen}`;
+  if (fileExists(outPath) && fileAgeMs(outPath) < CACHE_CONTRACT.ttlMs.pollen) return;
 
   const lat = city.lat.toFixed(2);
   const lon = city.lon.toFixed(2);
@@ -521,16 +544,16 @@ function run(argv) {
   }
   if (batch.length === 0) return "";
 
-  const imagesDir = `${cacheBase}/images`;
-  const weatherDir = `${cacheBase}/weather`;
-  const pollenDir = `${cacheBase}/pollen`;
+  const imagesDir = `${cacheBase}/${CACHE_CONTRACT.paths.images}`;
+  const weatherDir = `${cacheBase}/${CACHE_CONTRACT.paths.weather}`;
+  const pollenDir = `${cacheBase}/${CACHE_CONTRACT.paths.pollen}`;
   ensureDir(imagesDir);
   ensureDir(weatherDir);
   ensureDir(pollenDir);
   for (let i = 0; i < batch.length; i++) {
     const c = batch[i];
-    const lockPath = `${cacheBase}/.lock-${c.slug}`;
-    if (fileExists(lockPath) && fileAgeMs(lockPath) < 30 * 1000) {
+    const lockPath = `${cacheBase}/${CACHE_CONTRACT.paths.lockPrefix}${c.slug}`;
+    if (fileExists(lockPath) && fileAgeMs(lockPath) < CACHE_CONTRACT.ttlMs.lock) {
       continue;
     }
     writeAtomic(lockPath, String($.NSProcessInfo.processInfo.processIdentifier));

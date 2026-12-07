@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "2",
+  "paths": {
+    "images": "images",
+    "weather": "weather",
+    "pollen": "pollen",
+    "previews": "previews",
+    "schemaMarker": ".schema_version",
+    "lockPrefix": ".lock-"
+  },
+  "files": {
+    "weather": ".json",
+    "pollen": ".json",
+    "photo": ".jpg",
+    "noPhoto": ".none",
+    "override": ".override"
+  },
+  "ttlMs": {
+    "weather": 1800000,
+    "pollen": 21600000,
+    "noPhoto": 1209600000,
+    "lock": 30000
+  },
+  "clearPaths": "images weather pollen previews schemaMarker"
+}

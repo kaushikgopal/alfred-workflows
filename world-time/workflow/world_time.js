@@ -30,25 +30,20 @@ function getEnv(name, fallback) {
   return val.js;
 }
 
-const WEATHER_TTL_MS = 30 * 60 * 1000;
-const POLLEN_TTL_MS = 6 * 60 * 60 * 1000;
-const NONE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
-const CACHE_SCHEMA_VERSION = "2";
-
-function ensureCacheSchema(cacheBase) {
+function ensureCacheSchema(cacheBase, contract) {
   const fm = $.NSFileManager.defaultManager;
-  const marker = cacheBase + "/.schema_version";
+  const marker = cacheBase + "/" + contract.paths.schemaMarker;
   if (fm.fileExistsAtPath(marker)) {
     try {
-      if (readUtf8(marker).trim() === CACHE_SCHEMA_VERSION) return;
+      if (readUtf8(marker).trim() === contract.schemaVersion) return;
     } catch (_) {
       // Fall through and reset stale weather/pollen caches
     }
   }
   fm.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(cacheBase, true, $(), $());
-  fm.removeItemAtPathError(cacheBase + "/weather", $());
-  fm.removeItemAtPathError(cacheBase + "/pollen", $());
-  $(CACHE_SCHEMA_VERSION).writeToFileAtomicallyEncodingError(
+  fm.removeItemAtPathError(cacheBase + "/" + contract.paths.weather, $());
+  fm.removeItemAtPathError(cacheBase + "/" + contract.paths.pollen, $());
+  $(contract.schemaVersion).writeToFileAtomicallyEncodingError(
     marker,
     true,
     $.NSUTF8StringEncoding,
@@ -71,9 +66,9 @@ function makeCacheDir() {
   );
 }
 
-function makePreviewWriter(cacheBase) {
+function makePreviewWriter(cacheBase, contract) {
   const fm = $.NSFileManager.defaultManager;
-  const previewDir = cacheBase + "/previews";
+  const previewDir = cacheBase + "/" + contract.paths.previews;
   let dirReady = false;
 
   return function writePreview(slug, html) {
@@ -156,6 +151,7 @@ function parseCustomPhotos(raw) {
 function run(argv) {
   const query = argv && argv.length > 0 ? argv.join(" ") : "";
   const cwd = $.NSFileManager.defaultManager.currentDirectoryPath.js;
+  const cacheContract = JSON.parse(readUtf8(cwd + "/cache-contract.json"));
 
   const tz = loadCommonJs(cwd + "/lib/tz.js");
   const sun = loadCommonJs(cwd + "/lib/sun.js");
@@ -180,7 +176,7 @@ function run(argv) {
   const customPhotos = parseCustomPhotos(getEnv("custom_city_photos", ""));
 
   const cacheBase = makeCacheDir();
-  ensureCacheSchema(cacheBase);
+  ensureCacheSchema(cacheBase, cacheContract);
   const iconDataCache = new Map();
   function resolveIconUrl(iconRel) {
     if (!iconRel) return "";
@@ -191,10 +187,10 @@ function run(argv) {
   }
 
   const fm = $.NSFileManager.defaultManager;
-  const imagesDir = cacheBase + "/images";
-  const weatherDir = cacheBase + "/weather";
-  const pollenDir = cacheBase + "/pollen";
-  const writePreview = makePreviewWriter(cacheBase);
+  const imagesDir = cacheBase + "/" + cacheContract.paths.images;
+  const weatherDir = cacheBase + "/" + cacheContract.paths.weather;
+  const pollenDir = cacheBase + "/" + cacheContract.paths.pollen;
+  const writePreview = makePreviewWriter(cacheBase, cacheContract);
   const pendingBySlug = new Map();
   const trimmedQuery = query.trim();
   const allowFetch = fetchExtras && (trimmedQuery.length === 0 || trimmedQuery.length >= 3);
@@ -211,9 +207,9 @@ function run(argv) {
       customPhotos.get(cityShort.toLowerCase()) ||
       "";
 
-    const jpgPath = imagesDir + "/" + slug + ".jpg";
-    const nonePath = imagesDir + "/" + slug + ".none";
-    const overridePath = imagesDir + "/" + slug + ".override";
+    const jpgPath = imagesDir + "/" + slug + cacheContract.files.photo;
+    const nonePath = imagesDir + "/" + slug + cacheContract.files.noPhoto;
+    const overridePath = imagesDir + "/" + slug + cacheContract.files.override;
     let needPhoto = false;
     let existingOverride = "";
     if (fm.fileExistsAtPath(overridePath)) {
@@ -234,12 +230,12 @@ function run(argv) {
       photoUrl = readDataUri(jpgPath, "image/jpeg");
     } else if (
       place.tz !== "UTC" &&
-      (customPhoto || !fm.fileExistsAtPath(nonePath) || fileAgeMs(nonePath) >= NONE_TTL_MS)
+      (customPhoto || !fm.fileExistsAtPath(nonePath) || fileAgeMs(nonePath) >= cacheContract.ttlMs.noPhoto)
     ) {
       needPhoto = true;
     }
 
-    const weatherPath = weatherDir + "/" + slug + ".json";
+    const weatherPath = weatherDir + "/" + slug + cacheContract.files.weather;
     let needWeather = false;
     let needGooglePollen = false;
     if (typeof place.lat === "number" && typeof place.lon === "number") {
@@ -249,7 +245,7 @@ function run(argv) {
         } catch (_) {
           weatherData = null;
         }
-        if (fileAgeMs(weatherPath) >= WEATHER_TTL_MS) {
+        if (fileAgeMs(weatherPath) >= cacheContract.ttlMs.weather) {
           needWeather = true;
         }
       } else {
@@ -257,7 +253,7 @@ function run(argv) {
       }
 
       if (hasGooglePollenKey) {
-        const pollenPath = pollenDir + "/" + slug + ".json";
+        const pollenPath = pollenDir + "/" + slug + cacheContract.files.pollen;
         if (fm.fileExistsAtPath(pollenPath)) {
           try {
             const pRec = JSON.parse(readUtf8(pollenPath));
@@ -267,7 +263,7 @@ function run(argv) {
           } catch (_) {
             // Ignore malformed pollen cache
           }
-          if (fileAgeMs(pollenPath) >= POLLEN_TTL_MS) {
+          if (fileAgeMs(pollenPath) >= cacheContract.ttlMs.pollen) {
             needGooglePollen = true;
           }
         } else {
