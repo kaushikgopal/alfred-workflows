@@ -4,12 +4,10 @@
 
 Modern workflows live under `<slug>/workflow/` (with optional `<slug>/tests/`) so scripts, Alfred 6 UI JSON (`.alfredui/`), and `info.plist` stay diffable in git.
 
-Legacy `.alfredextension` and `.alfredworkflow` files at the repo root are historical; leave them as-is.
-
 ## What to Track vs. Omit
 
 - **Track:** `workflow/info.plist`, workflow scripts, `.alfredui/` packages, custom icons, and tests.
-- **Omit:** packaged `*/*.alfredworkflow` archives (built by CI and published to the rolling `latest` GitHub Release), runtime `prefs.plist`, `__pycache__/`, `.DS_Store`, upstream Alfred Gallery screenshots (`images/about/`), and multi-megabyte upstream or regeneratable asset dumps (such as `emoji-search`'s upstream emoji PNGs and generated Unicode SVGs).
+- **Omit:** packaged `*.alfredworkflow` archives (built by CI and published to the rolling `latest` GitHub Release), runtime `prefs.plist`, `__pycache__/`, `.DS_Store`, upstream Alfred Gallery screenshots (`images/about/`), and multi-megabyte upstream or regeneratable asset dumps (such as `emoji-search`'s upstream emoji PNGs and generated Unicode SVGs).
 
 ## Packaging a Workflow
 

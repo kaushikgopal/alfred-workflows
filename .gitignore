@@ -3,5 +3,5 @@ node_modules/
 __pycache__/
 *.pyc
 prefs.plist
-*/*.alfredworkflow
+*.alfredworkflow
 emoji-search/workflow/icons/*.svg
