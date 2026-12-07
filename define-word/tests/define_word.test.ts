@@ -18,6 +18,7 @@ import {
   selectNewPhoneticCandidates,
   type AlfredItem,
   type AlfredResponse,
+  type PhoneticBatch,
 } from "../workflow/lib/merge.ts";
 import { doubleMetaphone, editDistance } from "../workflow/lib/metaphone.ts";
 import {
@@ -232,7 +233,7 @@ describe("datamuse client", () => {
     assert.equal(formatDatamuseDef("plain definition"), "plain definition");
   });
 
-  it("rejects contradictory result variants at compile time", () => {
+  it("rejects contradictory results and mixed phonetic batches at compile time", () => {
     const apiSuccess: DatamuseResult = { ok: true, source: "api", words: [] };
     const failure: DatamuseResult = { ok: false, source: "error", words: [] };
 
@@ -243,6 +244,14 @@ describe("datamuse client", () => {
       ok: false,
       source: "error",
       words: [{ word: "giraffe", score: 1, defs: [] }],
+    };
+    const mixedBatch: PhoneticBatch = {
+      source: "datamuse",
+      candidates: [
+        { word: "giraffe", defs: [], source: "datamuse" },
+        // @ts-expect-error Offline candidates cannot enter a Datamuse batch.
+        { word: "phase", source: "offline" },
+      ],
     };
 
     assert.equal(apiSuccess.ok, true);
@@ -436,12 +445,15 @@ describe("merge and formatting", () => {
       },
     ];
 
-    const selected = selectNewPhoneticCandidates("faze", defineItems, [
-      { word: "faze", source: "datamuse" },
-      { word: "phase", defs: ["(n.) a distinct period"], source: "datamuse" },
-    ]);
+    const selected = selectNewPhoneticCandidates("faze", defineItems, {
+      source: "datamuse",
+      candidates: [
+        { word: "faze", defs: [], source: "datamuse" },
+        { word: "phase", defs: ["(n.) a distinct period"], source: "datamuse" },
+      ],
+    });
     assert.deepEqual(
-      selected.map((c) => c.word),
+      selected.candidates.map((c) => c.word),
       ["phase"],
     );
 
