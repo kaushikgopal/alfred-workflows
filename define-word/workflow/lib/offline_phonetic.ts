@@ -3,7 +3,6 @@ import path from "node:path";
 import { doubleMetaphone, editDistance } from "./metaphone.ts";
 
 export interface PhoneticIndex {
-  readonly version: number;
   readonly primary: Record<string, string[]>;
   readonly secondary: Record<string, string[]>;
 }
@@ -56,7 +55,7 @@ export function buildPhoneticIndex(words: Iterable<string>): PhoneticIndex {
     }
   }
 
-  return { version: INDEX_VERSION, primary, secondary };
+  return { primary, secondary };
 }
 
 function writeShardedIndex(shardsDir: string, index: PhoneticIndex): void {
@@ -201,7 +200,7 @@ export function lookupOfflinePhoneticCached(
     if (qSecondary && shard.secondary[qSecondary]) secondary[qSecondary] = shard.secondary[qSecondary];
   }
 
-  return findOfflinePhoneticMatches(query, { version: INDEX_VERSION, primary, secondary }, limit);
+  return findOfflinePhoneticMatches(query, { primary, secondary }, limit);
 }
 
 /**
