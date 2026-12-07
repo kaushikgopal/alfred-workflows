@@ -19,7 +19,8 @@ import {
 import {
   computePdfImageBudgetBytes,
   parseMaxSizeMb,
-  planBatch,
+  planBatch as planBatchWithExistsFn,
+  planPdfPageOutputPath,
   planUniquePath,
   type OperationConfig,
 } from "../workflow/lib/planner.ts";
@@ -37,6 +38,15 @@ function validMaxSizeMb(value: string) {
   const parsed = parseMaxSizeMb(value);
   assert.ok(parsed, `Expected valid max size: ${value}`);
   return parsed;
+}
+
+function planBatch(
+  items: readonly MediaInfo[],
+  config: OperationConfig,
+  tools: AvailableTools,
+  existsFn: (candidate: string) => boolean = fs.existsSync,
+) {
+  return planBatchWithExistsFn(items, config, tools, existsFn);
 }
 
 const TESTS_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -459,6 +469,31 @@ exit 2`,
     const p2 = planUniquePath("/tmp/a.jpg", "webp", "", reserved, (p) => existing.has(p));
     assert.equal(p1, "/tmp/a-3.webp");
     assert.equal(p2, "/tmp/a-4.webp");
+  });
+
+  it("plans media and PDF page outputs with an injected filesystem predicate", async () => {
+    const image = await probeImage(fixtures.png, tools);
+    const directory = path.dirname(image.path);
+    const stem = path.parse(image.path).name;
+    const firstWebp = path.join(directory, `${stem}.webp`);
+    const imagePlan = planBatchWithExistsFn(
+      [image],
+      { mode: "convert", targetFormat: "webp" },
+      tools,
+      (candidate) => candidate === firstWebp,
+    )[0];
+    assert.equal(imagePlan.outputFilename, `${stem}-2.webp`);
+
+    const firstPage = path.join(directory, `${stem}-page-01.png`);
+    const pagePath = planPdfPageOutputPath(
+      image.path,
+      1,
+      2,
+      "png",
+      new Set(),
+      (candidate) => candidate === firstPage,
+    );
+    assert.equal(pagePath, path.join(directory, `${stem}-page-01-2.png`));
   });
 
   it("warns about missing tools on a clean machine", async () => {
@@ -1269,6 +1304,16 @@ exit 9`,
       assert.match(convJson.update.ids.status_label.text, /✓ Saved combined-2\.pdf/);
       assert.equal(convJson.update.ids.status_label.colour, "systemGreenColor");
       assert.equal(fs.existsSync(path.join(d, "combined-2.pdf")), true);
+
+      const collisionInitJson = JSON.parse(
+        execFileSync(bridge, ["init", "pdf", "85", "0", "1", "max_size_mb=1", png, jpg], {
+          encoding: "utf8",
+        }),
+      ) as PdfUiResponse;
+      assert.match(
+        collisionInitJson.update.ids.file_list.data.src[0]["row_title.text"],
+        /Page 1 of combined-2-2\.pdf/,
+      );
     });
   });
 
