@@ -458,6 +458,47 @@ function fetchPollenCache(city, pollenDir) {
   writeAtomic(outPath, JSON.stringify({ fetchedAt: Date.now(), data: data || null }));
 }
 
+function parseCityRecord(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+
+  const city = value;
+  if (
+    typeof city.slug !== "string" ||
+    city.slug.length < 1 ||
+    city.slug.length > 80 ||
+    !/^[a-z0-9-]+$/.test(city.slug) ||
+    typeof city.city !== "string" ||
+    city.city.trim().length === 0 ||
+    typeof city.country !== "string" ||
+    (
+      city.lat !== null &&
+      (typeof city.lat !== "number" || !Number.isFinite(city.lat) || city.lat < -90 || city.lat > 90)
+    ) ||
+    (
+      city.lon !== null &&
+      (typeof city.lon !== "number" || !Number.isFinite(city.lon) || city.lon < -180 || city.lon > 180)
+    ) ||
+    (city.customPhoto !== null && typeof city.customPhoto !== "string") ||
+    typeof city.needPhoto !== "boolean" ||
+    typeof city.needWeather !== "boolean" ||
+    typeof city.needGooglePollen !== "boolean"
+  ) {
+    return null;
+  }
+
+  return {
+    slug: city.slug,
+    city: city.city,
+    country: city.country,
+    lat: city.lat,
+    lon: city.lon,
+    customPhoto: city.customPhoto,
+    needPhoto: city.needPhoto,
+    needWeather: city.needWeather,
+    needGooglePollen: city.needGooglePollen,
+  };
+}
+
 function run(argv) {
   if (!argv || argv.length < 2) return "";
   const cacheBase = argv[0];
@@ -469,14 +510,20 @@ function run(argv) {
   }
   if (!Array.isArray(cities) || cities.length === 0) return "";
 
+  const batch = [];
+  const candidates = cities.slice(0, 8);
+  for (let i = 0; i < candidates.length; i++) {
+    const city = parseCityRecord(candidates[i]);
+    if (city) batch.push(city);
+  }
+  if (batch.length === 0) return "";
+
   const imagesDir = `${cacheBase}/images`;
   const weatherDir = `${cacheBase}/weather`;
   const pollenDir = `${cacheBase}/pollen`;
   ensureDir(imagesDir);
   ensureDir(weatherDir);
   ensureDir(pollenDir);
-
-  const batch = cities.slice(0, 8);
   for (let i = 0; i < batch.length; i++) {
     const c = batch[i];
     const lockPath = `${cacheBase}/.lock-${c.slug}`;

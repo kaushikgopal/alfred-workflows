@@ -590,19 +590,36 @@ async function runFetchMeta(
   const cacheDir = path.join(tmp, "cache");
   fs.mkdirSync(path.join(cacheDir, "images"), { recursive: true });
   seed(cacheDir);
+  let workerFailure: unknown = null;
   try {
     await promisify(execFile)(
       "/usr/bin/osascript",
       ["-l", "JavaScript", path.join(workflowDir, "fetch_meta.js"), cacheDir, JSON.stringify(cities)],
       { env: { ...process.env, CURL_HOME: tmp, google_pollen_api_key: "" } }
     );
+  } catch (error) {
+    workerFailure = error;
   } finally {
-    server.close();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+  if (workerFailure !== null) {
+    fs.rmSync(tmp, { recursive: true, force: true });
+    throw workerFailure;
   }
   return { cacheDir, requests, cleanup: () => fs.rmSync(tmp, { recursive: true, force: true }) };
 }
 
-const photoCity = { slug: "testville", city: "Testville", country: "Nowhere", lat: 10, lon: 20, needPhoto: true };
+const photoCity = {
+  slug: "testville",
+  city: "Testville",
+  country: "Nowhere",
+  lat: 10,
+  lon: 20,
+  customPhoto: null as string | null,
+  needPhoto: true,
+  needWeather: false,
+  needGooglePollen: false,
+};
 
 const foundPhotoSearch = JSON.stringify({
   query: {
@@ -725,5 +742,130 @@ test("e2e JXA: ./world_time.js runs via macOS osascript and returns valid Alfred
       assert.ok(ql && ql.startsWith("file://"), `missing quicklookurl for query: ${q}`);
       assert.ok(fs.existsSync(fileURLToPath(ql)), `preview HTML file missing for query: ${q}`);
     }
+  }
+});
+
+test("fetch_meta: rejects a path-escaping city slug before writing a local photo", async () => {
+  const city = {
+    ...photoCity,
+    slug: "../../victim",
+    customPhoto: "",
+    needWeather: false,
+    needGooglePollen: false,
+  };
+  let victimPath = "";
+  const run = await runFetchMeta(
+    () => ({ status: 500, body: "unexpected network request" }),
+    (cacheDir) => {
+      const sourcePath = path.join(cacheDir, "source.jpg");
+      victimPath = path.join(path.dirname(cacheDir), "victim.jpg");
+      fs.writeFileSync(sourcePath, "local photo");
+      fs.writeFileSync(victimPath, "keep existing file");
+      city.customPhoto = `file://${sourcePath}`;
+    },
+    [city]
+  );
+  try {
+    assert.equal(fs.readFileSync(victimPath, "utf8"), "keep existing file");
+    assert.deepEqual(run.requests, []);
+  } finally {
+    run.cleanup();
+  }
+});
+
+test("fetch_meta: skips IPC records with malformed fields before filesystem or network work", async () => {
+  const valid = {
+    ...photoCity,
+    customPhoto: null,
+    needWeather: false,
+    needGooglePollen: false,
+  };
+  const malformedPhotoFlag = { ...valid, needPhoto: "false" };
+  const malformed: Array<{ name: string; city: Record<string, unknown> }> = [
+    { name: "array record", city: [] as unknown as Record<string, unknown> },
+    { name: "empty slug", city: { ...valid, slug: "" } },
+    { name: "unsafe slug", city: { ...valid, slug: "bad/slug" } },
+    { name: "oversized slug", city: { ...valid, slug: "a".repeat(81) } },
+    { name: "empty city", city: { ...valid, city: "" } },
+    { name: "non-string city", city: { ...valid, city: 42 } },
+    { name: "non-string country", city: { ...valid, country: 42 } },
+    { name: "non-number latitude", city: { ...valid, lat: "10" } },
+    { name: "out-of-range latitude", city: { ...valid, lat: 91 } },
+    { name: "non-number longitude", city: { ...valid, lon: "20" } },
+    { name: "out-of-range longitude", city: { ...valid, lon: 181 } },
+    { name: "non-string custom photo", city: { ...valid, customPhoto: 42, needPhoto: false } },
+    { name: "missing custom photo", city: { ...valid, customPhoto: undefined } },
+    { name: "non-boolean photo flag", city: malformedPhotoFlag },
+    { name: "non-boolean weather flag", city: { ...valid, needWeather: 1 } },
+    { name: "non-boolean pollen flag", city: { ...valid, needGooglePollen: "false" } },
+    { name: "null record", city: null as unknown as Record<string, unknown> },
+  ];
+  const observations: Array<Record<string, unknown>> = [];
+  for (const c of malformed) {
+    try {
+      const run = await runFetchMeta(
+        () => ({ status: 500, body: "unexpected network request" }),
+        () => {},
+        [c.city]
+      );
+      try {
+        observations.push({
+          name: c.name,
+          workerFailed: false,
+          requests: run.requests.length,
+          cacheEntries: fs.readdirSync(run.cacheDir).sort(),
+          imageFiles: fs.readdirSync(path.join(run.cacheDir, "images")),
+        });
+      } finally {
+        run.cleanup();
+      }
+    } catch (_) {
+      observations.push({ name: c.name, workerFailed: true });
+    }
+  }
+  assert.deepEqual(
+    observations,
+    malformed.map((c) => ({ name: c.name, workerFailed: false, requests: 0, cacheEntries: ["images"], imageFiles: [] }))
+  );
+
+  const following = await runFetchMeta(
+    () => ({ status: 200, body: '{"batchcomplete":true}' }),
+    () => {},
+    [malformedPhotoFlag, { ...valid, slug: "following" }]
+  );
+  try {
+    assert.equal(following.requests.length, 5);
+    assert.deepEqual(fs.readdirSync(path.join(following.cacheDir, "images")), ["following.none"]);
+  } finally {
+    following.cleanup();
+  }
+
+  const partialCoords = await runFetchMeta(
+    () => ({ status: 200, body: '{"batchcomplete":true}' }),
+    () => {},
+    [{ ...valid, slug: "partial-coords", lat: null }]
+  );
+  try {
+    assert.equal(partialCoords.requests.length, 4);
+    assert.deepEqual(fs.readdirSync(path.join(partialCoords.cacheDir, "images")), ["partial-coords.none"]);
+  } finally {
+    partialCoords.cleanup();
+  }
+
+  const firstEight = [
+    malformedPhotoFlag,
+    ...Array.from({ length: 7 }, (_, i) => ({ ...valid, slug: `valid-${i}`, needPhoto: false })),
+    { ...valid, slug: "ninth", needPhoto: true },
+  ];
+  const noBackfill = await runFetchMeta(
+    () => ({ status: 200, body: '{"batchcomplete":true}' }),
+    () => {},
+    firstEight
+  );
+  try {
+    assert.deepEqual(noBackfill.requests, []);
+    assert.deepEqual(fs.readdirSync(path.join(noBackfill.cacheDir, "images")), []);
+  } finally {
+    noBackfill.cleanup();
   }
 });
