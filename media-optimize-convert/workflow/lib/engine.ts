@@ -11,7 +11,7 @@ import {
   type OperationConfig,
   type PlannedItem,
 } from "./planner.ts";
-import { mapPool } from "./probe.ts";
+import { mapPool, workerCount } from "./worker_pool.ts";
 import { renderPdfPagesToPngs } from "./pdf_renderer.ts";
 import { runCommand } from "./process.ts";
 import { atomicMoveNoClobber } from "./publication.ts";
@@ -455,8 +455,7 @@ async function executePdfToImages(
 
   const dstFmt = plan.effectiveFormat;
   const targetExt = FORMAT_EXT[dstFmt] ?? dstFmt;
-  const workers = Math.min(renderedPngs.length, os.availableParallelism() || 4, 8);
-  const encodedResults = await mapPool(renderedPngs, workers, async (pngPath, idx) => {
+  const encodedResults = await mapPool(renderedPngs, workerCount(renderedPngs.length), async (pngPath, idx) => {
     if (dstFmt === "png") {
       return { tmpPath: pngPath as string | null, err: null as string | null };
     }
@@ -631,8 +630,10 @@ export function executeBatch(
   config: OperationConfig,
   tools: AvailableTools,
   dryRunMeasure = false,
-  maxWorkers?: number,
 ): Promise<ExecutionResult[]> {
-  const workers = maxWorkers ?? Math.min(plans.length || 1, os.availableParallelism() || 4, 8);
-  return mapPool(plans, workers, (p) => executeItem(p, config, tools, dryRunMeasure));
+  return mapPool(
+    plans,
+    workerCount(plans.length),
+    (p) => executeItem(p, config, tools, dryRunMeasure),
+  );
 }

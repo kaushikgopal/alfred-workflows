@@ -2,10 +2,11 @@
 
 import { execFile } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
+import { mapPool, workerCount } from "./worker_pool.ts";
 import type { MediaInfo, MediaKind } from "./media_model.ts";
 import type { AvailableTools } from "./tools.ts";
+export { mapPool };
 export type { MediaInfo, MediaKind } from "./media_model.ts";
 
 
@@ -507,35 +508,11 @@ export async function probeMedia(filePath: string, tools: AvailableTools): Promi
 
 export const probeImage = probeMedia;
 
-export async function mapPool<T, R>(
-  items: readonly T[],
-  concurrency: number,
-  worker: (item: T, index: number) => Promise<R>,
-): Promise<R[]> {
-  if (items.length === 0) return [];
-  const results = new Array<R>(items.length);
-  let nextIndex = 0;
-  const limit = Math.max(1, Math.min(concurrency, items.length));
-
-  async function runWorker(): Promise<void> {
-    while (true) {
-      const idx = nextIndex++;
-      if (idx >= items.length) return;
-      results[idx] = await worker(items[idx], idx);
-    }
-  }
-
-  await Promise.all(Array.from({ length: limit }, () => runWorker()));
-  return results;
-}
-
 export function probeMediaBatch(
   paths: readonly string[],
   tools: AvailableTools,
-  maxWorkers?: number,
 ): Promise<MediaInfo[]> {
-  const workers = maxWorkers ?? Math.min(paths.length || 1, os.availableParallelism() || 4, 8);
-  return mapPool(paths, workers, (p) => probeMedia(p, tools));
+  return mapPool(paths, workerCount(paths.length), (p) => probeMedia(p, tools));
 }
 
 export const probeImages = probeMediaBatch;

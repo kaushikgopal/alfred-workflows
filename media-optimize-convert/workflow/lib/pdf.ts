@@ -13,7 +13,7 @@ import {
   type OperationConfig,
   type PlannedItem,
 } from "./planner.ts";
-import { mapPool } from "./probe.ts";
+import { mapPool, workerCount } from "./worker_pool.ts";
 import type { AvailableTools } from "./tools.ts";
 
 export interface JpegHeader {
@@ -466,7 +466,6 @@ export async function executePdfBatch(
   config: OperationConfig,
   tools: AvailableTools,
   dryRunMeasure = false,
-  maxWorkers?: number,
 ): Promise<PdfBatchResult> {
   const validPlans = plans.filter((p) => !p.blockingError);
   const firstValid = validPlans[0] ?? null;
@@ -542,8 +541,7 @@ export async function executePdfBatch(
         ? computePdfImageBudgetBytes(maxSizeMb, pageUnits.length)
         : null;
 
-    const workers = maxWorkers ?? Math.min(pageUnits.length || 1, os.availableParallelism() || 4, 8);
-    const encodedUnits = await mapPool(pageUnits, workers, async (unit, unitIdx) => {
+    const encodedUnits = await mapPool(pageUnits, workerCount(pageUnits.length), async (unit, unitIdx) => {
       const [candidate, error] = await encodeImageToPdfPage(
         unit.input,
         config,
