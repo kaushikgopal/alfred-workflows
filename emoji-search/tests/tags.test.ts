@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -236,5 +236,97 @@ test("end-to-end JXA scripts save custom tags into synced alfred_preferences and
     assert.deepEqual(afterRemove, {});
   } finally {
     fs.rmSync(tmpPrefs, { recursive: true, force: true });
+  }
+});
+
+function captureSaveTagsFailure(env: NodeJS.ProcessEnv): { status?: number; stderr: string } | null {
+  const result = spawnSync("./save_tags.js", ["add:quickbolt"], {
+    cwd: workflowDir,
+    env,
+    encoding: "utf-8",
+  });
+  if (result.status === 0) return null;
+  return { status: result.status ?? undefined, stderr: result.stderr };
+}
+
+test("save_tags.js refuses malformed or unsupported saved data without changing its bytes", () => {
+  const invalidFiles = [
+    '{"saved":{"add":["kept"],"remove":[]},"broken":',
+    "",
+    "   ",
+    "[]",
+    "null",
+    '"saved"',
+  ];
+
+  for (const original of invalidFiles) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "emoji-search-invalid-tags-"));
+    const savedPath = path.join(dir, "custom-tags.json");
+    fs.writeFileSync(savedPath, original);
+    const env = {
+      ...process.env,
+      EMOJI_SEARCH_CUSTOM_TAGS_PATH: savedPath,
+      target_glyph: "⚡",
+    };
+
+    try {
+      const failure = captureSaveTagsFailure(env);
+      assert.ok(failure, "saving must fail for invalid saved data");
+      assert.notEqual(failure.status, 0, "save_tags.js must return a failure status");
+      assert.match(failure.stderr, /Invalid custom tags file/);
+      assert.equal(fs.readFileSync(savedPath, "utf-8"), original);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
+
+test("save_tags.js refuses unreadable saved data without replacing it", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "emoji-search-unreadable-tags-"));
+  const savedPath = path.join(dir, "custom-tags.json");
+  const original = '{"saved":{"add":["kept"],"remove":[]}}';
+  fs.writeFileSync(savedPath, original);
+  fs.chmodSync(savedPath, 0o000);
+  const env = {
+    ...process.env,
+    EMOJI_SEARCH_CUSTOM_TAGS_PATH: savedPath,
+    target_glyph: "⚡",
+  };
+
+  try {
+    const failure = captureSaveTagsFailure(env);
+    assert.ok(failure, "saving must fail when saved tags cannot be read");
+    assert.notEqual(failure.status, 0, "save_tags.js must return a failure status");
+    assert.match(failure.stderr, /Could not read custom tags file/);
+  } finally {
+    fs.chmodSync(savedPath, 0o600);
+  }
+
+  try {
+    assert.equal(fs.readFileSync(savedPath, "utf-8"), original);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("save_tags.js preserves unrelated overrides when adding to a valid file", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "emoji-search-valid-tags-"));
+  const savedPath = path.join(dir, "custom-tags.json");
+  const existing = { "🧪": { add: ["favorite"], remove: [] } };
+  fs.writeFileSync(savedPath, JSON.stringify(existing));
+  const env = {
+    ...process.env,
+    EMOJI_SEARCH_CUSTOM_TAGS_PATH: savedPath,
+    target_glyph: "⚡",
+  };
+
+  try {
+    execFileSync("./save_tags.js", ["add:quickbolt"], { cwd: workflowDir, env, encoding: "utf-8" });
+    assert.deepEqual(JSON.parse(fs.readFileSync(savedPath, "utf-8")), {
+      "🧪": { add: ["favorite"], remove: [] },
+      "⚡": { add: ["quickbolt"], remove: [] },
+    });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });

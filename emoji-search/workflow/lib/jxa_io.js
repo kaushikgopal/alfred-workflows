@@ -73,13 +73,22 @@ function loadCatalog(workflowDir) {
 
 function loadCustomTags(filePath) {
   const raw = readUtf8(filePath);
-  if (!raw || !raw.trim()) return {};
-  try {
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
-  } catch (e) {
-    return {};
+  if (raw === null) {
+    if (!$.NSFileManager.defaultManager.fileExistsAtPath(filePath)) return {};
+    throw new Error("Could not read custom tags file");
   }
+  if (!raw.trim()) throw new Error("Invalid custom tags file");
+
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (e) {
+    throw new Error("Invalid custom tags file");
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Invalid custom tags file");
+  }
+  return parsed;
 }
 
 function saveCustomTags(filePath, map) {
