@@ -250,6 +250,39 @@ test("end-to-end JXA scripts save custom tags into synced alfred_preferences and
   }
 });
 
+test("tag entry points ignore a selected glyph missing from the catalog", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "emoji-search-missing-glyph-"));
+  const savedPath = path.join(dir, "custom-tags.json");
+  const env = {
+    ...process.env,
+    EMOJI_SEARCH_CUSTOM_TAGS_PATH: savedPath,
+    target_glyph: "not-a-catalog-item",
+  };
+
+  try {
+    const editor = JSON.parse(
+      execFileSync("./edit_tags.js", [""], { cwd: workflowDir, env, encoding: "utf-8" })
+    );
+    assert.deepEqual(editor.items, [
+      {
+        title: "No emoji selected",
+        subtitle: "Trigger with ⌘↵ on any emoji or symbol in Emoji Search",
+        valid: false,
+      },
+    ]);
+
+    const output = execFileSync("./save_tags.js", ["add:quickbolt"], {
+      cwd: workflowDir,
+      env,
+      encoding: "utf-8",
+    });
+    assert.equal(output.trim(), "");
+    assert.equal(fs.existsSync(savedPath), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 function captureSaveTagsFailure(env: NodeJS.ProcessEnv): { status?: number; stderr: string } | null {
   const result = spawnSync("./save_tags.js", ["add:quickbolt"], {
     cwd: workflowDir,
