@@ -31,6 +31,9 @@ interface Fixtures {
   readonly png: string;
   readonly jpg: string;
   readonly gif: string;
+  readonly largeGif: string;
+  readonly largeStaticGif: string;
+  readonly staticGif: string;
 }
 
 function createFixtures(tmpDir: string): Fixtures {
@@ -103,6 +106,62 @@ do {
     }
     CGImageDestinationFinalize(dest)
 }
+
+// 4. Two-frame GIF whose first frame's encoded data exceeds 512 KiB
+do {
+    let width = 1200, height = 1200
+    var state: UInt32 = 0x12345678
+    var pixels = [UInt8](repeating: 0, count: width * height * 4)
+    for pixel in 0..<(width * height) {
+        state = state &* 1664525 &+ 1013904223
+        pixels[pixel * 4] = UInt8(truncatingIfNeeded: state >> 24)
+        state = state &* 1664525 &+ 1013904223
+        pixels[pixel * 4 + 1] = UInt8(truncatingIfNeeded: state >> 24)
+        state = state &* 1664525 &+ 1013904223
+        pixels[pixel * 4 + 2] = UInt8(truncatingIfNeeded: state >> 24)
+        pixels[pixel * 4 + 3] = 255
+    }
+    let provider = CGDataProvider(data: Data(pixels) as CFData)!
+    let noisyFrame = CGImage(
+        width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+        space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+        provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
+    )!
+    let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    context.setFillColor(red: 0.1, green: 0.8, blue: 0.2, alpha: 1.0)
+    context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+    let solidFrame = context.makeImage()!
+    let url = URL(fileURLWithPath: dir + "/large-anim.gif")
+    let dest = CGImageDestinationCreateWithURL(url as CFURL, "com.compuserve.gif" as CFString, 2, [
+        kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]
+    ] as CFDictionary)!
+    CGImageDestinationAddImage(dest, noisyFrame, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 0.2]] as CFDictionary)
+    CGImageDestinationAddImage(dest, solidFrame, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 0.2]] as CFDictionary)
+    precondition(CGImageDestinationFinalize(dest))
+    let source = CGImageSourceCreateWithURL(url as CFURL, nil)!
+    precondition(CGImageSourceGetCount(source) == 2)
+
+    let staticURL = URL(fileURLWithPath: dir + "/large-static.gif")
+    let staticDest = CGImageDestinationCreateWithURL(staticURL as CFURL, "com.compuserve.gif" as CFString, 1, nil)!
+    CGImageDestinationAddImage(staticDest, noisyFrame, nil)
+    precondition(CGImageDestinationFinalize(staticDest))
+    let staticSource = CGImageSourceCreateWithURL(staticURL as CFURL, nil)!
+    precondition(CGImageSourceGetCount(staticSource) == 1)
+}
+
+// 5. Single-frame GIF used to pin the unchanged static-image result
+do {
+    let ctx = CGContext(data: nil, width: 32, height: 32, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    ctx.setFillColor(red: 0.2, green: 0.4, blue: 0.8, alpha: 1.0)
+    ctx.fill(CGRect(x: 0, y: 0, width: 32, height: 32))
+    let url = URL(fileURLWithPath: dir + "/static.gif")
+    let dest = CGImageDestinationCreateWithURL(url as CFURL, "com.compuserve.gif" as CFString, 1, nil)!
+    CGImageDestinationAddImage(dest, ctx.makeImage()!, nil)
+    precondition(CGImageDestinationFinalize(dest))
+    let source = CGImageSourceCreateWithURL(url as CFURL, nil)!
+    precondition(CGImageSourceGetCount(source) == 1)
+}
 `;
 
   execFileSync("swift", ["-", tmpDir], { input: swiftCode, encoding: "utf8" });
@@ -111,8 +170,12 @@ do {
     png: path.join(tmpDir, "alpha-p3.png"),
     jpg: path.join(tmpDir, "My Photo (2026) 'café' $1.jpg"),
     gif: path.join(tmpDir, "anim.gif"),
+    largeGif: path.join(tmpDir, "large-anim.gif"),
+    largeStaticGif: path.join(tmpDir, "large-static.gif"),
+    staticGif: path.join(tmpDir, "static.gif"),
   };
 }
+
 
 function withTempDir<T>(fn: (dir: string) => Promise<T> | T): Promise<T> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "imgtools-case-"));
@@ -369,6 +432,86 @@ describe("Media Optimize & Convert workflow", () => {
       assert.equal(res2.status, "ok");
       assert.ok((res2.outputPath ?? "").endsWith("alpha-p3-2.webp"));
       assert.ok(fs.existsSync(outPngWebp));
+    });
+  });
+
+  it("preserves animation when converting a GIF with a large first frame to WebP", async (t) => {
+    await withTempDir(async (d) => {
+      const gif = copyFixture("largeGif", d);
+      assert.ok(fs.statSync(gif).size > 512 * 1024);
+      const img = await probeImage(gif, tools);
+      assert.equal(img.isAnimated, true);
+      assert.equal(img.error, null);
+
+      if (!tools.gif2webp && !tools.magick) {
+        t.skip("gif2webp or ImageMagick not installed");
+        return;
+      }
+
+      const cfg: OperationConfig = { mode: "convert", targetFormat: "webp", quality: 86 };
+      const plan = planBatch([img], cfg, tools)[0];
+      const res = await executeItem(plan, cfg, tools);
+      assert.equal(res.status, "ok");
+      assert.ok(res.outputPath);
+      const outInfo = await probeImage(res.outputPath, tools);
+      assert.equal(outInfo.isAnimated, true);
+    });
+  });
+
+  it("keeps single-frame GIFs classified as static", async () => {
+    await withTempDir(async (d) => {
+      const gif = copyFixture("staticGif", d);
+      const img = await probeImage(gif, tools);
+      assert.equal(img.isAnimated, false);
+      assert.equal(img.error, null);
+    });
+  });
+
+  it("keeps large single-frame GIFs classified as static", async () => {
+    await withTempDir(async (d) => {
+      const gif = copyFixture("largeStaticGif", d);
+      assert.ok(fs.statSync(gif).size > 512 * 1024);
+      const img = await probeImage(gif, tools);
+      assert.equal(img.isAnimated, false);
+      assert.equal(img.error, null);
+    });
+  });
+
+  it("detects animation when the first GIF frame has a local color table", async () => {
+    await withTempDir(async (d) => {
+      const gif = path.join(d, "local-table-anim.gif");
+      fs.writeFileSync(
+        gif,
+        Buffer.from(
+          "4749463839610800080000000021ff0b4e45545343415045322e30030100000021f90400000000002c000000000800080080ff00000000000207848fa9cbed5d000021f90400000000002c0000000008000800800000ff0000000207848fa9cbed5d00003b",
+          "hex",
+        ),
+      );
+      const img = await probeImage(gif, tools);
+      assert.equal(img.isAnimated, true);
+      assert.equal(img.error, null);
+    });
+  });
+
+  it("keeps malformed and non-GIF inputs non-animated without a probe error", async () => {
+    await withTempDir(async (d) => {
+      const header = Buffer.from([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00]);
+      const cases = [
+        ["short header", Buffer.from("GIF89a")],
+        ["wrong signature", Buffer.from("NOTGIF0000000")],
+        ["missing image", header],
+        ["truncated image descriptor", Buffer.concat([header, Buffer.from([0x2c, 0, 0, 0, 0, 1, 0, 1, 0])])],
+        ["truncated image data", Buffer.concat([header, Buffer.from([0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0x02, 5, 0x44])])],
+        ["unknown block", Buffer.concat([header, Buffer.from([0x00])])],
+      ] as const;
+
+      for (const [name, bytes] of cases) {
+        const gif = path.join(d, `${name}.gif`);
+        fs.writeFileSync(gif, bytes);
+        const img = await probeImage(gif, tools);
+        assert.equal(img.isAnimated, false, name);
+        assert.equal(img.error, null, name);
+      }
     });
   });
 
