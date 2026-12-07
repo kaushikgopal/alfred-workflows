@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** Instant background 'Convert' runner invoked from the format picker Script Filter. */
 
+import fs from "node:fs";
 import path from "node:path";
 import { executeBatch } from "../lib/engine.ts";
 import { executePdfBatch } from "../lib/pdf.ts";
@@ -59,7 +60,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     skipIfLarger: isOptimize,
     maxSizeMb,
   };
-  const plans = planBatch(items, config, tools);
+  const plans = planBatch(items, config, tools, fs.existsSync);
 
   if (targetFmt === "pdf") {
     const pdfRes = await executePdfBatch(plans, config, tools, false);

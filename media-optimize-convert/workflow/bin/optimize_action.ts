@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** Instant 'Optimize' Alfred Universal Action entry point for images and videos. */
 
+import fs from "node:fs";
 import path from "node:path";
 import { executeBatch } from "../lib/engine.ts";
 import {
@@ -42,7 +43,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     keepExif: true,
     skipIfLarger: true,
   };
-  const plans = planBatch(items, config, tools);
+  const plans = planBatch(items, config, tools, fs.existsSync);
   const results = await executeBatch(plans, config, tools, false);
 
   const okItems = results.filter((r) => r.status === "ok");

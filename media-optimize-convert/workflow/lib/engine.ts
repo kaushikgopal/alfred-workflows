@@ -520,6 +520,7 @@ async function executePdfToImages(
         pageCount,
         targetExt,
         reserved,
+        fs.existsSync,
       );
       const finalPath = atomicMoveNoClobber(tmpPaths[i], plannedPath);
       savedPaths.push(finalPath);

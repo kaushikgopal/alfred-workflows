@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** Alfred 6 UI bridge for 'Convert' (and advanced Optimize) on images and videos. */
 
+import fs from "node:fs";
 import path from "node:path";
 import { executeBatch, type ExecutionResult } from "../lib/engine.ts";
 import { executePdfBatch } from "../lib/pdf.ts";
@@ -253,7 +254,7 @@ export async function buildResponse(
     skipIfLarger: isOptimize,
     maxSizeMb,
   };
-  const plans = planBatch(items, config, tools);
+  const plans = planBatch(items, config, tools, fs.existsSync);
 
   const totalIn = items.reduce((acc, item) => acc + item.sizeBytes, 0);
   const count = items.length;

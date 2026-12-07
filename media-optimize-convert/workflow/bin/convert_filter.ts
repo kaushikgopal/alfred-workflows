@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** Raycast sips-style searchable format picker Script Filter for 'Convert'. */
 
+import fs from "node:fs";
 import {
   ALWAYS_LOSSLESS,
   DEFAULT_QUALITY,
@@ -152,7 +153,7 @@ export async function buildFilterItems(
       keepExif: true,
       skipIfLarger: isOptimize,
     };
-    const plans = planBatch(items, config, tools);
+    const plans = planBatch(items, config, tools, fs.existsSync);
     const firstBlocking = plans.find((p) => p.blockingError)?.blockingError ?? null;
     const firstWarning = plans.find((p) => p.warnings.length > 0)?.warnings[0] ?? null;
 

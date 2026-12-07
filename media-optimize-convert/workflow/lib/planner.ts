@@ -1,6 +1,5 @@
 /** Pure planning rules: format metadata, defaults, collision-safe paths, and warnings. */
 
-import fs from "node:fs";
 import path from "node:path";
 import type { MediaInfo, MediaKind } from "./probe.ts";
 import { checkToolRequirement, type AvailableTools } from "./tools.ts";
@@ -207,7 +206,7 @@ export function planUniquePath(
   targetExt: string,
   suffix: string,
   reserved: Set<string>,
-  existsFn: (p: string) => boolean = fs.existsSync,
+  existsFn: (p: string) => boolean,
 ): string {
   const directory = path.dirname(sourcePath);
   const parsed = path.parse(sourcePath);
@@ -256,7 +255,7 @@ export function planPdfPageOutputPath(
   totalPages: number,
   targetExt: string,
   reserved: Set<string>,
-  existsFn: (p: string) => boolean = fs.existsSync,
+  existsFn: (p: string) => boolean,
 ): string {
   if (totalPages <= 1) {
     return planUniquePath(sourcePath, targetExt, "", reserved, existsFn);
@@ -270,7 +269,7 @@ export function planBatch(
   items: readonly MediaInfo[],
   config: OperationConfig,
   tools: AvailableTools,
-  existsFn: (p: string) => boolean = fs.existsSync,
+  existsFn: (p: string) => boolean,
 ): PlannedItem[] {
   const reserved = new Set<string>();
   const plans: PlannedItem[] = [];
