@@ -716,6 +716,36 @@ test("fetch_meta: a photo download that cannot replace the cached photo leaves n
     run.cleanup();
   }
 });
+test("fetch_meta: recent weather, pollen, and no-photo cache entries skip requests", async () => {
+  const city = { ...photoCity, needPhoto: true, needWeather: true, needGooglePollen: true };
+  const run = await runFetchMeta(
+    () => ({ status: 500, body: "unexpected network request" }),
+    (cacheDir) => {
+      const now = new Date();
+      const files = [
+        [path.join(cacheDir, "images", "testville.none"), "none"],
+        [path.join(cacheDir, "weather", "testville.json"), '{"tempC":20}'],
+        [path.join(cacheDir, "pollen", "testville.json"), '{"data":null}'],
+      ] as const;
+      for (const [file, contents] of files) {
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, contents);
+        fs.utimesSync(file, now, now);
+      }
+    },
+    [city],
+    "test-key"
+  );
+  try {
+    assert.deepEqual(run.requests, []);
+    assert.equal(fs.readFileSync(path.join(run.cacheDir, "images", "testville.none"), "utf8"), "none");
+    assert.equal(fs.readFileSync(path.join(run.cacheDir, "weather", "testville.json"), "utf8"), '{"tempC":20}');
+    assert.equal(fs.readFileSync(path.join(run.cacheDir, "pollen", "testville.json"), "utf8"), '{"data":null}');
+  } finally {
+    run.cleanup();
+  }
+});
+
 test("fetch_meta: failed Google Pollen requests cache nothing; answered responses keep caching", async () => {
   const pollenCity = { ...photoCity, needPhoto: false, needGooglePollen: true };
   const offSeason = '{"dailyInfo":[{"pollenTypeInfo":[{"code":"GRASS","displayName":"Grass","inSeason":false}]}]}';
@@ -759,13 +789,16 @@ test("fetch_meta: failed Google Pollen requests cache nothing; answered response
 
 
 
-test("clear_cache.sh removes cached images, weather, pollen, and previews", () => {
+test("clear_cache.sh removes contract paths and locks, but preserves unrelated files", () => {
   const tmpCache = fs.mkdtempSync("/tmp/world-time-cache-test-");
   try {
     for (const sub of ["images", "weather", "pollen", "previews"]) {
       fs.mkdirSync(path.join(tmpCache, sub), { recursive: true });
       fs.writeFileSync(path.join(tmpCache, sub, "sample.txt"), "x");
     }
+    fs.writeFileSync(path.join(tmpCache, ".schema_version"), "2");
+    fs.writeFileSync(path.join(tmpCache, ".lock-sample"), "123");
+    fs.writeFileSync(path.join(tmpCache, "keep.txt"), "keep");
     const out = execFileSync("./clear_cache.sh", [], {
       cwd: workflowDir,
       encoding: "utf8",
@@ -775,6 +808,9 @@ test("clear_cache.sh removes cached images, weather, pollen, and previews", () =
     for (const sub of ["images", "weather", "pollen", "previews"]) {
       assert.equal(fs.existsSync(path.join(tmpCache, sub)), false);
     }
+    assert.equal(fs.existsSync(path.join(tmpCache, ".schema_version")), false);
+    assert.equal(fs.existsSync(path.join(tmpCache, ".lock-sample")), false);
+    assert.equal(fs.readFileSync(path.join(tmpCache, "keep.txt"), "utf8"), "keep");
   } finally {
     fs.rmSync(tmpCache, { recursive: true, force: true });
   }
@@ -951,6 +987,78 @@ test("e2e JXA: preview write failure keeps the clock item and omits Quick Look",
     assert.equal(parsed.items[0].quicklookurl, undefined);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("e2e JXA: an unreadable schema marker resets weather and pollen caches", () => {
+  const tmp = fs.mkdtempSync("/tmp/world-time-schema-reset-");
+  const cacheDir = path.join(tmp, "cache");
+  const weatherDir = path.join(cacheDir, "weather");
+  const pollenDir = path.join(cacheDir, "pollen");
+  const imagesDir = path.join(cacheDir, "images");
+  const marker = path.join(cacheDir, ".schema_version");
+  const staleWeather = path.join(weatherDir, "old.json");
+  const stalePollen = path.join(pollenDir, "old.json");
+  const image = path.join(imagesDir, "keep.jpg");
+  fs.mkdirSync(weatherDir, { recursive: true });
+  fs.mkdirSync(pollenDir, { recursive: true });
+  fs.mkdirSync(imagesDir, { recursive: true });
+  fs.writeFileSync(marker, Buffer.from([0xff]));
+  fs.writeFileSync(staleWeather, "stale weather");
+  fs.writeFileSync(stalePollen, "stale pollen");
+  fs.writeFileSync(image, "cached image");
+  try {
+    const out = execFileSync("./world_time.js", ["in chennai"], {
+      cwd: workflowDir,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        fetch_city_extras: "0",
+        alfred_workflow_cache: cacheDir,
+      },
+    });
+    const parsed = JSON.parse(out) as AlfredResponse;
+    assert.ok(parsed.items[0].valid);
+    assert.equal(fs.readFileSync(marker, "utf8"), "2");
+    assert.equal(fs.existsSync(staleWeather), false);
+    assert.equal(fs.existsSync(stalePollen), false);
+    assert.equal(fs.readFileSync(image, "utf8"), "cached image");
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("e2e JXA: foreground reads cached weather and Google pollen", () => {
+  const cacheDir = fs.mkdtempSync("/tmp/world-time-cached-meta-");
+  const slug = "chennai-india-asia-kolkata";
+  const weatherFile = path.join(cacheDir, "weather", `${slug}.json`);
+  const pollenFile = path.join(cacheDir, "pollen", `${slug}.json`);
+  fs.mkdirSync(path.dirname(weatherFile), { recursive: true });
+  fs.mkdirSync(path.dirname(pollenFile), { recursive: true });
+  fs.writeFileSync(path.join(cacheDir, ".schema_version"), "2");
+  fs.writeFileSync(weatherFile, JSON.stringify({ tempC: 20, weatherCode: 0, highC: 23, lowC: 17 }));
+  fs.writeFileSync(pollenFile, JSON.stringify({
+    fetchedAt: Date.now(),
+    data: { types: [{ name: "Grass", value: 3, category: "Moderate" }], plants: [] },
+  }));
+  try {
+    const out = execFileSync("./world_time.js", ["in chennai"], {
+      cwd: workflowDir,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        fetch_city_extras: "0",
+        google_pollen_api_key: "test-key",
+        alfred_workflow_cache: cacheDir,
+      },
+    });
+    const parsed = JSON.parse(out) as AlfredResponse;
+    const quicklookUrl = parsed.items[0].quicklookurl;
+    assert.ok(quicklookUrl);
+    const previewPath = fileURLToPath(quicklookUrl);
+    assert.match(fs.readFileSync(previewPath, "utf8"), /Pollen: Grass Moderate/);
+  } finally {
+    fs.rmSync(cacheDir, { recursive: true, force: true });
   }
 });
 
