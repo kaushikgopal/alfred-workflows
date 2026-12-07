@@ -34,7 +34,6 @@ interface CustomTagEntry {
 type CustomTagsMap = Record<string, CustomTagEntry | string[]>;
 
 interface TagsModule {
-  BUNDLE_ID: string;
   normalizeTag(raw: string): string;
   parseTagInput(raw: string): string[];
   extractBuiltInTags(item: CatalogItem): string[];
@@ -60,10 +59,15 @@ interface TagsModule {
       mods?: { alt?: { valid: boolean; arg: string; subtitle: string } };
     }>;
   };
+}
+
+interface IoModule {
   resolveCustomTagsPath(env: Record<string, string | undefined>, workflowDir?: string): string;
 }
 
 const tags = loadCommonJs<TagsModule>(path.join(workflowDir, "lib/tags.js"));
+const io = loadCommonJs<IoModule>(path.join(workflowDir, "lib/jxa_io.js"));
+
 
 const LIGHTNING: CatalogItem = {
   uid: "26A1",
@@ -185,15 +189,15 @@ test("buildTagEditorItems lists tags with alt-remove mods, supports adding, and 
 
 test("resolveCustomTagsPath prefers explicit override, then synced alfred_preferences, then alfred_workflow_data", () => {
   assert.equal(
-    tags.resolveCustomTagsPath({ EMOJI_SEARCH_CUSTOM_TAGS_PATH: "/tmp/custom.json", alfred_preferences: "/prefs" }),
+    io.resolveCustomTagsPath({ EMOJI_SEARCH_CUSTOM_TAGS_PATH: "/tmp/custom.json", alfred_preferences: "/prefs" }),
     "/tmp/custom.json"
   );
   assert.equal(
-    tags.resolveCustomTagsPath({ alfred_preferences: "/Users/kg/Sync/Alfred.alfredpreferences" }),
+    io.resolveCustomTagsPath({ alfred_preferences: "/Users/kg/Sync/Alfred.alfredpreferences" }),
     "/Users/kg/Sync/Alfred.alfredpreferences/workflow-data/kau.sh.alfred.emojisearch/custom-tags.json"
   );
   assert.equal(
-    tags.resolveCustomTagsPath({ alfred_workflow_data: "/Users/kg/Data" }),
+    io.resolveCustomTagsPath({ alfred_workflow_data: "/Users/kg/Data" }),
     "/Users/kg/Data/custom-tags.json"
   );
 });
