@@ -349,3 +349,100 @@ describe("CLI end-to-end (offline mode)", () => {
     }
   });
 });
+
+describe("CLI background Datamuse fetch marker", () => {
+  const MARKER = "inflight-jirraf.lock";
+
+  // An unreachable proxy makes each Datamuse request fail fast, so workers cache the error sentinel.
+  function cacheEntries(cacheDir: string): string[] {
+    const dir = path.join(cacheDir, "datamuse-cache-v2");
+    return fs.existsSync(dir) ? fs.readdirSync(dir).map((name) => path.join(dir, name)) : [];
+  }
+
+  function runDefine(cacheDir: string): AlfredResponse {
+    const stdout = execFileSync(process.execPath, [DEFINE_CLI, "jirraf"], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        alfred_workflow_cache: cacheDir,
+        dict: "New Oxford American Dictionary",
+        dicts: "New Oxford American Dictionary",
+        phonetic_search: "1",
+        phonetic_api: "1",
+        NODE_USE_ENV_PROXY: "1",
+        HTTPS_PROXY: "http://127.0.0.1:9",
+        HTTP_PROXY: "http://127.0.0.1:9",
+        NO_PROXY: "",
+      },
+    });
+    return JSON.parse(stdout) as AlfredResponse;
+  }
+
+  async function waitFor(done: () => boolean, ms: number): Promise<void> {
+    const deadline = Date.now() + ms;
+    while (!done() && Date.now() < deadline) await new Promise((r) => setTimeout(r, 25));
+  }
+
+  function ageFile(file: string): void {
+    const past = new Date(Date.now() - 60_000);
+    fs.utimesSync(file, past, past);
+  }
+
+  it("starts a new fetch when a finished fetch's cache entry has expired", async () => {
+    const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), "define-word-marker-"));
+    const marker = path.join(cacheDir, MARKER);
+    try {
+      assert.equal(runDefine(cacheDir).rerun, 0.15);
+      assert.ok(fs.existsSync(marker), "first lookup should mark its fetch in flight");
+      await waitFor(() => cacheEntries(cacheDir).length > 0, 10_000);
+      await waitFor(() => !fs.existsSync(marker), 2_000);
+
+      for (const entry of cacheEntries(cacheDir)) fs.writeFileSync(entry, JSON.stringify({ ts: 0, words: [] }));
+      const second = runDefine(cacheDir);
+      assert.equal(second.rerun, 0.15);
+      assert.ok(fs.existsSync(marker), "expired lookup should start a new fetch");
+      await waitFor(() => !fs.existsSync(marker), 10_000);
+    } finally {
+      fs.rmSync(cacheDir, { recursive: true, force: true });
+    }
+  });
+
+  it("waits for a fetch still in flight and falls back offline once it is stale", () => {
+    const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), "define-word-marker-"));
+    const marker = path.join(cacheDir, MARKER);
+    try {
+      fs.writeFileSync(marker, String(Date.now()));
+      const waiting = runDefine(cacheDir);
+      assert.equal(waiting.rerun, 0.2);
+      assert.ok(fs.existsSync(marker));
+      assert.ok(!fs.existsSync(path.join(cacheDir, "datamuse-cache-v2")), "no new fetch while one is in flight");
+
+      ageFile(marker);
+      const fallback = runDefine(cacheDir);
+      assert.equal(fallback.rerun, undefined);
+      assert.equal(fallback.items[0]?.title, "giraffe");
+      assert.ok(!fs.existsSync(marker));
+      assert.ok(!fs.existsSync(path.join(cacheDir, "datamuse-cache-v2")), "offline fallback should not fetch");
+    } finally {
+      fs.rmSync(cacheDir, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps the marker when the worker cannot write the cache, so the next lookup falls back offline", async () => {
+    const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), "define-word-marker-"));
+    const marker = path.join(cacheDir, MARKER);
+    try {
+      fs.writeFileSync(path.join(cacheDir, "datamuse-cache-v2"), "not a directory");
+      assert.equal(runDefine(cacheDir).rerun, 0.15);
+      await waitFor(() => !fs.existsSync(marker), 1_500);
+      assert.ok(fs.existsSync(marker), "marker should survive a fetch that cached nothing");
+
+      ageFile(marker);
+      const fallback = runDefine(cacheDir);
+      assert.equal(fallback.rerun, undefined);
+      assert.equal(fallback.items[0]?.title, "giraffe");
+    } finally {
+      fs.rmSync(cacheDir, { recursive: true, force: true });
+    }
+  });
+});

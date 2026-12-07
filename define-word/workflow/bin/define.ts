@@ -80,7 +80,7 @@ function spawnBackgroundDatamuseFetch(query: string, cacheDir: string, markerPat
   try {
     fs.mkdirSync(cacheDir, { recursive: true });
     fs.writeFileSync(markerPath, String(Date.now()), "utf8");
-    const child = spawn(process.execPath, [FETCH_SCRIPT, query, cacheDir], {
+    const child = spawn(process.execPath, [FETCH_SCRIPT, query, cacheDir, markerPath], {
       detached: true,
       stdio: "ignore",
     });
