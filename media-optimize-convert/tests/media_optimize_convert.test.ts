@@ -406,8 +406,28 @@ exit 2`,
       const badImagePlan = { ...imagePlan, outputPath: path.join(d, "missing", "result.webp") };
       const imageResult = await executeItem(badImagePlan, webpConfig, webpTools);
       assert.equal(imageResult.status, "error");
-      assert.equal(imageResult.outputPath, null);
+      assert.equal("outputPath" in imageResult ? imageResult.outputPath : null, null);
       assert.match(imageResult.message, /^Could not save output: .*ENOENT/);
+
+      const skipCwebp = writeExecutable(
+        path.join(d, "cwebp-same-size"),
+        `input=""
+output=""
+while [ "$#" -gt 0 ]; do
+  if [ "$1" = "-o" ]; then shift; output="$1";
+  elif [ -f "$1" ]; then input="$1"; fi
+  shift
+done
+cp "$input" "$output"`,
+      );
+      const skipTools = { ...webpTools, cwebp: skipCwebp };
+      const skipConfig = { ...webpConfig, skipIfLarger: true };
+      const skipPlan = planBatch([image], skipConfig, skipTools, () => false)[0];
+      const skipResult = await executeItem(skipPlan, skipConfig, skipTools);
+      assert.equal(skipResult.status, "skipped");
+      assert.equal("outputPath" in skipResult ? skipResult.outputPath : null, null);
+      assert.match(skipResult.message, /^Already optimal/);
+      assert.equal(fs.existsSync(skipPlan.outputPath), false);
 
       const jpeg = path.join(d, "encoder-fixture.jpg");
       fs.copyFileSync(fixtures.jpg, jpeg);
@@ -760,7 +780,7 @@ exit 2`,
       assert.ok(fs.readFileSync(png).equals(origPngBytes));
       assert.ok(fs.readFileSync(jpg).equals(origJpgBytes));
 
-      const outPngWebp = res[0].outputPath;
+      const outPngWebp = "outputPath" in res[0] ? res[0].outputPath : null;
       assert.ok(outPngWebp);
       const probedWebp = await probeImage(outPngWebp, tools);
       assert.equal(probedWebp.iccProfile, "Display P3");
@@ -769,7 +789,9 @@ exit 2`,
       const plans2 = planBatch([await probeImage(png, tools)], cfg, tools);
       const res2 = await executeItem(plans2[0], cfg, tools);
       assert.equal(res2.status, "ok");
-      assert.ok((res2.outputPath ?? "").endsWith("alpha-p3-2.webp"));
+      assert.ok(
+        "outputPath" in res2 && (res2.outputPath ?? "").endsWith("alpha-p3-2.webp"),
+      );
       assert.ok(fs.existsSync(outPngWebp));
     });
   });
@@ -791,7 +813,7 @@ exit 2`,
       const plan = planBatch([img], cfg, tools)[0];
       const res = await executeItem(plan, cfg, tools);
       assert.equal(res.status, "ok");
-      assert.ok(res.outputPath);
+      assert.ok("outputPath" in res && res.outputPath);
       const outInfo = await probeImage(res.outputPath, tools);
       assert.equal(outInfo.isAnimated, true);
     });
@@ -931,7 +953,7 @@ exit 2`,
       const plan = planBatch([img], cfg, tools)[0];
       const res = await executeItem(plan, cfg, tools);
       assert.equal(res.status, "ok");
-      assert.ok(res.outputPath);
+      assert.ok("outputPath" in res && res.outputPath);
       const outInfo = await probeImage(res.outputPath, tools);
       assert.equal(outInfo.isAnimated, true);
     });
@@ -946,7 +968,7 @@ exit 2`,
       assert.ok(plan.warnings.some((w) => w.toLowerCase().includes("transparency")));
       const res = await executeItem(plan, cfg, tools);
       assert.equal(res.status, "ok");
-      assert.ok((res.outputPath ?? "").endsWith(".jpg"));
+      assert.ok("outputPath" in res && (res.outputPath ?? "").endsWith(".jpg"));
     });
   });
 
