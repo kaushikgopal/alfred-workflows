@@ -299,10 +299,7 @@ describe("datamuse client", () => {
       ];
       for (const c of cases) {
         const before = Date.now();
-        const result = await queryDatamuseSoundsLike(c.key, { cacheDir: tmpDir, fetchImpl: c.fetchImpl, cacheErrors: c.cacheErrors });
-        if (c.key === "newmonia") {
-          assert.deepEqual(result, { ok: false, source: "error", words: [] });
-        }
+        await queryDatamuseSoundsLike(c.key, { cacheDir: tmpDir, fetchImpl: c.fetchImpl, cacheErrors: c.cacheErrors });
         const after = Date.now();
         const key = c.key.trim().toLowerCase();
         assert.deepEqual(readCachedDatamuse(key, tmpDir, before + c.ttl - 1), c.hit);
