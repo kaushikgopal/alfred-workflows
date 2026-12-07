@@ -184,6 +184,17 @@ function withTempDir<T>(fn: (dir: string) => Promise<T> | T): Promise<T> {
   });
 }
 
+function createWebpHeader(animated: boolean): Buffer {
+  const header = Buffer.alloc(30);
+  header.write("RIFF", 0, "ascii");
+  header.writeUInt32LE(22, 4);
+  header.write("WEBP", 8, "ascii");
+  header.write("VP8X", 12, "ascii");
+  header.writeUInt32LE(10, 16);
+  header[20] = animated ? 0x02 : 0;
+  return header;
+}
+
 describe("Media Optimize & Convert workflow", () => {
   let tools: AvailableTools;
   let baseTmp: string;
@@ -511,6 +522,69 @@ describe("Media Optimize & Convert workflow", () => {
         const img = await probeImage(gif, tools);
         assert.equal(img.isAnimated, false, name);
         assert.equal(img.error, null, name);
+      }
+    });
+  });
+
+  it("reports animation-probe read failures instead of treating unreadable files as static", async () => {
+    await withTempDir(async (d) => {
+      const webp = path.join(d, "unreadable.webp");
+      fs.writeFileSync(webp, createWebpHeader(true));
+      const cases = [
+        ["GIF", copyFixture("gif", d)],
+        ["WebP", webp],
+        ["PNG", copyFixture("png", d)],
+      ] as const;
+
+      const results: Array<[string, string | null, boolean, string | null]> = [];
+      for (const [format, file] of cases) {
+        fs.chmodSync(file, 0);
+        try {
+          const info = await probeMedia(file, tools);
+          const plan = planBatch([info], { mode: "convert", targetFormat: "webp" }, tools)[0];
+          results.push([format, info.error, info.isAnimated, plan.blockingError]);
+        } finally {
+          fs.chmodSync(file, 0o600);
+        }
+      }
+      assert.deepEqual(results, [
+        ["GIF", "Unable to read file", false, "Unable to read file"],
+        ["WebP", "Unable to read file", false, "Unable to read file"],
+        ["PNG", "Unable to read file", false, "Unable to read file"],
+      ]);
+    });
+  });
+
+  it("keeps readable static, animated, and malformed WebP and PNG probe results", async () => {
+    await withTempDir(async (d) => {
+      const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      const animatedPng = Buffer.from(
+        "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489" +
+          "000000086163544c0000000200000000f38d9370" +
+          "0000001a6663544c00000000000000010000000100000000000000000001000a00005a7f30d0" +
+          "0000000d49444154789c63f8cfc0f01f00050001ff89993d1d" +
+          "0000001a6663544c00000001000000010000000100000000000000000001000a0000c10cda04" +
+          "000000116664415400000002789c636060f8ff1f00030201fff57ba5d7" +
+          "0000000049454e44ae426082",
+        "hex",
+      );
+      const cases = [
+        ["static WebP", "static.webp", createWebpHeader(false), false],
+        ["animated WebP", "animated.webp", createWebpHeader(true), true],
+        ["short WebP", "short.webp", Buffer.from("RIFF"), false],
+        ["wrong-signature WebP", "wrong-signature.webp", Buffer.alloc(30), false],
+        ["static PNG", "static.png", fs.readFileSync(fixtures.png), false],
+        ["animated PNG", "animated.png", animatedPng, true],
+        ["truncated PNG", "truncated.png", pngSignature, false],
+        ["wrong-signature PNG", "wrong-signature.png", Buffer.from("not a PNG"), false],
+      ] as const;
+
+      for (const [name, filename, bytes, isAnimated] of cases) {
+        const file = path.join(d, filename);
+        fs.writeFileSync(file, bytes);
+        const info = await probeMedia(file, tools);
+        assert.equal(info.isAnimated, isAnimated, name);
+        assert.equal(info.error, null, name);
       }
     });
   });

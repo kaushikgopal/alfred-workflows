@@ -153,7 +153,7 @@ function closeGifFile(fd: number): void {
   }
 }
 
-function isAnimatedGif(filePath: string): boolean {
+function isAnimatedGif(filePath: string): boolean | null {
   let fd: number | null = null;
   try {
     fd = fs.openSync(filePath, "r");
@@ -203,15 +203,16 @@ function isAnimatedGif(filePath: string): boolean {
     }
     return false;
   } catch {
-    return false;
+    return null;
   } finally {
     if (fd !== null) closeGifFile(fd);
   }
 }
 
-function isAnimatedWebp(filePath: string): boolean {
+function isAnimatedWebp(filePath: string): boolean | null {
   const header = readPrefixBytes(filePath, 32);
-  if (!header || header.length < 21) return false;
+  if (!header) return null;
+  if (header.length < 21) return false;
   if (
     header.subarray(0, 4).toString("ascii") === "RIFF" &&
     header.subarray(8, 12).toString("ascii") === "WEBP" &&
@@ -222,7 +223,7 @@ function isAnimatedWebp(filePath: string): boolean {
   return false;
 }
 
-function isAnimatedPng(filePath: string): boolean {
+function isAnimatedPng(filePath: string): boolean | null {
   let fd: number | null = null;
   try {
     fd = fs.openSync(filePath, "r");
@@ -242,7 +243,7 @@ function isAnimatedPng(filePath: string): boolean {
       offset += 8 + length + 4;
     }
   } catch {
-    return false;
+    return null;
   } finally {
     if (fd !== null) {
       try {
@@ -493,13 +494,14 @@ export async function probeMedia(filePath: string, tools: AvailableTools): Promi
     }
   }
 
-  let isAnimated = false;
+  // null marks a probe read failure; false means the readable input was not identified as animated.
+  let animationProbe: boolean | null = false;
   if (fmt === "gif") {
-    isAnimated = isAnimatedGif(filePath);
+    animationProbe = isAnimatedGif(filePath);
   } else if (fmt === "webp") {
-    isAnimated = isAnimatedWebp(filePath);
+    animationProbe = isAnimatedWebp(filePath);
   } else if (fmt === "png") {
-    isAnimated = isAnimatedPng(filePath);
+    animationProbe = isAnimatedPng(filePath);
   }
 
   return {
@@ -514,9 +516,9 @@ export async function probeMedia(filePath: string, tools: AvailableTools): Promi
     durationSec: null,
     hasAudio: false,
     hasAlpha,
-    isAnimated,
+    isAnimated: animationProbe === true,
     iccProfile,
-    error: null,
+    error: animationProbe === null ? "Unable to read file" : null,
   };
 }
 
