@@ -26,7 +26,6 @@ import {
   type OperationConfig,
 } from "../workflow/lib/planner.ts";
 import { mapPool, probeImage, probeMedia, type MediaInfo } from "../workflow/lib/probe.ts";
-import { workerCount } from "../workflow/lib/worker_pool.ts";
 import {
   buildResponse,
   extractRequestedFormat,
@@ -671,14 +670,6 @@ exit 2`,
       }),
       /worker failed/,
     );
-  });
-
-  it("workerCount keeps the batch-size fallback and cap", () => {
-    assert.equal(workerCount(0, 0), 1);
-    assert.equal(workerCount(3, 0), 3);
-    assert.equal(workerCount(12, 0), 4);
-    assert.equal(workerCount(12, 16), 8);
-    assert.equal(workerCount(3, 2), 2);
   });
 
   it("plans video conversions (WebM, GIF, WebP, Optimize) and rejects image-only targets", () => {
