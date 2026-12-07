@@ -84,6 +84,7 @@ describe("offline phonetic index", () => {
       "zebra",
     ]);
 
+    assert.deepEqual(Object.keys(index).sort(), ["primary", "secondary"]);
     const jirrafMatches = findOfflinePhoneticMatches("jirraf", index, 5);
     assert.equal(jirrafMatches[0]?.word, "giraffe");
 
