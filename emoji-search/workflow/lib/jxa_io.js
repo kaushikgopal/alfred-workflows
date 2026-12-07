@@ -2,10 +2,6 @@
 
 const BUNDLE_ID = "kau.sh.alfred.emojisearch";
 
-function getWorkflowDir() {
-  return $.NSFileManager.defaultManager.currentDirectoryPath.js;
-}
-
 function getEnv(name, fallback) {
   const env = $.NSProcessInfo.processInfo.environment;
   const val = env.objectForKey(name);
@@ -123,7 +119,6 @@ function saveCustomTags(filePath, map) {
 }
 
 module.exports = {
-  getWorkflowDir,
   getEnv,
   getEnvMap,
   readUtf8,
