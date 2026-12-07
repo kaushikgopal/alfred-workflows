@@ -24,6 +24,20 @@ function parseTagInput(raw) {
   return dedupeTags(raw.split(","));
 }
 
+function encodeTagAction(action) {
+  if (action.type === "add") return "add:" + action.value;
+  if (action.type === "remove") return "remove:" + action.value;
+  return "reset";
+}
+
+function decodeTagAction(action) {
+  if (typeof action !== "string") return null;
+  if (action.startsWith("add:")) return { type: "add", value: action.slice(4) };
+  if (action.startsWith("remove:")) return { type: "remove", value: action.slice(7) };
+  if (action === "reset") return { type: "reset" };
+  return null;
+}
+
 function extractBuiltInTags(item) {
   if (!item || typeof item.subtitle !== "string") return [];
   if (!TAGS_PREFIX_RE.test(item.subtitle)) return [];
@@ -208,7 +222,7 @@ function buildTagEditorItems(item, customTagsMap, rawQuery) {
       items.push({
         title: 'Add "' + label + '" to ' + item.title,
         subtitle: "Press ↵ to save (" + (newTags.length === 1 ? "1 new tag" : newTags.length + " new tags") + ")",
-        arg: "add:" + newTags.join(","),
+        arg: encodeTagAction({ type: "add", value: newTags.join(",") }),
         valid: true,
         icon: item.icon,
       });
@@ -244,7 +258,7 @@ function buildTagEditorItems(item, customTagsMap, rawQuery) {
       mods: {
         alt: {
           valid: true,
-          arg: "remove:" + entry.tag,
+          arg: encodeTagAction({ type: "remove", value: entry.tag }),
           subtitle: 'Remove "' + entry.tag + '" from ' + item.title,
         },
       },
@@ -258,7 +272,7 @@ function buildTagEditorItems(item, customTagsMap, rawQuery) {
     items.push({
       title: "Reset tags to defaults",
       subtitle: "Undo " + parts.join(", ") + " for " + item.title,
-      arg: "reset",
+      arg: encodeTagAction({ type: "reset" }),
       valid: true,
       icon: item.icon,
     });
@@ -279,4 +293,5 @@ module.exports = {
   removeTag,
   resetTags,
   buildTagEditorItems,
+  decodeTagAction,
 };

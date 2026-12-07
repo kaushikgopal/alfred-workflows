@@ -35,15 +35,16 @@ function run(argv) {
   const customTagsPath = io.resolveCustomTagsPath(env, workflowDir);
   const customTags = io.loadCustomTags(customTagsPath);
 
+  const command = tags.decodeTagAction(action);
+  if (!command) return "";
+
   let nextMap = customTags;
-  if (action.startsWith("add:")) {
-    nextMap = tags.addTags(customTags, item, action.slice(4)).map;
-  } else if (action.startsWith("remove:")) {
-    nextMap = tags.removeTag(customTags, item, action.slice(7)).map;
-  } else if (action === "reset") {
-    nextMap = tags.resetTags(customTags, item.arg).map;
+  if (command.type === "add") {
+    nextMap = tags.addTags(customTags, item, command.value).map;
+  } else if (command.type === "remove") {
+    nextMap = tags.removeTag(customTags, item, command.value).map;
   } else {
-    return "";
+    nextMap = tags.resetTags(customTags, item.arg).map;
   }
 
   io.saveCustomTags(customTagsPath, nextMap);
