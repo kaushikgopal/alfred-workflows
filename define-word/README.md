@@ -22,10 +22,14 @@ A fork of [Patrick Sy's Define Word](https://github.com/zeitlings/alfred-workflo
 
 - macOS with Alfred 5+ and Node.js 22+ (`brew install node`; falls back cleanly to plain `./DefineWord` if `node` is missing).
 
-## Packaging
+## Install
+
+Download [`define-word.alfredworkflow`](https://github.com/kaushikgopal/alfred-workflows/releases/latest/download/define-word.alfredworkflow) and double-click to import it into Alfred.
+
+Or package locally from this repo:
 
 ```fish
-./scripts/pack.sh define-word "Define Word.alfredworkflow"
+./scripts/pack.sh define-word
 ```
 
 ## Attribution

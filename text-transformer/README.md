@@ -13,3 +13,13 @@ Maintained source for Alfred Team's **Text Transformer** (`com.alfredapp.vitor.t
 - `workflow/info.plist` — workflow triggers and Alfred UI wiring
 
 Runtime user preferences (`prefs.plist`) and Alfred Gallery screenshots (`images/about/`) are intentionally omitted.
+
+## Install
+
+Download [`text-transformer.alfredworkflow`](https://github.com/kaushikgopal/alfred-workflows/releases/latest/download/text-transformer.alfredworkflow) and double-click to import it into Alfred 6.
+
+Or package locally from this repo:
+
+```fish
+./scripts/pack.sh text-transformer
+```

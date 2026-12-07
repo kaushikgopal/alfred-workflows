@@ -20,4 +20,10 @@ Insert a matching `<tag>…</tag>` block (or separate opening and closing tags) 
 
 ## Install
 
-Download `Pseudo XML surround snippet.alfredworkflow` from [Releases](https://github.com/kaushikgopal/alfred-workflows/releases) (or double-click `pseudo-xml-surround/Pseudo XML surround snippet.alfredworkflow`).
+Download [`pseudo-xml-surround.alfredworkflow`](https://github.com/kaushikgopal/alfred-workflows/releases/latest/download/pseudo-xml-surround.alfredworkflow) and double-click to import it into Alfred.
+
+Or package locally from this repo:
+
+```fish
+./scripts/pack.sh pseudo-xml-surround
+```

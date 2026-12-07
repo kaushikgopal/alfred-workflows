@@ -19,4 +19,10 @@ Browse and paste a literal XDG Base Directory variable name via the `xdg` keywor
 
 ## Install
 
-Download `XDG Base Directories.alfredworkflow` from [Releases](https://github.com/kaushikgopal/alfred-workflows/releases) (or double-click `xdg-base-directories/XDG Base Directories.alfredworkflow`).
+Download [`xdg-base-directories.alfredworkflow`](https://github.com/kaushikgopal/alfred-workflows/releases/latest/download/xdg-base-directories.alfredworkflow) and double-click to import it into Alfred.
+
+Or package locally from this repo:
+
+```fish
+./scripts/pack.sh xdg-base-directories
+```

@@ -36,7 +36,17 @@ Select one or more image, video, or PDF files in Finder and open Alfred Universa
 
 If a required tool is missing on another Mac, the workflow reports the exact `brew install` command instead of failing silently.
 
-## Install locally (symlink)
+## Install
+
+Download [`media-optimize-convert.alfredworkflow`](https://github.com/kaushikgopal/alfred-workflows/releases/latest/download/media-optimize-convert.alfredworkflow) and double-click to import it into Alfred 6.
+
+Or package locally from this repo:
+
+```fish
+./scripts/pack.sh media-optimize-convert
+```
+
+Or symlink for local development:
 
 ```fish
 ln -s ~/dev/oss/alfred-workflows/media-optimize-convert/workflow \

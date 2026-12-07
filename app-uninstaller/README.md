@@ -26,7 +26,15 @@ Inside the native Alfred 6 review window (`uninstall.alfredui`):
 
 ## Install
 
-Double-click `App Uninstaller.alfredworkflow` to import it into Alfred 6, or symlink for local development:
+Download [`app-uninstaller.alfredworkflow`](https://github.com/kaushikgopal/alfred-workflows/releases/latest/download/app-uninstaller.alfredworkflow) and double-click to import it into Alfred 6.
+
+Or package locally from this repo:
+
+```fish
+./scripts/pack.sh app-uninstaller
+```
+
+Or symlink for local development:
 
 ```fish
 ln -s ~/dev/oss/alfred-workflows/app-uninstaller/workflow \
