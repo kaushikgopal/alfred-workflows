@@ -865,7 +865,7 @@ describe("Media Optimize & Convert workflow", () => {
           ids: {
             format_picker?: { selected: string };
             summary_label: { text: string };
-            status_label: { text: string };
+            status_label: { text: string; colour: string };
             max_size_label: { hidden: boolean };
             max_size_field: { hidden: boolean; enabled: boolean };
             convert_btn: { text: string };
@@ -929,7 +929,51 @@ describe("Media Optimize & Convert workflow", () => {
         }),
       ) as PdfUiResponse;
       assert.match(convJson.update.ids.status_label.text, /✓ Saved combined-2\.pdf/);
+      assert.equal(convJson.update.ids.status_label.colour, "systemGreenColor");
       assert.equal(fs.existsSync(path.join(d, "combined-2.pdf")), true);
+    });
+  });
+
+  it("ui_bridge reports failed inputs in a saved PDF aggregate", () => {
+    withTempDir((d) => {
+      const png = copyFixture("png", d);
+      const missing = path.join(d, "missing.png");
+      const bridge = path.join(WORKFLOW_DIR, "convert.alfredui", "scripts", "bridge.sh");
+      const response = JSON.parse(
+        execFileSync(
+          bridge,
+          ["convert", "pdf", "85", "0", "1", "max_size_mb=", png, missing],
+          { encoding: "utf8" },
+        ),
+      ) as {
+        update: {
+          ids: {
+            status_label: { text: string; colour: string };
+            file_list: {
+              data: {
+                src: Array<{
+                  "row_title.text": string;
+                  "row_detail.text": string;
+                  "row_detail.colour": string;
+                }>;
+              };
+            };
+          };
+        };
+      };
+
+      const { status_label: status, file_list: list } = response.update.ids;
+      assert.match(status.text, /^✓ Saved alpha-p3\.pdf \(.*\) · 1 page · 1 failed$/);
+      assert.equal(status.colour, "systemRedColor");
+      assert.equal(fs.existsSync(path.join(d, "alpha-p3.pdf")), true);
+
+      assert.equal(list.data.src.length, 2);
+      assert.equal(list.data.src[0]["row_title.text"], "alpha-p3.png  →  alpha-p3.pdf");
+      assert.match(list.data.src[0]["row_detail.text"], /^✓ Page 1:/);
+      assert.equal(list.data.src[0]["row_detail.colour"], "systemGreenColor");
+      assert.equal(list.data.src[1]["row_title.text"], "missing.png");
+      assert.match(list.data.src[1]["row_detail.text"], /^✗ /);
+      assert.equal(list.data.src[1]["row_detail.colour"], "systemRedColor");
     });
   });
 

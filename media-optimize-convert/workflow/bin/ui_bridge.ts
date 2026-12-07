@@ -427,8 +427,10 @@ export async function buildResponse(
         statusText = `Measured PDF (${pdfRes.pageCount} ${pageWord}): ${formatBytes(pdfRes.totalInputBytes)} → ${formatBytes(pdfRes.outputBytes)} (${delta}) · Not saved yet`;
         statusColor = "systemBlueColor";
       } else {
-        statusText = `✓ Saved ${pdfRes.outputFilename} (${formatBytes(pdfRes.totalInputBytes)} → ${formatBytes(pdfRes.outputBytes)}, ${delta}) · ${pdfRes.pageCount} ${pageWord}`;
-        statusColor = "systemGreenColor";
+        const failedCount = pdfRes.pageResults.filter((r) => r.status === "error").length;
+        const savedSummary = `✓ Saved ${pdfRes.outputFilename} (${formatBytes(pdfRes.totalInputBytes)} → ${formatBytes(pdfRes.outputBytes)}, ${delta}) · ${pdfRes.pageCount} ${pageWord}`;
+        statusText = failedCount > 0 ? `${savedSummary} · ${failedCount} failed` : savedSummary;
+        statusColor = failedCount > 0 ? "systemRedColor" : "systemGreenColor";
       }
     } else {
       statusText = `✗ ${pdfRes.message}`;
