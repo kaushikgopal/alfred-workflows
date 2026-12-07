@@ -695,6 +695,28 @@ test("fetch_meta: JSON null or non-array pages from a photo search is a failed s
     }
   }
 });
+test("fetch_meta: custom photos keep the shared override marker", async () => {
+  const city = { ...photoCity };
+  const run = await runFetchMeta(
+    () => ({ status: 500, body: "unexpected network request" }),
+    (cacheDir) => {
+      const sourcePath = path.join(cacheDir, "source.jpg");
+      fs.writeFileSync(sourcePath, "local photo");
+      city.customPhoto = `file://${sourcePath}`;
+    },
+    [city]
+  );
+  try {
+    const imagesDir = path.join(run.cacheDir, "images");
+    assert.deepEqual(fs.readdirSync(imagesDir).sort(), ["testville.jpg", "testville.override"]);
+    assert.equal(fs.readFileSync(path.join(imagesDir, "testville.jpg"), "utf8"), "local photo");
+    assert.equal(fs.readFileSync(path.join(imagesDir, "testville.override"), "utf8"), city.customPhoto);
+    assert.deepEqual(run.requests, []);
+  } finally {
+    run.cleanup();
+  }
+});
+
 test("fetch_meta: a photo download that cannot replace the cached photo leaves no temp file", async () => {
   // A non-removable directory at testville.jpg makes the final move fail, the same
   // branch hit when an overlapping fetcher recreates the photo before this one moves.
@@ -716,6 +738,28 @@ test("fetch_meta: a photo download that cannot replace the cached photo leaves n
     run.cleanup();
   }
 });
+test("fetch_meta: a recent city lock skips a duplicate batch", async () => {
+  const city = { ...photoCity, needWeather: true, needGooglePollen: true };
+  const lockContents = "another worker";
+  const run = await runFetchMeta(
+    () => ({ status: 500, body: "unexpected network request" }),
+    (cacheDir) => {
+      const lockPath = path.join(cacheDir, ".lock-testville");
+      fs.writeFileSync(lockPath, lockContents);
+      const now = new Date();
+      fs.utimesSync(lockPath, now, now);
+    },
+    [city],
+    "test-key"
+  );
+  try {
+    assert.deepEqual(run.requests, []);
+    assert.equal(fs.readFileSync(path.join(run.cacheDir, ".lock-testville"), "utf8"), lockContents);
+  } finally {
+    run.cleanup();
+  }
+});
+
 test("fetch_meta: recent weather, pollen, and no-photo cache entries skip requests", async () => {
   const city = { ...photoCity, needPhoto: true, needWeather: true, needGooglePollen: true };
   const run = await runFetchMeta(
