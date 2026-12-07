@@ -1,4 +1,4 @@
-/** Fast image and video metadata probing using macOS built-ins, header checks, and ffprobe. */
+/** Fast image, video, and PDF metadata probing using macOS built-ins, header checks, and ffprobe. */
 
 import { execFile } from "node:child_process";
 import fs from "node:fs";
