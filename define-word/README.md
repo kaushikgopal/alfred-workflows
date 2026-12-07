@@ -8,7 +8,7 @@ A fork of [Patrick Sy's Define Word](https://github.com/zeitlings/alfred-workflo
   - When macOS Dictionary has exact matches (e.g. `def faze`), local definitions appear first and sound-alike words (`phase`, `fez`) appear right below.
   - When macOS Dictionary has no match (e.g. `def jirraf`, `def flem`), phonetic matches move to the top and are hydrated with local macOS Dictionary definitions + QuickLook HTML previews (`⌘Y` / `⇧`).
 - **Online + Offline:**
-  - **Online:** On a cache miss, local Define Word results appear first while a background worker queries the free, keyless [Datamuse API](https://www.datamuse.com/api/) (`sl=<query>&md=d`). Alfred reruns the query to use the cached response. Successful responses stay cached locally for 24 hours.
+  - **Online:** Queries the free, keyless [Datamuse API](https://www.datamuse.com/api/) (`sl=<query>&md=d`) in parallel with `./DefineWord` (450 ms timeout, 24h local cache).
   - **Offline fallback:** Automatically falls back to a zero-dependency **Double Metaphone** index built once from macOS's `/usr/share/dict/words` and cached in `alfred_workflow_cache`, then hydrates top candidates via `./DefineWord` so offline phonetic matches still show real Oxford definitions and QuickLook previews.
 - **Same shortcuts:**
   - `↩` Open in macOS Dictionary.app
