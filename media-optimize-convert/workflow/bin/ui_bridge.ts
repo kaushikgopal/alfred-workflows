@@ -365,11 +365,11 @@ export async function buildResponse(
     let measuredIn = 0;
     let measuredOut = 0;
     for (const r of results) {
-      if (r.status === "ok") {
+      if (r.kind === "measured") {
         measuredIn += r.plan.source.sizeBytes;
-        measuredOut += r.outputBytes ?? 0;
+        measuredOut += r.outputBytes;
         rows.push(rowFromPlan(r.plan, r.message, "systemBlueColor"));
-      } else if (r.status === "skipped") {
+      } else if (r.kind === "skipped") {
         rows.push(rowFromPlan(r.plan, `↷ ${r.message}`, "systemOrangeColor"));
       } else {
         rows.push(rowFromPlan(r.plan, `✗ ${r.message}`, "systemRedColor"));
@@ -397,14 +397,15 @@ export async function buildResponse(
     let okOut = 0;
 
     for (const r of results) {
-      if (r.status === "ok") {
+      if (r.kind === "saved" || r.kind === "saved-pages") {
         okCount++;
         okIn += r.plan.source.sizeBytes;
-        okOut += r.outputBytes ?? 0;
-        const savedName = path.basename(r.outputPath ?? r.plan.outputFilename);
+        okOut += r.outputBytes;
+        const outputPaths = r.kind === "saved" ? [r.outputPath] : r.outputPaths;
+        const savedName = path.basename(outputPaths[0] ?? r.plan.outputFilename);
         const savedLabel =
-          r.outputPaths && r.outputPaths.length > 1
-            ? `${r.outputPaths.length} files (${savedName}…)`
+          outputPaths.length > 1
+            ? `${outputPaths.length} files (${savedName}…)`
             : savedName;
         const row = rowFromPlan(
           r.plan,
@@ -413,7 +414,7 @@ export async function buildResponse(
         );
         row["row_title.text"] = `${r.plan.source.filename}  →  ${savedLabel}`;
         rows.push(row);
-      } else if (r.status === "skipped") {
+      } else if (r.kind === "skipped") {
         skipCount++;
         rows.push(rowFromPlan(r.plan, `↷ Skipped: ${r.message}`, "systemOrangeColor"));
       } else {

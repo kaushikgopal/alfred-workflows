@@ -73,29 +73,31 @@ export async function main(argv: readonly string[]): Promise<number> {
 
   const results = batch.results;
 
-  const okItems = results.filter((r) => r.status === "ok");
-  const skippedItems = results.filter((r) => r.status === "skipped");
-  const errorItems = results.filter((r) => r.status === "error");
+  const okItems = results.filter((r) => r.kind === "saved" || r.kind === "saved-pages");
+  const skippedItems = results.filter((r) => r.kind === "skipped");
+  const errorItems = results.filter((r) => r.kind === "failed");
 
   const totalIn = okItems.reduce((acc, r) => acc + r.plan.source.sizeBytes, 0);
-  const totalOut = okItems.reduce((acc, r) => acc + (r.outputBytes ?? 0), 0);
+  const totalOut = okItems.reduce((acc, r) => acc + r.outputBytes, 0);
   const fmtLabel = FORMAT_LABEL[targetFmt] ?? targetFmt.toUpperCase();
 
   if (results.length === 1) {
     const r = results[0];
     const name = r.plan.source.filename;
-    if (r.status === "ok") {
-      const outName = path.basename(r.outputPath ?? r.plan.outputFilename);
+    if (r.kind === "saved" || r.kind === "saved-pages") {
+      const outputPaths = r.kind === "saved" ? [r.outputPath] : r.outputPaths;
+      const outputPath = outputPaths[0] ?? "";
+      const outName = path.basename(outputPath || r.plan.outputFilename);
       const savedDesc =
-        r.outputPaths && r.outputPaths.length > 1
-          ? `Saved ${r.outputPaths.length} files (${outName}… · ${r.message})`
+        outputPaths.length > 1
+          ? `Saved ${outputPaths.length} files (${outName}… · ${r.message})`
           : `Saved ${outName} (${r.message})`;
       emitAlfredOutput(
         isOptimize ? `Optimized ${name}` : `Converted ${name}`,
         savedDesc,
-        r.outputPath ?? "",
+        outputPath,
       );
-    } else if (r.status === "skipped") {
+    } else if (r.kind === "skipped") {
       emitAlfredOutput(`Skipped ${name}`, r.message);
     } else {
       emitAlfredOutput(`Failed: ${name}`, r.message);

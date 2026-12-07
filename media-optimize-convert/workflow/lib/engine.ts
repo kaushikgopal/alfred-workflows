@@ -17,15 +17,40 @@ import { runCommand } from "./process.ts";
 import { atomicMoveNoClobber } from "./publication.ts";
 import type { AvailableTools } from "./tools.ts";
 
-export interface ExecutionResult {
-  readonly plan: PlannedItem;
-  readonly status: "ok" | "skipped" | "error";
-  readonly outputPath: string | null;
-  readonly outputPaths?: readonly string[];
-  readonly pageCount?: number;
-  readonly outputBytes: number | null;
-  readonly message: string;
-}
+export type ExecutionResult =
+  | {
+      readonly kind: "measured";
+      readonly plan: PlannedItem;
+      readonly pageCount?: number;
+      readonly outputBytes: number;
+      readonly message: string;
+    }
+  | {
+      readonly kind: "saved";
+      readonly plan: PlannedItem;
+      readonly outputPath: string;
+      readonly outputBytes: number;
+      readonly message: string;
+    }
+  | {
+      readonly kind: "saved-pages";
+      readonly plan: PlannedItem;
+      readonly outputPaths: readonly string[];
+      readonly pageCount: number;
+      readonly outputBytes: number;
+      readonly message: string;
+    }
+  | {
+      readonly kind: "skipped";
+      readonly plan: PlannedItem;
+      readonly outputBytes: number;
+      readonly message: string;
+    }
+  | {
+      readonly kind: "failed";
+      readonly plan: PlannedItem;
+      readonly message: string;
+    };
 
 
 export function buildGsOptimizeArgs(
@@ -445,10 +470,8 @@ async function executePdfToImages(
   const [renderedPngs, renderErr] = await renderPdfPagesToPngs(plan.source.path, renderDir, tools);
   if (renderErr || renderedPngs.length === 0) {
     return {
+      kind: "failed",
       plan,
-      status: "error",
-      outputPath: null,
-      outputBytes: null,
       message: renderErr || "No pages could be rendered from PDF",
     };
   }
@@ -482,10 +505,8 @@ async function executePdfToImages(
   const firstErr = encodedResults.find((r) => r.err || !r.tmpPath);
   if (firstErr) {
     return {
+      kind: "failed",
       plan,
-      status: "error",
-      outputPath: null,
-      outputBytes: null,
       message: firstErr.err || "Failed to encode PDF page",
     };
   }
@@ -499,10 +520,8 @@ async function executePdfToImages(
 
   if (dryRunMeasure) {
     return {
+      kind: "measured",
       plan,
-      status: "ok",
-      outputPath: null,
-      outputPaths: [],
       pageCount,
       outputBytes: totalOutBytes,
       message: `Measured (${pageCount} ${pageWord}): ${formatBytes(inBytes)} → ${formatBytes(totalOutBytes)} (${delta})`,
@@ -526,18 +545,15 @@ async function executePdfToImages(
     }
   } catch (exc) {
     return {
+      kind: "failed",
       plan,
-      status: "error",
-      outputPath: null,
-      outputBytes: null,
       message: `Could not save page image: ${exc instanceof Error ? exc.message : String(exc)}`,
     };
   }
 
   return {
+    kind: "saved-pages",
     plan,
-    status: "ok",
-    outputPath: savedPaths[0] ?? null,
     outputPaths: savedPaths,
     pageCount,
     outputBytes: totalOutBytes,
@@ -553,10 +569,8 @@ export async function executeItem(
 ): Promise<ExecutionResult> {
   if (plan.blockingError) {
     return {
+      kind: "failed",
       plan,
-      status: "error",
-      outputPath: null,
-      outputBytes: null,
       message: plan.blockingError,
     };
   }
@@ -570,10 +584,8 @@ export async function executeItem(
     const [tmpOut, err] = await encodeToTemp(plan, config, tools, tmpDir);
     if (err || !tmpOut || !fs.existsSync(tmpOut)) {
       return {
+        kind: "failed",
         plan,
-        status: "error",
-        outputPath: null,
-        outputBytes: null,
         message: err || "Encoding failed",
       };
     }
@@ -584,9 +596,8 @@ export async function executeItem(
 
     if (config.skipIfLarger && outBytes >= inBytes) {
       return {
+        kind: "skipped",
         plan,
-        status: "skipped",
-        outputPath: null,
         outputBytes: outBytes,
         message: `Already optimal (${formatBytes(inBytes)} → ${formatBytes(outBytes)})`,
       };
@@ -594,9 +605,8 @@ export async function executeItem(
 
     if (dryRunMeasure) {
       return {
+        kind: "measured",
         plan,
-        status: "ok",
-        outputPath: null,
         outputBytes: outBytes,
         message: `Measured: ${formatBytes(inBytes)} → ${formatBytes(outBytes)} (${delta})`,
       };
@@ -605,18 +615,16 @@ export async function executeItem(
     try {
       const finalPath = atomicMoveNoClobber(tmpOut, plan.outputPath);
       return {
+        kind: "saved",
         plan,
-        status: "ok",
         outputPath: finalPath,
         outputBytes: outBytes,
         message: `${formatBytes(inBytes)} → ${formatBytes(outBytes)} (${delta})`,
       };
     } catch (exc) {
       return {
+        kind: "failed",
         plan,
-        status: "error",
-        outputPath: null,
-        outputBytes: null,
         message: `Could not save output: ${exc instanceof Error ? exc.message : String(exc)}`,
       };
     }
