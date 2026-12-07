@@ -4,6 +4,8 @@ import path from "node:path";
 import type { MediaInfo, MediaKind } from "./media_model.ts";
 import { checkToolRequirement, type AvailableTools } from "./tools.ts";
 export { checkToolRequirement } from "./tools.ts";
+import { FORMAT_EXT, IMAGE_TARGET_FORMATS, PDF_TARGET_FORMATS, VIDEO_TARGET_FORMATS } from "./format_policy.ts";
+export { FORMAT_EXT, IMAGE_TARGET_FORMATS, PDF_TARGET_FORMATS, VIDEO_TARGET_FORMATS } from "./format_policy.ts";
 
 export const DEFAULT_QUALITY: Readonly<Record<string, number>> = {
   webp: 86,
@@ -17,20 +19,6 @@ export const DEFAULT_QUALITY: Readonly<Record<string, number>> = {
   mkv: 80,
 };
 
-export const FORMAT_EXT: Readonly<Record<string, string>> = {
-  webp: "webp",
-  jpeg: "jpg",
-  png: "png",
-  avif: "avif",
-  heic: "heic",
-  tiff: "tiff",
-  gif: "gif",
-  pdf: "pdf",
-  webm: "webm",
-  mp4: "mp4",
-  mov: "mov",
-  mkv: "mkv",
-};
 
 export const FORMAT_LABEL: Readonly<Record<string, string>> = {
   webp: "WebP",
@@ -48,32 +36,6 @@ export const FORMAT_LABEL: Readonly<Record<string, string>> = {
   optimize: "Optimize (Same Format)",
 };
 
-export const IMAGE_TARGET_FORMATS: ReadonlySet<string> = new Set([
-  "webp",
-  "jpeg",
-  "png",
-  "avif",
-  "heic",
-  "tiff",
-  "gif",
-  "pdf",
-]);
-export const VIDEO_TARGET_FORMATS: ReadonlySet<string> = new Set([
-  "webm",
-  "mp4",
-  "mov",
-  "gif",
-  "webp",
-]);
-export const PDF_TARGET_FORMATS: ReadonlySet<string> = new Set([
-  "pdf",
-  "png",
-  "jpeg",
-  "webp",
-  "avif",
-  "heic",
-  "tiff",
-]);
 
 export const LOSSLESS_CAPABLE: ReadonlySet<string> = new Set([
   "webp",

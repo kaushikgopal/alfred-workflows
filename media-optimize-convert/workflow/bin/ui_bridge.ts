@@ -8,10 +8,7 @@ import {
   ALWAYS_LOSSLESS,
   DEFAULT_QUALITY,
   FORMAT_LABEL,
-  IMAGE_TARGET_FORMATS,
   LOSSLESS_CAPABLE,
-  PDF_TARGET_FORMATS,
-  VIDEO_TARGET_FORMATS,
   computePdfImageBudgetBytes,
   formatBytes,
   formatDelta,
@@ -24,6 +21,7 @@ import {
   type PlannedItem,
   type Quality,
 } from "../lib/planner.ts";
+import { isFormatAllowedForSelection } from "../lib/format_policy.ts";
 import { probeMediaBatch, type MediaInfo } from "../lib/probe.ts";
 import { detectTools, isMainModule } from "../lib/tools.ts";
 import {
@@ -180,35 +178,18 @@ function controlsUpdate(
 
 function resolveInitFormat(requestedFmt: string, items: readonly MediaInfo[]): string {
   const validItems = items.filter((item) => !item.error);
-  if (validItems.length === 0 || requestedFmt === "optimize") return requestedFmt;
+  if (validItems.length === 0) return requestedFmt;
 
-  const hasVideo = validItems.some((item) => item.mediaKind === "video");
-  const hasImage = validItems.some((item) => item.mediaKind === "image");
-  const hasPdf = validItems.some((item) => item.mediaKind === "pdf");
+  const mediaKinds = new Set(validItems.map((item) => item.mediaKind));
+  const hasVideo = mediaKinds.has("video");
+  const hasImage = mediaKinds.has("image");
+  const hasPdf = mediaKinds.has("pdf");
+  if (isFormatAllowedForSelection(requestedFmt, mediaKinds)) return requestedFmt;
 
-  if (hasPdf && !hasImage && !hasVideo && !PDF_TARGET_FORMATS.has(requestedFmt)) {
-    return "pdf";
-  }
-  if (hasPdf && hasImage && !hasVideo && !PDF_TARGET_FORMATS.has(requestedFmt)) {
-    return "pdf";
-  }
-  if (hasVideo && !hasImage && !hasPdf && !VIDEO_TARGET_FORMATS.has(requestedFmt)) {
-    return "webm";
-  }
-  if (hasImage && !hasVideo && !hasPdf && !IMAGE_TARGET_FORMATS.has(requestedFmt)) {
-    return "webp";
-  }
-  if (hasVideo && hasPdf && requestedFmt !== "webp") {
-    return "optimize";
-  }
-  if (
-    hasImage &&
-    hasVideo &&
-    !(IMAGE_TARGET_FORMATS.has(requestedFmt) && VIDEO_TARGET_FORMATS.has(requestedFmt))
-  ) {
-    return "optimize";
-  }
-  return requestedFmt;
+  if (hasPdf && !hasVideo) return "pdf";
+  if (hasVideo && !hasImage && !hasPdf) return "webm";
+  if (hasImage && !hasVideo && !hasPdf) return "webp";
+  return "optimize";
 }
 
 export async function buildResponse(

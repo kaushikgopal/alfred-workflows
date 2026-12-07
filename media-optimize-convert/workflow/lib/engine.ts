@@ -4,13 +4,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
-  FORMAT_EXT,
   formatBytes,
   formatDelta,
   planPdfPageOutputPath,
   type OperationConfig,
   type PlannedItem,
 } from "./planner.ts";
+import { FORMAT_EXT } from "./format_policy.ts";
 import { mapPool, workerCount } from "./worker_pool.ts";
 import { renderPdfPagesToPngs } from "./pdf_renderer.ts";
 import { runCommand } from "./process.ts";
