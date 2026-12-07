@@ -1,12 +1,17 @@
-name: Release Alfred Workflow
+name: Release Latest Workflows
 
 on:
   push:
-    tags:
-      - '*-v*'
+    branches:
+      - master
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release-latest
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -15,33 +20,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Parse tag and validate workflow
-        id: meta
+      - name: Lint workflow plists
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          SLUG="${TAG%-v*}"
-          VERSION="${TAG##*-v}"
-
-          if [ ! -f "${SLUG}/workflow/info.plist" ]; then
-            echo "::error::Workflow directory '${SLUG}/workflow/info.plist' not found for tag '${TAG}'."
-            exit 1
-          fi
-
-          plutil -lint "${SLUG}/workflow/info.plist"
-
-          PLIST_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :version' "${SLUG}/workflow/info.plist")"
-          PLIST_NAME="$(/usr/libexec/PlistBuddy -c 'Print :name' "${SLUG}/workflow/info.plist")"
-
-          if [ "${PLIST_VERSION}" != "${VERSION}" ]; then
-            echo "::error::Tag version (${VERSION}) does not match info.plist version (${PLIST_VERSION})."
-            exit 1
-          fi
-
-          ASSET_PATH="${GITHUB_WORKSPACE}/${SLUG}/${PLIST_NAME}.alfredworkflow"
-          echo "slug=${SLUG}" >> "${GITHUB_OUTPUT}"
-          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
-          echo "name=${PLIST_NAME}" >> "${GITHUB_OUTPUT}"
-          echo "asset_path=${ASSET_PATH}" >> "${GITHUB_OUTPUT}"
+          set -euo pipefail
+          for plist in */workflow/info.plist; do
+            plutil -lint -s "$plist"
+          done
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -52,29 +36,69 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx --yes -p typescript npm run typecheck
-          SLUG="${{ steps.meta.outputs.slug }}"
-          if [ -d "${SLUG}/tests" ]; then
-            node --test "${SLUG}/tests/"*.test.ts
-          fi
+          npm test
 
       - name: Generate SVG icons (emoji-search)
-        if: steps.meta.outputs.slug == 'emoji-search'
+        if: hashFiles('emoji-search/workflow/generate-unicode.py') != ''
         run: |
           python3 emoji-search/workflow/generate-unicode.py --render-icons
 
-      - name: Package workflow
+      - name: Package modern workflows
         run: |
-          ./scripts/pack.sh "${{ steps.meta.outputs.slug }}" "${{ steps.meta.outputs.asset_path }}"
+          set -euo pipefail
+          shopt -s nullglob
+          mkdir -p dist
+          found=0
+          for plist in */workflow/info.plist; do
+            found=1
+            slug="${plist%%/workflow/info.plist}"
+            ./scripts/pack.sh "$slug" "${PWD}/dist/${slug}.alfredworkflow"
+          done
+          if [ "$found" -eq 0 ]; then
+            echo "::error::No modern workflows found (*/workflow/info.plist)."
+            exit 1
+          fi
+          ls -lh dist/
 
-      - name: Create GitHub Release
+      - name: Publish rolling latest release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          SLUG="${{ steps.meta.outputs.slug }}"
-          NAME="${{ steps.meta.outputs.name }}"
-          VERSION="${{ steps.meta.outputs.version }}"
-          ASSET="${{ steps.meta.outputs.asset_path }}"
+          set -euo pipefail
+          TAG="latest"
+          SHORT_SHA="${GITHUB_SHA:0:7}"
 
-          gh release create "${GITHUB_REF_NAME}" "${ASSET}" \
-            --title "${NAME} v${VERSION}" \
-            --notes "Release ${VERSION} of **${NAME}**.\n\nSee [${SLUG}/README.md](https://github.com/${GITHUB_REPOSITORY}/tree/master/${SLUG}) for usage and setup instructions."
+          git tag -f "${TAG}" "${GITHUB_SHA}"
+          git push --force origin "refs/tags/${TAG}"
+
+          NOTES="$(cat <<EOF
+          Rolling build of all modern Alfred workflows from \`master\` (${SHORT_SHA}).
+
+          Download any workflow below and double-click to import or update in Alfred.
+          EOF
+          )"
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" dist/*.alfredworkflow --clobber
+
+            existing_assets="$(gh release view "${TAG}" --json assets --jq '.assets[].name')"
+            while IFS= read -r asset; do
+              [ -n "$asset" ] || continue
+              if [ ! -f "dist/${asset}" ]; then
+                echo "Deleting stale asset: ${asset}"
+                gh release delete-asset "${TAG}" "${asset}" --yes
+              fi
+            done <<< "${existing_assets}"
+
+            gh release edit "${TAG}" \
+              --target "${GITHUB_SHA}" \
+              --title "Latest Workflows" \
+              --notes "${NOTES}" \
+              --latest
+          else
+            gh release create "${TAG}" dist/*.alfredworkflow \
+              --target "${GITHUB_SHA}" \
+              --title "Latest Workflows" \
+              --notes "${NOTES}" \
+              --latest
+          fi
