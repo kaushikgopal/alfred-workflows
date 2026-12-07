@@ -96,10 +96,26 @@ describe("offline phonetic index", () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "define-word-idx-"));
     try {
       const dictPath = path.join(tmpDir, "words.txt");
-      fs.writeFileSync(dictPath, "giraffe\nphlegm\nProperNoun\n123\na\n", "utf8");
+      fs.writeFileSync(dictPath, "giraffe\nphlegm\nGiraffe\nProperNoun\n123\na\nabcdefghijklmnopqrstu\n giraffe \nphlegm\n", "utf8");
 
       const first = lookupOfflinePhoneticCached("jirraf", tmpDir, 5, dictPath);
       assert.deepEqual(first, [{ word: "giraffe", score: 225.5 }]);
+      const shardsDir = path.join(tmpDir, "phonetic-shards-v2");
+      const cachedWords: string[] = [];
+      for (const name of fs.readdirSync(shardsDir).filter((name) => name !== "manifest.json")) {
+        const shard = JSON.parse(fs.readFileSync(path.join(shardsDir, name), "utf8")) as {
+          primary: Record<string, string[]>;
+          secondary: Record<string, string[]>;
+        };
+        for (const buckets of [shard.primary, shard.secondary]) {
+          for (const bucket of Object.values(buckets)) {
+            assert.equal(new Set(bucket).size, bucket.length);
+            cachedWords.push(...bucket);
+          }
+        }
+      }
+      assert.ok(cachedWords.every((word) => /^[a-z]{2,20}$/.test(word)));
+      assert.deepEqual([...new Set(cachedWords)].sort(), ["giraffe", "phlegm"]);
 
       // Delete source dict to verify the cached shards are used on reload
       fs.unlinkSync(dictPath);
