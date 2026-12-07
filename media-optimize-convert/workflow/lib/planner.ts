@@ -173,6 +173,10 @@ export function formatDelta(oldBytes: number, newBytes: number): string {
   return `${sign}${pct.toFixed(0)}%`;
 }
 
+function normalizeTargetExtension(targetExt: string): string {
+  return targetExt.replace(/^\.+/, "").toLowerCase();
+}
+
 export function planUniquePath(
   sourcePath: string,
   targetExt: string,
@@ -182,7 +186,7 @@ export function planUniquePath(
 ): string {
   const directory = path.dirname(sourcePath);
   const parsed = path.parse(sourcePath);
-  const ext = targetExt.replace(/^\.+/, "").toLowerCase();
+  const ext = normalizeTargetExtension(targetExt);
 
   const base = `${parsed.name}${suffix}`;
   let candidate = path.join(directory, `${base}.${ext}`);
@@ -208,7 +212,7 @@ export function formatPdfPagesFilename(
   targetExt: string,
 ): string {
   const stem = path.parse(sourcePath).name;
-  const ext = targetExt.replace(/^\.+/, "").toLowerCase();
+  const ext = normalizeTargetExtension(targetExt);
   if (pageCount === 1) {
     return `${stem}.${ext}`;
   }
