@@ -692,6 +692,17 @@ exit 2`,
       ) as { variables: { target_format: string }; update: { ids: { format_picker: { selected: string } } } };
       assert.equal(initJson.variables.target_format, "webm");
       assert.equal(initJson.update.ids.format_picker.selected, "webm");
+
+      const png = copyFixture("png", d);
+      const imageInitJson = JSON.parse(
+        execFileSync(bridge, ["init", "mp4", "80", "0", "1", png], { encoding: "utf8" }),
+      ) as { variables: { target_format: string } };
+      assert.equal(imageInitJson.variables.target_format, "webp");
+
+      const mixedInitJson = JSON.parse(
+        execFileSync(bridge, ["init", "png", "85", "0", "1", png, mp4], { encoding: "utf8" }),
+      ) as { variables: { target_format: string } };
+      assert.equal(mixedInitJson.variables.target_format, "optimize");
     });
   });
 
@@ -970,6 +981,18 @@ exit 2`,
       assert.ok(imgArgs.includes("webp"));
       assert.ok(imgArgs.includes("jpeg"));
       assert.ok(!imgArgs.includes("webm"));
+      const imageFormats = imgParsed.items.filter((i) => i.uid !== "convert-help");
+      assert.deepEqual(imageFormats.map((i) => i.arg), [
+        "webp", "jpeg", "png", "pdf", "avif", "heic", "gif", "tiff", "optimize",
+      ]);
+      for (const [format, suffix] of Object.entries({
+        webp: ".webp", jpeg: ".jpg", png: ".png", pdf: ".pdf",
+        avif: ".avif", heic: ".heic", gif: ".gif", tiff: ".tiff",
+      })) {
+        const item = imageFormats.find((candidate) => candidate.arg === format);
+        assert.ok(item?.title.endsWith(`(${suffix})`), `${format} title should show ${suffix}`);
+        assert.ok(item?.match.includes(` ${suffix} `), `${format} match should include ${suffix}`);
+      }
       assert.equal(imgParsed.items[0].mods?.alt?.arg, `format:${imgParsed.items[0].arg}\t${png}`);
 
       const helpRow = imgParsed.items.find((i) => i.uid === "convert-help");
@@ -984,10 +1007,29 @@ exit 2`,
         { encoding: "utf8", env: { ...process.env, selected_files: mp4 } },
       );
       const vidParsed = JSON.parse(vidOut) as {
-        items: Array<{ uid: string; arg: string; title: string }>;
+        items: Array<{ uid: string; arg: string; title: string; match: string }>;
       };
-      const vidArgs = vidParsed.items.filter((i) => i.uid !== "convert-help").map((i) => i.arg);
+      const videoFormats = vidParsed.items.filter((i) => i.uid !== "convert-help");
+      const vidArgs = videoFormats.map((i) => i.arg);
       assert.deepEqual(vidArgs, ["webm", "gif", "mp4", "webp", "mov", "optimize"]);
+      for (const [format, suffix] of Object.entries({
+        webm: ".webm", gif: ".gif", mp4: ".mp4", webp: ".webp", mov: ".mov",
+      })) {
+        const item = videoFormats.find((candidate) => candidate.arg === format);
+        assert.ok(item?.title.endsWith(`(${suffix})`), `${format} title should show ${suffix}`);
+        assert.ok(item?.match.includes(` ${suffix} `), `${format} match should include ${suffix}`);
+      }
+
+      const mixedOut = execFileSync(
+        process.execPath,
+        [path.join(WORKFLOW_DIR, "bin", "convert_filter.ts")],
+        { encoding: "utf8", env: { ...process.env, selected_files: `${png}\t${mp4}` } },
+      );
+      const mixedParsed = JSON.parse(mixedOut) as { items: Array<{ uid: string; arg: string }> };
+      assert.deepEqual(
+        mixedParsed.items.filter((i) => i.uid !== "convert-help").map((i) => i.arg),
+        ["webp", "gif", "optimize"],
+      );
 
       // Instant convert_action (↩︎ from Script Filter) converts PNG -> WebP
       const convOut = execFileSync(
@@ -1540,6 +1582,31 @@ exit 9`,
       assert.deepEqual(pdfArgs, ["pdf", "png", "jpeg", "webp", "avif", "heic", "tiff", "optimize"]);
       assert.equal(filterJson.items[0].title, "Convert to Smaller PDF (.pdf)");
       assert.equal(filterJson.items[1].title, "Convert Pages to PNG (.png)");
+      assert.ok(filterJson.items.find((i) => i.arg === "jpeg")?.title.endsWith("(.jpg)"));
+
+      const imagePdfOut = execFileSync(
+        process.execPath,
+        [path.join(WORKFLOW_DIR, "bin", "convert_filter.ts")],
+        { encoding: "utf8", env: { ...process.env, selected_files: `${pdfPath}\t${fixtures.jpg}` } },
+      );
+      const imagePdf = JSON.parse(imagePdfOut) as { items: Array<{ uid: string; arg: string }> };
+      assert.deepEqual(
+        imagePdf.items.filter((i) => i.uid !== "convert-help").map((i) => i.arg),
+        ["pdf", "webp", "jpeg", "png", "avif", "heic", "tiff", "optimize"],
+      );
+
+      const videoPath = path.join(d, "screen-recording.mp4");
+      fs.writeFileSync(videoPath, Buffer.alloc(2048));
+      const pdfVideoOut = execFileSync(
+        process.execPath,
+        [path.join(WORKFLOW_DIR, "bin", "convert_filter.ts")],
+        { encoding: "utf8", env: { ...process.env, selected_files: `${pdfPath}\t${videoPath}` } },
+      );
+      const pdfVideo = JSON.parse(pdfVideoOut) as { items: Array<{ uid: string; arg: string }> };
+      assert.deepEqual(
+        pdfVideo.items.filter((i) => i.uid !== "convert-help").map((i) => i.arg),
+        ["webp", "optimize"],
+      );
 
       // 2. Optimize PDF via optimize_action.ts
       if (tools.gs) {
@@ -1627,6 +1694,19 @@ exit 9`,
       };
       assert.equal(initJson.variables.target_format, "pdf");
       assert.equal(initJson.update.ids.max_size_field.hidden, false);
+      const unsupportedPdfFormat = JSON.parse(
+        execFileSync(bridge, ["init", "gif", "85", "0", "1", "max_size_mb=", pdfPath], { encoding: "utf8" }),
+      ) as { variables: { target_format: string } };
+      assert.equal(unsupportedPdfFormat.variables.target_format, "pdf");
+
+      const pdfVideoInit = JSON.parse(
+        execFileSync(
+          bridge,
+          ["init", "gif", "85", "0", "1", "max_size_mb=", pdfPath, videoPath],
+          { encoding: "utf8" },
+        ),
+      ) as { variables: { target_format: string } };
+      assert.equal(pdfVideoInit.variables.target_format, "optimize");
       assert.equal(initJson.update.ids.convert_btn.text, "Create Smaller PDF");
       assert.match(initJson.update.ids.summary_label.text, /Max 1 MB/);
     });
