@@ -37,6 +37,19 @@ import {
 } from "../workflow/bin/ui_bridge.ts";
 import { detectTools, type AvailableTools } from "../workflow/lib/tools.ts";
 
+function executionKind(result: {
+  readonly kind?: string;
+  readonly status?: string;
+  readonly outputPath?: string | null;
+  readonly outputPaths?: readonly string[];
+}): string {
+  if (result.kind) return result.kind;
+  if (result.status === "error") return "failed";
+  if (result.status === "skipped") return "skipped";
+  if (result.outputPaths?.length) return "saved-pages";
+  return result.outputPath ? "saved" : "measured";
+}
+
 function validMaxSizeMb(value: string) {
   const parsed = parseMaxSizeMb(value);
   assert.ok(parsed, `Expected valid max size: ${value}`);
@@ -405,7 +418,7 @@ exit 2`,
       const imagePlan = planBatch([image], webpConfig, webpTools, () => false)[0];
       const badImagePlan = { ...imagePlan, outputPath: path.join(d, "missing", "result.webp") };
       const imageResult = await executeItem(badImagePlan, webpConfig, webpTools);
-      assert.equal(imageResult.status, "error");
+      assert.equal(executionKind(imageResult), "failed");
       assert.equal("outputPath" in imageResult ? imageResult.outputPath : null, null);
       assert.match(imageResult.message, /^Could not save output: .*ENOENT/);
 
@@ -424,7 +437,7 @@ cp "$input" "$output"`,
       const skipConfig = { ...webpConfig, skipIfLarger: true };
       const skipPlan = planBatch([image], skipConfig, skipTools, () => false)[0];
       const skipResult = await executeItem(skipPlan, skipConfig, skipTools);
-      assert.equal(skipResult.status, "skipped");
+      assert.equal(executionKind(skipResult), "skipped");
       assert.equal("outputPath" in skipResult ? skipResult.outputPath : null, null);
       assert.match(skipResult.message, /^Already optimal/);
       assert.equal(fs.existsSync(skipPlan.outputPath), false);
@@ -773,8 +786,8 @@ exit 2`,
         await executeItem(plans[1], cfg, tools),
       ];
       assert.deepEqual(
-        res.map((r) => r.status),
-        ["ok", "ok"],
+        res.map(executionKind),
+        ["saved", "saved"],
       );
 
       assert.ok(fs.readFileSync(png).equals(origPngBytes));
@@ -788,7 +801,7 @@ exit 2`,
 
       const plans2 = planBatch([await probeImage(png, tools)], cfg, tools);
       const res2 = await executeItem(plans2[0], cfg, tools);
-      assert.equal(res2.status, "ok");
+      assert.equal(executionKind(res2), "saved");
       assert.ok(
         "outputPath" in res2 && (res2.outputPath ?? "").endsWith("alpha-p3-2.webp"),
       );
@@ -812,7 +825,7 @@ exit 2`,
       const cfg: OperationConfig = { mode: "convert", targetFormat: "webp", quality: parseQuality("86", "webp") };
       const plan = planBatch([img], cfg, tools)[0];
       const res = await executeItem(plan, cfg, tools);
-      assert.equal(res.status, "ok");
+      assert.equal(executionKind(res), "saved");
       assert.ok("outputPath" in res && res.outputPath);
       const outInfo = await probeImage(res.outputPath, tools);
       assert.equal(outInfo.isAnimated, true);
@@ -952,7 +965,7 @@ exit 2`,
       const cfg: OperationConfig = { mode: "convert", targetFormat: "webp", quality: parseQuality("86", "webp") };
       const plan = planBatch([img], cfg, tools)[0];
       const res = await executeItem(plan, cfg, tools);
-      assert.equal(res.status, "ok");
+      assert.equal(executionKind(res), "saved");
       assert.ok("outputPath" in res && res.outputPath);
       const outInfo = await probeImage(res.outputPath, tools);
       assert.equal(outInfo.isAnimated, true);
@@ -967,7 +980,7 @@ exit 2`,
       const plan = planBatch([img], cfg, tools)[0];
       assert.ok(plan.warnings.some((w) => w.toLowerCase().includes("transparency")));
       const res = await executeItem(plan, cfg, tools);
-      assert.equal(res.status, "ok");
+      assert.equal(executionKind(res), "saved");
       assert.ok("outputPath" in res && (res.outputPath ?? "").endsWith(".jpg"));
     });
   });
