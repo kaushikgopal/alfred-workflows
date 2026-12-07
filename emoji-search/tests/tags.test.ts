@@ -239,6 +239,12 @@ test("end-to-end JXA scripts save custom tags into synced alfred_preferences and
     execFileSync("./save_tags.js", ["remove:quickbolt"], { cwd: workflowDir, env, encoding: "utf-8" });
     const afterRemove = JSON.parse(fs.readFileSync(savedPath, "utf-8"));
     assert.deepEqual(afterRemove, {});
+    // 5. Reset an existing override via save_tags.js.
+    execFileSync("./save_tags.js", ["add:quickbolt"], { cwd: workflowDir, env, encoding: "utf-8" });
+    execFileSync("./save_tags.js", ["reset"], { cwd: workflowDir, env, encoding: "utf-8" });
+    const afterReset = JSON.parse(fs.readFileSync(savedPath, "utf-8"));
+    assert.deepEqual(afterReset, {});
+
   } finally {
     fs.rmSync(tmpPrefs, { recursive: true, force: true });
   }
