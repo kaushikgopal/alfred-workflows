@@ -27,6 +27,7 @@ import {
 import { mapPool, probeImage, probeMedia, type MediaInfo } from "../workflow/lib/probe.ts";
 import { workerCount } from "../workflow/lib/worker_pool.ts";
 import {
+  buildResponse,
   extractRequestedFormat,
   parseBool,
   parseFileArgs,
@@ -1359,6 +1360,49 @@ exit 9`,
         collisionInitJson.update.ids.file_list.data.src[0]["row_title.text"],
         /Page 1 of combined-2-2\.pdf/,
       );
+    });
+  });
+
+  it("estimates unknown PDF pages as one and excludes blocked plans", async (t) => {
+    if (!tools.gs && !tools.pdftoppm && !tools.magick) {
+      t.skip("No PDF page renderer installed");
+      return;
+    }
+    await withTempDir(async (d) => {
+      const firstPdf = path.join(d, "unknown-one.pdf");
+      const secondPdf = path.join(d, "unknown-two.pdf");
+      fs.writeFileSync(firstPdf, "not a PDF");
+      fs.writeFileSync(secondPdf, "not a PDF");
+
+      const [firstInfo, secondInfo] = await Promise.all([
+        probeMedia(firstPdf, tools),
+        probeMedia(secondPdf, tools),
+      ]);
+      assert.equal(firstInfo.error, null);
+      assert.equal(firstInfo.pageCount, null);
+      assert.equal(secondInfo.pageCount, null);
+
+      const filterOut = execFileSync(
+        process.execPath,
+        [path.join(WORKFLOW_DIR, "bin", "convert_filter.ts")],
+        { encoding: "utf8", env: { ...process.env, selected_files: `${firstPdf}\t${secondPdf}` } },
+      );
+      const filterJson = JSON.parse(filterOut) as { items: Array<{ arg: string; subtitle: string }> };
+      const pdfItem = filterJson.items.find((item) => item.arg === "pdf");
+      assert.ok(pdfItem);
+      assert.match(pdfItem.subtitle, /\(2 pages\)/);
+
+      const missingPdf = path.join(d, "missing.pdf");
+      const uiResponse = await buildResponse(
+        "init",
+        "pdf",
+        "85",
+        "0",
+        "1",
+        [firstPdf, secondPdf, missingPdf],
+      );
+      const uiUpdate = uiResponse.update as { ids: { summary_label: { text: string } } };
+      assert.match(uiUpdate.ids.summary_label.text, /\(2 pages\)/);
     });
   });
 
