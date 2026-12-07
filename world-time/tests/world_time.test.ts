@@ -109,10 +109,6 @@ const weather = loadCommonJs<{
     secondary: string;
     pollenLine: string | null;
   } | null;
-  summarizeGooglePollen(
-    pollenTypeInfo: Array<{ displayName?: string; code?: string; indexInfo?: { value: number; category?: string } }>,
-    plantInfo?: Array<{ displayName?: string; code?: string; indexInfo?: { value: number; category?: string } }>
-  ): { types: Array<{ name: string; value: number; category: string }>; plants: Array<{ name: string; value: number }> } | null;
 }>(path.join(workflowDir, "lib/weather.js"));
 const places = loadCommonJs<{
   createPlaceIndex(raw: unknown): PlaceIndex;
@@ -498,21 +494,17 @@ test("weather: formats temperature, conditions, AQI, and pollen cleanly", () => 
   assert.match(summary.rangeText, /H 67° L 52°/);
   assert.equal(summary.airLine, "AQI 32 (Good) · Pollen: Moderate (Grass 28, Birch 4 gr/m³)");
 
-  const googlePollen = weather.summarizeGooglePollen(
-    [
-      { displayName: "Tree", indexInfo: { value: 4, category: "High" } },
-      { displayName: "Grass", indexInfo: { value: 3, category: "Moderate" } },
-      { displayName: "Weed", indexInfo: { value: 1, category: "Very Low" } },
+  const googlePollen = {
+    types: [
+      { name: "Tree", value: 4, category: "High", inSeason: true },
+      { name: "Grass", value: 3, category: "", inSeason: true },
+      { name: "Weed", value: 1, category: "Very Low", inSeason: true },
     ],
-    [
-      { displayName: "Oak", indexInfo: { value: 4, category: "High" } },
-      { displayName: "Juniper", indexInfo: { value: 3, category: "Moderate" } },
-      { displayName: "Birch", indexInfo: { value: 1, category: "Very Low" } },
-    ]
-  );
-  assert.ok(googlePollen);
-  assert.equal(googlePollen.types.length, 3);
-  assert.equal(googlePollen.plants.length, 2);
+    plants: [
+      { name: "Oak", value: 4 },
+      { name: "Juniper", value: 3 },
+    ],
+  };
 
   const withGoogle = weather.formatWeatherSummary(
     {
@@ -532,13 +524,15 @@ test("weather: formats temperature, conditions, AQI, and pollen cleanly", () => 
     "AQI 25 (Good) · Pollen: Tree High · Grass Moderate · Weed Very Low (Oak, Juniper)"
   );
 
-  // Off-season Google Pollen omits indexInfo on all types -> renders "Pollen: None"
-  const offSeason = weather.summarizeGooglePollen([
-    { code: "GRASS", displayName: "Grass" },
-    { code: "TREE", displayName: "Tree" },
-    { code: "WEED", displayName: "Weed" },
-  ]);
-  assert.ok(offSeason);
+  // Off-season normalized types have no active pollen and render "Pollen: None".
+  const offSeason = {
+    types: [
+      { name: "Grass", value: 0, category: "None", inSeason: false },
+      { name: "Tree", value: 0, category: "None", inSeason: false },
+      { name: "Weed", value: 0, category: "None", inSeason: false },
+    ],
+    plants: [],
+  };
   const withOffSeason = weather.formatWeatherSummary(
     { tempC: 14, weatherCode: 0, usAqi: 35, googlePollen: offSeason },
     "F"
@@ -785,6 +779,62 @@ test("fetch_meta: recent weather, pollen, and no-photo cache entries skip reques
     assert.equal(fs.readFileSync(path.join(run.cacheDir, "images", "testville.none"), "utf8"), "none");
     assert.equal(fs.readFileSync(path.join(run.cacheDir, "weather", "testville.json"), "utf8"), '{"tempC":20}');
     assert.equal(fs.readFileSync(path.join(run.cacheDir, "pollen", "testville.json"), "utf8"), '{"data":null}');
+  } finally {
+    run.cleanup();
+  }
+});
+
+test("fetch_meta: Google Pollen responses match the weather cache and formatter", async () => {
+  const pollenCity = { ...photoCity, needPhoto: false, needWeather: false, needGooglePollen: true };
+  const body = JSON.stringify({
+    dailyInfo: [
+      {
+        pollenTypeInfo: [
+          { displayName: "Tree", indexInfo: { value: 4, category: "High" }, inSeason: true },
+          { displayName: "Grass", indexInfo: { value: 3 }, inSeason: true },
+          { displayName: "Weed", indexInfo: { value: 1, category: "Very Low" }, inSeason: true },
+          { code: "MISC", indexInfo: { value: 0 }, inSeason: false },
+          { indexInfo: { value: 2, category: "Low" }, inSeason: true },
+        ],
+        plantInfo: [
+          { displayName: "Alder", indexInfo: { value: 1, category: "Very Low" } },
+          { displayName: "Birch", indexInfo: { value: 2, category: "Low" } },
+          { displayName: "Oak", indexInfo: { value: 4, category: "High" } },
+          { displayName: "Juniper", indexInfo: { value: 3, category: "Moderate" } },
+          { displayName: "Ragweed", indexInfo: { value: 5, category: "Very High" } },
+        ],
+      },
+    ],
+  });
+  const run = await runFetchMeta(() => ({ status: 200, body }), () => {}, [pollenCity], "test-key");
+  try {
+    assert.equal(run.requests.length, 1);
+    const cacheFile = path.join(run.cacheDir, "pollen", "testville.json");
+    const cached = JSON.parse(fs.readFileSync(cacheFile, "utf8"));
+    assert.deepEqual(cached.data, {
+      types: [
+        { name: "Tree", value: 4, category: "High", inSeason: true },
+        { name: "Grass", value: 3, category: "", inSeason: true },
+        { name: "Weed", value: 1, category: "Very Low", inSeason: true },
+        { name: "MISC", value: 0, category: "", inSeason: false },
+      ],
+      plants: [
+        { name: "Ragweed", value: 5, category: "Very High" },
+        { name: "Oak", value: 4, category: "High" },
+        { name: "Juniper", value: 3, category: "Moderate" },
+      ],
+    });
+
+    const summary = weather.formatWeatherSummary({
+      tempC: 20,
+      weatherCode: 0,
+      usAqi: 25,
+      googlePollen: cached.data,
+    }, "F");
+    assert.equal(
+      summary?.airLine,
+      "AQI 25 (Good) · Pollen: Tree High · Grass Moderate · Weed Very Low · MISC None (Ragweed, Oak, Juniper)"
+    );
   } finally {
     run.cleanup();
   }
