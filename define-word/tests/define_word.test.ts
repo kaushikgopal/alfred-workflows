@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { formatDatamuseDef, queryDatamuseSoundsLike, readCachedDatamuse } from "../workflow/lib/datamuse.ts";
+import {
+  formatDatamuseDef,
+  queryDatamuseSoundsLike,
+  readCachedDatamuse,
+  type DatamuseResult,
+} from "../workflow/lib/datamuse.ts";
 import {
   annotateHydratedPhoneticItem,
   buildPhoneticAlfredItem,
@@ -226,6 +231,29 @@ describe("datamuse client", () => {
     assert.equal(formatDatamuseDef("n\ta large African mammal"), "(n.) a large African mammal");
     assert.equal(formatDatamuseDef("plain definition"), "plain definition");
   });
+
+  it("rejects contradictory result variants at compile time", () => {
+    const apiSuccess: DatamuseResult = { ok: true, source: "api", words: [] };
+    const failure: DatamuseResult = { ok: false, source: "error", words: [] };
+
+    // @ts-expect-error A successful result cannot have an error source.
+    const successWithError: DatamuseResult = { ok: true, source: "error", words: [] };
+    // @ts-expect-error An error result cannot contain words.
+    const errorWithWords: DatamuseResult = {
+      ok: false,
+      source: "error",
+      words: [{ word: "giraffe", score: 1, defs: [] }],
+    };
+
+    assert.equal(apiSuccess.ok, true);
+    assert.equal(failure.words.length, 0);
+    const typecheck = spawnSync("npm", ["run", "typecheck"], {
+      cwd: path.resolve(__dirname, "../.."),
+      encoding: "utf8",
+    });
+    assert.equal(typecheck.status, 0, typecheck.stdout + typecheck.stderr);
+  });
+
 
   it("parses API results, caches them, and degrades cleanly on network failure", async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "define-word-dm-"));
