@@ -479,6 +479,18 @@ exit 2`,
     assert.ok(pdfOptPlans[0].blockingError);
     assert.match(pdfOptPlans[0].blockingError, /brew install ghostscript/);
 
+    const qpdfOnly: AvailableTools = { ...noBrew, qpdf: "/opt/homebrew/bin/qpdf" };
+    const qpdfPlans = planBatch([fakePdf], { mode: "optimize", targetFormat: "optimize" }, qpdfOnly);
+    assert.equal(qpdfPlans[0].blockingError, null);
+    assert.deepEqual(qpdfPlans[0].warnings, [
+      "Using qpdf for lossless PDF compression. Install Ghostscript (brew install ghostscript) for stronger PDF optimization.",
+    ]);
+    const withGhostscript: AvailableTools = { ...qpdfOnly, gs: "/opt/homebrew/bin/gs" };
+    const gsPlans = planBatch([fakePdf], { mode: "optimize", targetFormat: "optimize" }, withGhostscript);
+    assert.equal(gsPlans[0].blockingError, null);
+    assert.deepEqual(gsPlans[0].warnings, []);
+
+
     const pdfConvPlans = planBatch([fakePdf], { mode: "convert", targetFormat: "png" }, noBrew);
     assert.ok(pdfConvPlans[0].blockingError);
     assert.match(pdfConvPlans[0].blockingError, /brew install poppler/);
