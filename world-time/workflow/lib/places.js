@@ -58,7 +58,7 @@ function createPlaceIndex(raw) {
     return tzCoordsByName.get(tz) || null;
   }
 
-  function makePlace(label, cc, tz, kind, countryName, lat, lon) {
+  function makePlace(label, cc, tz, countryName, lat, lon) {
     const resolvedCountry = countryName || (cc && countries[cc] ? countries[cc][0] : "");
     let finalLat = typeof lat === "number" ? lat : null;
     let finalLon = typeof lon === "number" ? lon : null;
@@ -74,7 +74,6 @@ function createPlaceIndex(raw) {
       countryCode: cc || "",
       countryName: resolvedCountry,
       tz,
-      kind,
       lat: finalLat,
       lon: finalLon,
     };
@@ -93,14 +92,13 @@ function createPlaceIndex(raw) {
           `${row[0]}, ${entry.name}`,
           entry.cc,
           tzs[row[1]],
-          "country",
           entry.name,
           row.length >= 4 ? row[2] : null,
           row.length >= 4 ? row[3] : null
         )
       );
     }
-    return [makePlace(entry.name, entry.cc, entry.tz, "country", entry.name, entry.lat, entry.lon)];
+    return [makePlace(entry.name, entry.cc, entry.tz, entry.name, entry.lat, entry.lon)];
   }
 
   /**
@@ -141,7 +139,7 @@ function createPlaceIndex(raw) {
     const ianaExact = tzByNorm.get(q.replace(/\s+/g, "_"));
     if (ianaExact) {
       const cityLabel = ianaExact.split("/").pop().replace(/_/g, " ");
-      push(makePlace(cityLabel, "", ianaExact, "iana", ""), 1000);
+      push(makePlace(cityLabel, "", ianaExact, ""), 1000);
     }
 
     // 2. Exact alias match (e.g. "sf", "ist", "ldn", "jfk", "uk", "usa")
@@ -157,7 +155,7 @@ function createPlaceIndex(raw) {
           expanded.forEach((p, idx) => push(p, 980 - idx));
         }
       } else {
-        push(makePlace(label, cc, tzs[tzIdx], "alias", "", lat, lon), 990);
+        push(makePlace(label, cc, tzs[tzIdx], "", lat, lon), 990);
       }
     }
 
@@ -204,7 +202,7 @@ function createPlaceIndex(raw) {
 
       if (norm === target) {
         push(
-          makePlace(formatCityDisplay(name, cc), cc, tzs[tzIdx], "city", "", cityLat(row), cityLon(row)),
+          makePlace(formatCityDisplay(name, cc), cc, tzs[tzIdx], "", cityLat(row), cityLon(row)),
           950 + popBonus
         );
         exactCityCount++;
@@ -212,7 +210,7 @@ function createPlaceIndex(raw) {
       } else if (norm.startsWith(target)) {
         if (prefixCityCount < 20) {
           push(
-            makePlace(formatCityDisplay(name, cc), cc, tzs[tzIdx], "city", "", cityLat(row), cityLon(row)),
+            makePlace(formatCityDisplay(name, cc), cc, tzs[tzIdx], "", cityLat(row), cityLon(row)),
             700 + popBonus
           );
           prefixCityCount++;
@@ -221,7 +219,7 @@ function createPlaceIndex(raw) {
         const idx = norm.indexOf(target);
         if (idx > 0 && norm[idx - 1] === " ") {
           push(
-            makePlace(formatCityDisplay(name, cc), cc, tzs[tzIdx], "city", "", cityLat(row), cityLon(row)),
+            makePlace(formatCityDisplay(name, cc), cc, tzs[tzIdx], "", cityLat(row), cityLon(row)),
             520 + popBonus
           );
           containsCityCount++;
@@ -234,7 +232,7 @@ function createPlaceIndex(raw) {
       for (let i = 0; i < countryList.length; i++) {
         const c = countryList[i];
         if (c.norm !== q && c.norm.startsWith(q)) {
-          push(makePlace(c.name, c.cc, c.tz, "country", c.name, c.lat, c.lon), 780);
+          push(makePlace(c.name, c.cc, c.tz, c.name, c.lat, c.lon), 780);
         }
       }
     }
@@ -244,7 +242,7 @@ function createPlaceIndex(raw) {
       for (let i = 0; i < aliasEntries.length; i++) {
         const a = aliasEntries[i];
         if (a.key !== q && a.key.startsWith(q)) {
-          push(makePlace(a.label, a.cc, a.tz, "alias", "", a.lat, a.lon), 740);
+          push(makePlace(a.label, a.cc, a.tz, "", a.lat, a.lon), 740);
         }
       }
     }
@@ -262,7 +260,7 @@ function createPlaceIndex(raw) {
         if (norm.includes(target)) {
           const popBonus = Math.max(0, 80 - Math.floor(i / 160));
           push(
-            makePlace(formatCityDisplay(name, cc), cc, tzs[tzIdx], "city", "", cityLat(row), cityLon(row)),
+            makePlace(formatCityDisplay(name, cc), cc, tzs[tzIdx], "", cityLat(row), cityLon(row)),
             350 + popBonus
           );
           subCount++;
@@ -294,7 +292,6 @@ function createPlaceIndex(raw) {
                   formatCityDisplay(row[0], row[1]),
                   row[1],
                   tzs[row[2]],
-                  "city",
                   "",
                   cityLat(row),
                   cityLon(row)

@@ -341,7 +341,6 @@ function resolveHomePlace(homeLocation, localTz, placeIndex) {
     countryCode: match.countryCode || "",
     countryName: match.countryName || "",
     tz: match.tz,
-    kind: "home",
     lat: match.lat,
     lon: match.lon,
   };
@@ -358,7 +357,6 @@ function makeLocalPlace(localTz, placeIndex) {
     countryCode: "",
     countryName: "",
     tz: localTz,
-    kind: "local",
     lat: coords ? coords.lat : null,
     lon: coords ? coords.lon : null,
   };
@@ -576,7 +574,6 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
           countryCode: "",
           countryName: "",
           tz: "UTC",
-          kind: "iana",
         })
       );
       pushPinned(parsed.date, ["UTC", localTz]);
