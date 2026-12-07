@@ -24,7 +24,7 @@ import {
   planUniquePath,
   type OperationConfig,
 } from "../workflow/lib/planner.ts";
-import { probeImage, probeMedia, type MediaInfo } from "../workflow/lib/probe.ts";
+import { mapPool, probeImage, probeMedia, type MediaInfo } from "../workflow/lib/probe.ts";
 import {
   extractRequestedFormat,
   parseBool,
@@ -597,6 +597,26 @@ exit 2`,
       const plan = planBatch([image], config, tools, () => false)[0];
       assert.equal(plan.quality, expected);
     }
+  });
+
+  it("mapPool preserves input order, handles empty batches, and propagates worker failures", async () => {
+    let releaseFirst = () => {};
+    const firstResult = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    const results = await mapPool(["slow", "fast", "last"], 2, async (item) => {
+      if (item === "slow") await firstResult;
+      if (item === "last") releaseFirst();
+      return item;
+    });
+    assert.deepEqual(results, ["slow", "fast", "last"]);
+    assert.deepEqual(await mapPool([], 0, async () => "unused"), []);
+    await assert.rejects(
+      mapPool([1], 1, async () => {
+        throw new Error("worker failed");
+      }),
+      /worker failed/,
+    );
   });
 
   it("plans video conversions (WebM, GIF, WebP, Optimize) and rejects image-only targets", () => {
