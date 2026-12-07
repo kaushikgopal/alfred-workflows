@@ -14,7 +14,7 @@ import {
 } from "../lib/planner.ts";
 import { probeMediaBatch } from "../lib/probe.ts";
 import { detectTools, isMainModule } from "../lib/tools.ts";
-import { parseBool, parseFileArgs, parseFormat } from "./ui_bridge.ts";
+import { parseBool, parseFileArgs, parseFormat } from "./convert_args.ts";
 
 function emitAlfredOutput(title: string, text: string, arg = ""): void {
   const payload = {

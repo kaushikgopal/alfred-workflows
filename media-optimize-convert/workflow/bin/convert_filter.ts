@@ -15,7 +15,7 @@ import {
 } from "../lib/planner.ts";
 import { probeMediaBatch, type MediaInfo } from "../lib/probe.ts";
 import { detectTools, isMainModule, type AvailableTools } from "../lib/tools.ts";
-import { parseFileArgs } from "./ui_bridge.ts";
+import { parseFileArgs } from "./convert_args.ts";
 
 interface AlfredModItem {
   valid: boolean;
