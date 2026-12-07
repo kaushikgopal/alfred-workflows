@@ -12,19 +12,7 @@ import {
 } from "../lib/planner.ts";
 import { probeMediaBatch } from "../lib/probe.ts";
 import { detectTools, isMainModule } from "../lib/tools.ts";
-
-function emitAlfredOutput(title: string, text: string, arg = ""): void {
-  const payload = {
-    alfredworkflow: {
-      arg,
-      variables: {
-        notif_title: title,
-        notif_text: text,
-      },
-    },
-  };
-  process.stdout.write(JSON.stringify(payload));
-}
+import { emitAlfredOutput } from "../lib/alfred_output.ts";
 
 export async function main(argv: readonly string[]): Promise<number> {
   const paths = argv.filter(Boolean);

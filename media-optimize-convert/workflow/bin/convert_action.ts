@@ -11,21 +11,9 @@ import {
   parseMaxSizeMb,
   type OperationConfig,
 } from "../lib/planner.ts";
+import { emitAlfredOutput } from "../lib/alfred_output.ts";
 import { detectTools, isMainModule } from "../lib/tools.ts";
 import { parseBool, parseFileArgs, parseFormat } from "./convert_args.ts";
-
-function emitAlfredOutput(title: string, text: string, arg = ""): void {
-  const payload = {
-    alfredworkflow: {
-      arg,
-      variables: {
-        notif_title: title,
-        notif_text: text,
-      },
-    },
-  };
-  process.stdout.write(JSON.stringify(payload));
-}
 
 export async function main(argv: readonly string[]): Promise<number> {
   const targetRaw = argv[0] || process.env.target_format || "";
