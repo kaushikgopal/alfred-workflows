@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -162,6 +162,100 @@ describe("datamuse client", () => {
 
       const errCached = readCachedDatamuse("newmonia", tmpDir);
       assert.deepEqual(errCached, { hit: true, ok: false });
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps cache TTLs, short-key bypass, and error sentinels opt-in", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "define-word-dm-"));
+    try {
+      const okFetch = (async () =>
+        new Response(JSON.stringify([{ word: "giraffe", score: 1 }]), { status: 200 })) as unknown as typeof fetch;
+      const badFetch = (async () => new Response("", { status: 500 })) as unknown as typeof fetch;
+      const day = 24 * 60 * 60 * 1000;
+      const cases = [
+        { key: " JirRaf ", fetchImpl: okFetch, cacheErrors: false, ttl: day, hit: { hit: true, ok: true, words: [{ word: "giraffe", score: 1, defs: [] }] } },
+        { key: "newmonia", fetchImpl: badFetch, cacheErrors: true, ttl: 30_000, hit: { hit: true, ok: false } },
+      ];
+      for (const c of cases) {
+        const before = Date.now();
+        await queryDatamuseSoundsLike(c.key, { cacheDir: tmpDir, fetchImpl: c.fetchImpl, cacheErrors: c.cacheErrors });
+        const after = Date.now();
+        const key = c.key.trim().toLowerCase();
+        assert.deepEqual(readCachedDatamuse(key, tmpDir, before + c.ttl - 1), c.hit);
+        assert.deepEqual(readCachedDatamuse(key, tmpDir, after + c.ttl), { hit: false });
+      }
+      await queryDatamuseSoundsLike("offline", { cacheDir: tmpDir, fetchImpl: badFetch });
+      assert.deepEqual(readCachedDatamuse("offline", tmpDir), { hit: false });
+      assert.deepEqual(await queryDatamuseSoundsLike("j", { cacheDir: tmpDir, fetchImpl: badFetch }), {
+        ok: true,
+        source: "cache",
+        words: [],
+      });
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("does not let a late error sentinel replace a fresh result for the same query", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "define-word-dm-"));
+    try {
+      let failSlowFetch: () => void = () => {};
+      const slowFailing = (async () =>
+        new Promise((_, reject) => {
+          failSlowFetch = () => reject(new Error("timeout"));
+        })) as unknown as typeof fetch;
+      const okFetch = (async () =>
+        new Response(JSON.stringify([{ word: "giraffe", score: 1 }]), { status: 200 })) as unknown as typeof fetch;
+      const slow = queryDatamuseSoundsLike("jirraf", { cacheDir: tmpDir, cacheErrors: true, fetchImpl: slowFailing });
+      await queryDatamuseSoundsLike("jirraf", { cacheDir: tmpDir, cacheErrors: true, fetchImpl: okFetch });
+      failSlowFetch();
+      await slow;
+      assert.deepEqual(readCachedDatamuse("jirraf", tmpDir), {
+        hit: true,
+        ok: true,
+        words: [{ word: "giraffe", score: 1, defs: [] }],
+      });
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps every query's entry when worker processes write the cache at once", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "define-word-dm-"));
+    try {
+      const defs = ["n\t" + "x".repeat(400)];
+      for (let i = 0; i < 150; i++) {
+        const fill = (async () =>
+          new Response(JSON.stringify([{ word: `w${i}`, score: 1, defs }]), { status: 200 })) as unknown as typeof fetch;
+        await queryDatamuseSoundsLike(`pre${i}`, { cacheDir: tmpDir, fetchImpl: fill });
+      }
+      const lib = path.resolve(__dirname, "../workflow/lib/datamuse.ts");
+      const worker = `
+        const { queryDatamuseSoundsLike } = await import(process.env.DM_LIB);
+        const fetchImpl = async () => {
+          await new Promise((r) => setTimeout(r, Number(process.env.DM_AT) - Date.now()));
+          return new Response(JSON.stringify([{ word: process.env.DM_KEY + "x", score: 1 }]), { status: 200 });
+        };
+        await queryDatamuseSoundsLike(process.env.DM_KEY, { cacheDir: process.env.DM_DIR, fetchImpl, timeoutMs: 10000 });`;
+      const keys = ["aa", "bb", "cc", "dd", "ee", "ff", "gg", "hh"];
+      const at = String(Date.now() + 1500);
+      await Promise.all(
+        keys.map(
+          (key) =>
+            new Promise((resolve, reject) => {
+              const child = spawn(process.execPath, ["--input-type=module", "-e", worker], {
+                env: { ...process.env, DM_LIB: lib, DM_DIR: tmpDir, DM_KEY: key, DM_AT: at },
+                stdio: "ignore",
+              });
+              child.on("error", reject);
+              child.on("exit", resolve);
+            }),
+        ),
+      );
+      const missing = keys.filter((key) => !readCachedDatamuse(key, tmpDir).hit);
+      assert.deepEqual(missing, []);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
