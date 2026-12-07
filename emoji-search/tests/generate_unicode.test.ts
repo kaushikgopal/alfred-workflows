@@ -283,3 +283,19 @@ sys.stdout.write("no visible ink\\n" * count)
     fs.rmSync(fixture.root, { recursive: true, force: true });
   }
 });
+
+test("generation accepts a missing optional Unicode catalog", () => {
+  const fixture = createGeneratorFixture({ symbols: [], emojis: [], unicode: [] });
+  const unicodePath = path.join(fixture.workflow, "data", "unicode.json");
+  fs.unlinkSync(unicodePath);
+
+  try {
+    const result = runGenerator(fixture);
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, "Rendered 0 SVG icons\n");
+    assert.equal(fs.existsSync(unicodePath), false);
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
