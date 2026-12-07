@@ -24,6 +24,7 @@ import {
   type OperationConfig,
 } from "../workflow/lib/planner.ts";
 import { probeImage, probeMedia, type MediaInfo } from "../workflow/lib/probe.ts";
+import { parseQuality } from "../workflow/bin/ui_bridge.ts";
 import { detectTools, type AvailableTools } from "../workflow/lib/tools.ts";
 
 const TESTS_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -339,7 +340,7 @@ done
 exit 2`,
       );
       const webpTools = { ...tools, cwebp, magick: null };
-      const webpConfig: OperationConfig = { mode: "convert", targetFormat: "webp", quality: 86 };
+      const webpConfig: OperationConfig = { mode: "convert", targetFormat: "webp", quality: parseQuality("86", "webp") };
       const imagePlan = planBatch([image], webpConfig, webpTools, () => false)[0];
       const badImagePlan = { ...imagePlan, outputPath: path.join(d, "missing", "result.webp") };
       const imageResult = await executeItem(badImagePlan, webpConfig, webpTools);
@@ -358,7 +359,7 @@ done
 exit 2`,
       );
       const pdfTools = { ...tools, sips, magick: null };
-      const pdfConfig: OperationConfig = { mode: "convert", targetFormat: "pdf", quality: 85, keepExif: false };
+      const pdfConfig: OperationConfig = { mode: "convert", targetFormat: "pdf", quality: parseQuality("85", "pdf"), keepExif: false };
       const pdfPlan = planBatch([image], pdfConfig, pdfTools, () => false)[0];
       const badPdfPlan = { ...pdfPlan, outputPath: path.join(d, "missing", "combined.pdf") };
       const pdfResult = await executePdfBatch([badPdfPlan], pdfConfig, pdfTools);
@@ -496,6 +497,25 @@ exit 2`,
     assert.match(pdfConvPlans[0].blockingError, /brew install poppler/);
   });
 
+  it("clamps parsed quality before planning", async () => {
+    const image = await probeImage(fixtures.png, tools);
+    const cases = [
+      ["0", 1],
+      ["101", 100],
+      ["42.8", 42],
+      ["", 86],
+    ] as const;
+
+    for (const [raw, expected] of cases) {
+      const quality = parseQuality(raw, "webp");
+      assert.equal(quality, expected);
+
+      const config: OperationConfig = { mode: "convert", targetFormat: "webp", quality };
+      const plan = planBatch([image], config, tools, () => false)[0];
+      assert.equal(plan.quality, expected);
+    }
+  });
+
   it("plans video conversions (WebM, GIF, WebP, Optimize) and rejects image-only targets", () => {
     const withFfmpeg: AvailableTools = {
       ...tools,
@@ -580,7 +600,7 @@ exit 2`,
       const cfg: OperationConfig = {
         mode: "convert",
         targetFormat: "webp",
-        quality: 86,
+        quality: parseQuality("86", "webp"),
         lossless: false,
         keepExif: true,
       };
@@ -624,7 +644,7 @@ exit 2`,
         return;
       }
 
-      const cfg: OperationConfig = { mode: "convert", targetFormat: "webp", quality: 86 };
+      const cfg: OperationConfig = { mode: "convert", targetFormat: "webp", quality: parseQuality("86", "webp") };
       const plan = planBatch([img], cfg, tools)[0];
       const res = await executeItem(plan, cfg, tools);
       assert.equal(res.status, "ok");
@@ -764,7 +784,7 @@ exit 2`,
       const img = await probeImage(gif, tools);
       assert.equal(img.isAnimated, true);
 
-      const cfg: OperationConfig = { mode: "convert", targetFormat: "webp", quality: 86 };
+      const cfg: OperationConfig = { mode: "convert", targetFormat: "webp", quality: parseQuality("86", "webp") };
       const plan = planBatch([img], cfg, tools)[0];
       const res = await executeItem(plan, cfg, tools);
       assert.equal(res.status, "ok");
@@ -778,7 +798,7 @@ exit 2`,
     await withTempDir(async (d) => {
       const png = copyFixture("png", d);
       const img = await probeImage(png, tools);
-      const cfg: OperationConfig = { mode: "convert", targetFormat: "jpeg", quality: 85 };
+      const cfg: OperationConfig = { mode: "convert", targetFormat: "jpeg", quality: parseQuality("85", "jpeg") };
       const plan = planBatch([img], cfg, tools)[0];
       assert.ok(plan.warnings.some((w) => w.toLowerCase().includes("transparency")));
       const res = await executeItem(plan, cfg, tools);
@@ -991,7 +1011,7 @@ exit 9`,
       const config: OperationConfig = {
         mode: "convert",
         targetFormat: "pdf",
-        quality: 85,
+        quality: parseQuality("85", "pdf"),
         keepExif: false,
       };
       const plan = planBatch([image], config, pdfTools, () => false)[0];
@@ -1100,7 +1120,7 @@ exit 9`,
       const capCfg: OperationConfig = {
         mode: "convert",
         targetFormat: "pdf",
-        quality: 85,
+        quality: parseQuality("85", "pdf"),
         keepExif: false,
         maxSizeMb,
       };
@@ -1361,7 +1381,7 @@ exit 9`,
       const shrinkCfg: OperationConfig = {
         mode: "convert",
         targetFormat: "pdf",
-        quality: 85,
+        quality: parseQuality("85", "pdf"),
         keepExif: false,
         maxSizeMb,
       };
