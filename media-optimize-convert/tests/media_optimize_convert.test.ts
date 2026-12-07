@@ -945,6 +945,7 @@ exit 2`,
     }
     await withTempDir((d) => {
       const png = copyFixture("png", d);
+      const jpg = copyFixture("jpg", d);
       const mp4 = path.join(d, "clip.mp4");
       fs.writeFileSync(mp4, Buffer.alloc(2048));
 
@@ -999,6 +1000,21 @@ exit 2`,
       assert.match(convPayload.alfredworkflow.variables.notif_title, /Converted/);
       assert.ok(fs.existsSync(convPayload.alfredworkflow.arg));
       assert.ok(convPayload.alfredworkflow.arg.endsWith(".webp"));
+
+      const pdfOut = execFileSync(
+        process.execPath,
+        [path.join(WORKFLOW_DIR, "bin", "convert_action.ts"), "pdf"],
+        {
+          encoding: "utf8",
+          env: { ...process.env, selected_files: `${png}\t${jpg}`, lossless: "0" },
+        },
+      );
+      const pdfPayload = JSON.parse(pdfOut) as {
+        alfredworkflow: { arg: string; variables: { notif_title: string } };
+      };
+      assert.match(pdfPayload.alfredworkflow.variables.notif_title, /Created PDF/);
+      assert.ok(fs.existsSync(pdfPayload.alfredworkflow.arg));
+      assert.equal(fs.readFileSync(pdfPayload.alfredworkflow.arg).subarray(0, 5).toString(), "%PDF-");
     });
   });
 
