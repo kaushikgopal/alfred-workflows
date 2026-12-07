@@ -411,6 +411,7 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
   const rawLocalPlace = makeLocalPlace(localTz, placeIndex);
   const homePlace = resolveHomePlace(config.homeLocation, localTz, placeIndex);
   const homeSameAsLocal = Boolean(homePlace && homePlace.tz === localTz);
+  const homeIsSeparate = Boolean(homePlace && !homeSameAsLocal);
   const localPlace = homeSameAsLocal ? homePlace : rawLocalPlace;
 
   const parsed = parser.parseQuery(rawQuery);
@@ -422,7 +423,7 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
   function pushLocalAndHome(date) {
     if (homePlace && homeSameAsLocal) {
       items.push(clockItem(date, homePlace, { isHome: true }));
-    } else if (homePlace) {
+    } else if (homeIsSeparate) {
       items.push(clockItem(date, rawLocalPlace, { isLocal: true }));
       items.push(clockItem(date, homePlace, { isHome: true }));
     } else {
@@ -430,12 +431,13 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
     }
   }
 
-  function pushPinned(date, skipTzs = []) {
+  function pushPinned(date, skipTzs = [], skipHomePin = true) {
     const pinned = getPinnedPlaces(config, placeIndex);
     const homeShort = homePlace ? makePlaceLabelShort(homePlace).toLowerCase() : "";
     for (let i = 0; i < pinned.length; i++) {
       if (skipTzs.includes(pinned[i].tz)) continue;
       if (
+        skipHomePin &&
         homePlace &&
         pinned[i].tz === homePlace.tz &&
         makePlaceLabelShort(pinned[i]).toLowerCase() === homeShort
@@ -473,11 +475,8 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
         }
       }
     } else {
-      items.push(clockItem(targetDate, localPlace, { isHome: true }));
-      const pinned = getPinnedPlaces(config, placeIndex);
-      for (let i = 0; i < pinned.length; i++) {
-        items.push(clockItem(targetDate, pinned[i]));
-      }
+      pushLocalAndHome(targetDate);
+      pushPinned(targetDate, [], homeIsSeparate);
     }
   } else if (parsed.kind === "diff") {
     shouldRerun = true;
@@ -519,9 +518,11 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
       items.push(
         clockItem(nowDate, toPlace, { baseTz: fromPlace.tz, baseLabel: fromShort })
       );
-      items.push(
-        clockItem(nowDate, fromPlace, { isHome: !parsed.fromQuery })
-      );
+      if (parsed.fromQuery) {
+        items.push(clockItem(nowDate, fromPlace));
+      } else {
+        pushLocalAndHome(nowDate);
+      }
     }
   } else if (parsed.kind === "convert") {
     const fromPlace = parsed.fromQuery
@@ -559,7 +560,7 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
             );
           }
           if (fromPlace.tz !== localTz && primaryTarget.tz !== localTz) {
-            items.push(clockItem(instant, localPlace, { isHome: true }));
+            pushLocalAndHome(instant);
           }
         }
       } else if (parsed.fromQuery) {
@@ -567,21 +568,13 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
         items.push(
           buildConversionHeroItem(instant, fromPlace, localPlace, timeFormat, deps)
         );
-        items.push(clockItem(instant, localPlace, { isHome: true }));
+        pushLocalAndHome(instant);
         items.push(clockItem(instant, fromPlace));
-        const pinned = getPinnedPlaces(config, placeIndex);
-        for (let i = 0; i < pinned.length; i++) {
-          if (pinned[i].tz !== fromPlace.tz && pinned[i].tz !== localTz) {
-            items.push(clockItem(instant, pinned[i]));
-          }
-        }
+        pushPinned(instant, [fromPlace.tz, localTz]);
       } else {
         // Bare time "5pm" or "14:30 2026-07-01" -> local + pinned (World Clock 'meet' mode!)
-        items.push(clockItem(instant, localPlace, { isHome: true }));
-        const pinned = getPinnedPlaces(config, placeIndex);
-        for (let i = 0; i < pinned.length; i++) {
-          items.push(clockItem(instant, pinned[i]));
-        }
+        pushLocalAndHome(instant);
+        pushPinned(instant, [], homeIsSeparate);
       }
     }
   } else if (parsed.kind === "instant") {
@@ -595,7 +588,7 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
         }
       }
     } else {
-      items.push(clockItem(parsed.date, localPlace, { isHome: true }));
+      pushLocalAndHome(parsed.date);
       items.push(
         clockItem(parsed.date, {
           label: "UTC",
@@ -605,12 +598,7 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
           kind: "iana",
         })
       );
-      const pinned = getPinnedPlaces(config, placeIndex);
-      for (let i = 0; i < pinned.length; i++) {
-        if (pinned[i].tz !== "UTC" && pinned[i].tz !== localTz) {
-          items.push(clockItem(parsed.date, pinned[i]));
-        }
-      }
+      pushPinned(parsed.date, ["UTC", localTz]);
     }
   }
 

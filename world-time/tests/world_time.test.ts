@@ -725,6 +725,137 @@ test("clear_cache.sh removes cached images, weather, pollen, and previews", () =
   }
 });
 
+const travelingHomeConfig: WorldTimeConfig = {
+  ...baseConfig,
+  localTz: "America/New_York",
+  homeLocation: "San Francisco",
+  pinnedLocations: "Tokyo, Tokyo, San Francisco, London",
+};
+
+const travelingHomeCases: Array<{
+  name: string;
+  query: string;
+  config?: WorldTimeConfig;
+  expectedTitles: string[];
+  localIndex: number;
+  localSubtitle: string;
+  homeSubtitle: string;
+  rerun?: number;
+}> = [
+  {
+    name: "offset",
+    query: "+2h",
+    expectedTitles: [
+      "5:00 PM · New York",
+      "2:00 PM · San Francisco",
+      "7:00 AM (+1d) · Tokyo, Japan",
+      "10:00 PM · London, United Kingdom",
+    ],
+    localIndex: 0,
+    localSubtitle: "📍 Local · UTC -5",
+    homeSubtitle: "🏠 Home · UTC -8 · 3h behind local",
+    rerun: 10,
+  },
+  {
+    name: "implicit diff",
+    query: "diff paris",
+    expectedTitles: [
+      "Paris is 6h ahead of New York",
+      "9:00 PM · Paris, France",
+      "3:00 PM · New York",
+      "12:00 PM · San Francisco",
+    ],
+    localIndex: 2,
+    localSubtitle: "📍 Local · UTC -5",
+    homeSubtitle: "🏠 Home · UTC -8 · 3h behind local",
+    rerun: 10,
+  },
+  {
+    name: "source-only conversion",
+    query: "5pm chennai",
+    config: {
+      ...travelingHomeConfig,
+      pinnedLocations: "Tokyo, Tokyo, New York, Chennai, San Francisco, London",
+    },
+    expectedTitles: [
+      "5:00 PM Chennai → 6:30 AM New York",
+      "6:30 AM · New York",
+      "3:30 AM · San Francisco",
+      "5:00 PM · Chennai, India",
+      "8:30 PM · Tokyo, Japan",
+      "11:30 AM · London, United Kingdom",
+    ],
+    localIndex: 1,
+    localSubtitle: "📍 Local · UTC -5 · Jan 16, 2026",
+    homeSubtitle: "🏠 Home · UTC -8 · 3h behind local · Jan 16, 2026",
+  },
+  {
+    name: "remote-to-remote conversion",
+    query: "5pm london in tokyo",
+    expectedTitles: [
+      "5:00 PM London → 2:00 AM (+1d) Tokyo",
+      "2:00 AM (+1d) · Tokyo, Japan",
+      "2:00 AM (+1d) · Nishi-Tokyo-shi, Japan",
+      "12:00 PM · New York",
+      "9:00 AM · San Francisco",
+    ],
+    localIndex: 3,
+    localSubtitle: "📍 Local · UTC -5",
+    homeSubtitle: "🏠 Home · UTC -8 · 3h behind local",
+  },
+  {
+    name: "bare-time conversion",
+    query: "5pm",
+    expectedTitles: [
+      "5:00 PM · New York",
+      "2:00 PM · San Francisco",
+      "7:00 AM (+1d) · Tokyo, Japan",
+      "10:00 PM · London, United Kingdom",
+    ],
+    localIndex: 0,
+    localSubtitle: "📍 Local · UTC -5",
+    homeSubtitle: "🏠 Home · UTC -8 · 3h behind local",
+  },
+  {
+    name: "instant",
+    query: "2026-03-15T14:30:00Z",
+    config: {
+      ...travelingHomeConfig,
+      pinnedLocations: "UTC, New York, Tokyo, San Francisco, London",
+    },
+    expectedTitles: [
+      "10:30 AM · New York",
+      "7:30 AM · San Francisco",
+      "2:30 PM · UTC",
+      "11:30 PM · Tokyo, Japan",
+      "2:30 PM · London, United Kingdom",
+    ],
+    localIndex: 0,
+    localSubtitle: "📍 Local · UTC -4 · Mar 15, 2026",
+    homeSubtitle: "🏠 Home · UTC -7 · 3h behind local · Mar 15, 2026",
+  },
+];
+
+for (const scenario of travelingHomeCases) {
+  test(`alfred: traveling ${scenario.name} shows Local then Home`, () => {
+    const res = alfred.evaluateQuery(
+      scenario.query,
+      WINTER_NOW,
+      scenario.config ?? travelingHomeConfig,
+      placeIndex,
+      deps
+    );
+    assert.deepEqual(res.items.map((item) => item.title), scenario.expectedTitles);
+    assert.equal(res.items[scenario.localIndex].subtitle, scenario.localSubtitle);
+    assert.equal(
+      res.items[scenario.localIndex + 1].subtitle,
+      scenario.homeSubtitle
+    );
+    assert.equal(res.rerun, scenario.rerun);
+  });
+}
+
+
 test("e2e JXA: ./world_time.js runs via macOS osascript and returns valid Alfred JSON", () => {
   const queries = ["", "in chennai", "in india", "in beijing", "5pm ldn in sf", "diff paris"];
   for (const q of queries) {
