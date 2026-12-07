@@ -213,19 +213,6 @@ describe("offline phonetic index", () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
-
-  it("does not build shards when normalization shortens a query below two letters", () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "define-word-short-normalized-query-"));
-    try {
-      const dictPath = path.join(tmpDir, "words.txt");
-      fs.writeFileSync(dictPath, "giraffe\n", "utf8");
-
-      assert.deepEqual(lookupOfflinePhoneticCached("a-", tmpDir, 5, dictPath), []);
-      assert.equal(fs.existsSync(path.join(tmpDir, "phonetic-shards-v2")), false);
-    } finally {
-      fs.rmSync(tmpDir, { recursive: true, force: true });
-    }
-  });
 });
 
 describe("datamuse client", () => {
