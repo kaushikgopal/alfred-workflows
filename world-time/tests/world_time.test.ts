@@ -643,6 +643,27 @@ test("fetch_meta: failed photo searches leave no .none marker; answered searches
     }
   }
 });
+test("fetch_meta: JSON null or non-array pages from a photo search is a failed search, not a worker crash", async () => {
+  const empty = '{"batchcomplete":true}';
+  const cases: Array<{ name: string; match: string; body: string }> = [
+    { name: "Wikipedia search JSON null", match: "en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search", body: "null" },
+    { name: "nearby search pages object", match: "generator=geosearch", body: '{"query":{"pages":{}}}' },
+  ];
+  for (const c of cases) {
+    const run = await runFetchMeta(
+      (url) => ({ status: 200, body: url.includes(c.match) ? c.body : empty }),
+      () => {},
+      [photoCity, { ...photoCity, slug: "otherville" }]
+    );
+    try {
+      assert.equal(run.requests.length, 10, c.name);
+      assert.deepEqual(fs.readdirSync(path.join(run.cacheDir, "images")), [], c.name);
+    } finally {
+      run.cleanup();
+    }
+  }
+});
+
 
 test("clear_cache.sh removes cached images, weather, pollen, and previews", () => {
   const tmpCache = fs.mkdtempSync("/tmp/world-time-cache-test-");

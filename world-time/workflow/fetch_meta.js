@@ -128,8 +128,17 @@ function isLikelyPhoto(thumbObj, requireLandscape) {
   return true;
 }
 
-// search.failed is set when a request fails or returns unparseable JSON, so the
-// caller does not cache a provider failure as a confirmed no-photo result.
+// MediaWiki omits `query` when a search finds nothing; any other non-array shape
+// is an unexpected response and returns null.
+function searchResultPages(parsed) {
+  if (!parsed || typeof parsed !== "object") return null;
+  const pages = parsed.query && parsed.query.pages;
+  if (!pages) return [];
+  return Array.isArray(pages) ? pages : null;
+}
+
+// search.failed is set when a request fails or returns unparseable or unexpected
+// JSON, so the caller does not cache a provider failure as a confirmed no-photo result.
 function fetchWikiSiteThumb(host, cityName, countryName, lat, lon, requireLandscape, search) {
   const queries = countryName ? [cityName, `${cityName} ${countryName}`] : [cityName];
   for (let qIdx = 0; qIdx < queries.length; qIdx++) {
@@ -150,7 +159,11 @@ function fetchWikiSiteThumb(host, cityName, countryName, lat, lon, requireLandsc
       search.failed = true;
       continue;
     }
-    const pages = (parsed.query && parsed.query.pages) || [];
+    const pages = searchResultPages(parsed);
+    if (!pages) {
+      search.failed = true;
+      continue;
+    }
     pages.sort((a, b) => (a.index || 999) - (b.index || 999));
 
     for (let i = 0; i < pages.length; i++) {
@@ -187,7 +200,11 @@ function fetchNearbyLandmarkThumb(lat, lon, search) {
     search.failed = true;
     return null;
   }
-  const pages = (parsed.query && parsed.query.pages) || [];
+  const pages = searchResultPages(parsed);
+  if (!pages) {
+    search.failed = true;
+    return null;
+  }
   pages.sort((a, b) => (a.index || 999) - (b.index || 999));
   for (let i = 0; i < pages.length; i++) {
     if (isLikelyPhoto(pages[i].thumbnail, true)) {
