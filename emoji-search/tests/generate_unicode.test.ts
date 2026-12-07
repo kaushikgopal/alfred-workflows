@@ -214,3 +214,38 @@ sys.exit(17)
     fs.rmSync(fixture.root, { recursive: true, force: true });
   }
 });
+
+test("normal generation reports nonzero Swift exits before changing catalog files", () => {
+  const fixture = createGeneratorFixture({
+    symbols: [],
+    emojis: [{ uid: "1F600", arg: "😀", icon: { path: "icons/emoji.svg" } }],
+    unicode: [],
+  });
+  fs.writeFileSync(path.join(fixture.bin, "swift"), `#!/usr/bin/env python3
+import sys
+sys.stdin.read()
+sys.stderr.write("measurement failed\\n")
+sys.exit(17)
+`);
+  fs.chmodSync(path.join(fixture.bin, "swift"), 0o755);
+  const dataDir = path.join(fixture.workflow, "data");
+  const originalCatalogs = Object.fromEntries(
+    ["symbols.json", "emojis.json", "unicode.json"].map((name) => [
+      name,
+      fs.readFileSync(path.join(dataDir, name), "utf8"),
+    ]),
+  );
+
+  try {
+    const result = runGenerator(fixture, []);
+
+    assert.equal(result.status, 2, result.stderr);
+    assert.ok(result.stderr.includes("generate-unicode.py: error: could not measure SVG ink: measurement failed"));
+    for (const [name, original] of Object.entries(originalCatalogs)) {
+      assert.equal(fs.readFileSync(path.join(dataDir, name), "utf8"), original, name);
+    }
+    assert.deepEqual(fs.readdirSync(fixture.icons), []);
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
