@@ -991,6 +991,79 @@ exit 2`,
     });
   });
 
+  it("shows skipped and failed optimization results through Alfred adapters", async () => {
+    await withTempDir(async (d) => {
+      const png = copyFixture("png", d);
+      const outputPath = path.join(d, "alpha-p3-optimized.png");
+      type AlfredPayload = {
+        alfredworkflow: { arg: string; variables: { notif_title: string; notif_text: string } };
+      };
+      interface UiResult {
+        update: {
+          ids: {
+            file_list: { data: { src: Array<{ "row_detail.text": string }> } };
+            status_label: { text: string };
+          };
+        };
+      }
+      async function runAdapters(toolName: string, script: string) {
+        const toolDir = path.join(d, toolName);
+        fs.mkdirSync(toolDir);
+        writeExecutable(path.join(toolDir, "oxipng"), script);
+        const env = { ...process.env, PATH: `${toolDir}${path.delimiter}${process.env.PATH ?? ""}` };
+        const optimize = JSON.parse(
+          execFileSync(process.execPath, [path.join(WORKFLOW_DIR, "bin", "optimize_action.ts"), png], {
+            encoding: "utf8",
+            env,
+          }),
+        ) as AlfredPayload;
+        const convert = JSON.parse(
+          execFileSync(process.execPath, [path.join(WORKFLOW_DIR, "bin", "convert_action.ts"), "optimize", png], {
+            encoding: "utf8",
+            env,
+          }),
+        ) as AlfredPayload;
+        const originalPath = process.env.PATH;
+        process.env.PATH = env.PATH;
+        let ui: Record<string, unknown>;
+        try {
+          ui = await buildResponse("convert", "optimize", "", "0", "1", [png]);
+        } finally {
+          if (originalPath === undefined) delete process.env.PATH;
+          else process.env.PATH = originalPath;
+        }
+        return { optimize, convert, ui: ui as unknown as UiResult };
+      }
+
+      const sameSizeEncoder = `input=""
+output=""
+while [ "$#" -gt 0 ]; do
+  if [ "$1" = "--out" ]; then shift; output="$1";
+  elif [ -f "$1" ]; then input="$1"; fi
+  shift
+done
+cp "$input" "$output"`;
+      const skipped = await runAdapters("same-size-tools", sameSizeEncoder);
+      for (const result of [skipped.optimize, skipped.convert]) {
+        assert.match(result.alfredworkflow.variables.notif_title, /Skipped/);
+        assert.match(result.alfredworkflow.variables.notif_text, /Already optimal/);
+        assert.equal(result.alfredworkflow.arg, "");
+      }
+      assert.match(skipped.ui.update.ids.file_list.data.src[0]["row_detail.text"], /↷ Skipped:/);
+      assert.match(skipped.ui.update.ids.status_label.text, /1 skipped/);
+      assert.equal(fs.existsSync(outputPath), false);
+
+      const failing = await runAdapters("failing-tools", "printf 'synthetic optimizer failure' >&2\nexit 9");
+      for (const result of [failing.optimize, failing.convert]) {
+        assert.match(result.alfredworkflow.variables.notif_title, /Failed:/);
+        assert.match(result.alfredworkflow.variables.notif_text, /synthetic optimizer failure/);
+        assert.equal(result.alfredworkflow.arg, "");
+      }
+      assert.match(failing.ui.update.ids.file_list.data.src[0]["row_detail.text"], /✗ Error:/);
+      assert.equal(fs.existsSync(outputPath), false);
+    });
+  });
+
   it("writes Alfred notification payloads without trailing newlines", () => {
     const optimizeOut = execFileSync(
       process.execPath,
