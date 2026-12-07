@@ -150,9 +150,10 @@ test("applyCustomTags updates subtitle and match across all item types and prese
     "⚡": { add: ["fast"], remove: ["danger"] },
     "ž": { add: ["czech", "caron"], remove: [] },
   };
+  const untouchedBefore: CatalogItem = { ...ARROW_SPACED, icon: { ...ARROW_SPACED.icon } };
   const merged = tags.applyCustomTags([LIGHTNING, ARROW_SPACED, UNICODE_Z], custom);
 
-  assert.equal(merged[1], ARROW_SPACED);
+  assert.deepEqual(merged[1], untouchedBefore);
   assert.ok(merged[0].subtitle.includes("fast"));
   assert.ok(!merged[0].subtitle.includes("danger"));
   assert.ok(merged[0].match.startsWith("high voltage sign #7 : "));
