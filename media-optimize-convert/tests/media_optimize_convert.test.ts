@@ -20,6 +20,7 @@ import {
   computePdfImageBudgetBytes,
   parseMaxSizeMb,
   planBatch as planBatchWithExistsFn,
+  formatPdfPagesFilename,
   planPdfPageOutputPath,
   planUniquePath,
   type OperationConfig,
@@ -471,6 +472,24 @@ exit 2`,
     const p2 = planUniquePath("/tmp/a.jpg", "webp", "", reserved, (p) => existing.has(p));
     assert.equal(p1, "/tmp/a-3.webp");
     assert.equal(p2, "/tmp/a-4.webp");
+  });
+
+  it("uses one normalized extension for PDF page previews and output paths", () => {
+    const sourcePath = "/tmp/presentation.pdf";
+    const targetExt = ".PNG";
+    const preview = formatPdfPagesFilename(sourcePath, 1, targetExt);
+    const outputPath = planPdfPageOutputPath(sourcePath, 1, 1, targetExt, new Set(), () => false);
+    assert.equal(preview, "presentation.png");
+    assert.equal(path.basename(outputPath), preview);
+
+    assert.equal(
+      formatPdfPagesFilename(sourcePath, 2, targetExt),
+      "presentation-page-01..02.png",
+    );
+    assert.equal(
+      planPdfPageOutputPath(sourcePath, 1, 2, targetExt, new Set(), () => false),
+      "/tmp/presentation-page-01.png",
+    );
   });
 
   it("plans media and PDF page outputs with an injected filesystem predicate", async () => {
