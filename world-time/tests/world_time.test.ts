@@ -451,6 +451,23 @@ test("alfred: attaches Quick Look HTML detail preview with sunrise/sunset and DS
   assert.match(html, /Asia\/Kolkata/);
 });
 
+test("alfred: conversion hero delegates preview rendering", () => {
+  let previewRendered = false;
+  const res = alfred.evaluateQuery("5pm ldn in sf", WINTER_NOW, baseConfig, placeIndex, {
+    ...deps,
+    renderPreviewUrl() {
+      previewRendered = true;
+      return "file:///tmp/conversion.html";
+    },
+    writePreview() {
+      previewRendered = true;
+      return "file:///tmp/conversion.html";
+    },
+  });
+  assert.equal(res.items[0].quicklookurl, "file:///tmp/conversion.html");
+  assert.equal(previewRendered, true);
+});
+
 test("alfred: solar-aware 5-phase icons distinguish morning, noon, afternoon, evening, and night", () => {
   // San Francisco on Jul 15, 2026 (PDT = UTC-7):
   // 07:00 PDT (14:00Z) -> morning/dawn; 12:30 PDT (19:30Z) -> day; 16:30 PDT (23:30Z) -> afternoon;
