@@ -64,6 +64,110 @@ export function missingHint(name: string): string {
   return `Missing required tool '${name}'.`;
 }
 
+export function checkToolRequirement(
+  mediaKind: "image" | "video" | "pdf",
+  sourceFmt: string,
+  targetFmt: string,
+  isAnimated: boolean,
+  tools: AvailableTools,
+  isOptimize = false,
+): readonly [string | null, string | null] {
+  if (mediaKind === "pdf") {
+    if (isOptimize) {
+      if (!tools.gs && !tools.qpdf) {
+        return [`PDF optimization requires Ghostscript. ${missingHint("gs")}`, null];
+      }
+      if (!tools.gs && tools.qpdf) {
+        return [
+          null,
+          "Using qpdf for lossless PDF compression. Install Ghostscript (brew install ghostscript) for stronger PDF optimization.",
+        ];
+      }
+      return [null, null];
+    }
+
+    if (!tools.pdftoppm && !tools.gs && !tools.magick) {
+      return [`Converting PDF pages requires poppler or Ghostscript. ${missingHint("pdftoppm")}`, null];
+    }
+
+    if (targetFmt === "pdf") {
+      if (!tools.magick && !tools.sips) {
+        return ["Neither sips nor ImageMagick is available.", null];
+      }
+      if (!tools.magick && tools.sips) {
+        return [
+          null,
+          "Using macOS sips for PDF. Install ImageMagick (brew install imagemagick) for tighter MB sizing.",
+        ];
+      }
+      return [null, null];
+    }
+
+    if (targetFmt === "png") {
+      return [null, null];
+    }
+    return checkToolRequirement("image", "png", targetFmt, false, tools, false);
+  }
+
+  if (mediaKind === "video") {
+    if (!tools.ffmpeg) {
+      return [`Video conversion requires ffmpeg. ${missingHint("ffmpeg")}`, null];
+    }
+    return [null, null];
+  }
+
+  if (sourceFmt === "svg" && !tools.magick) {
+    return [`Converting SVG requires ImageMagick. ${missingHint("magick")}`, null];
+  }
+
+  if (targetFmt === "webp") {
+    if (isAnimated && sourceFmt === "gif") {
+      if (!tools.gif2webp && !tools.magick) {
+        return [`Animated GIF → WebP requires gif2webp. ${missingHint("gif2webp")}`, null];
+      }
+    } else if (!tools.cwebp && !tools.magick) {
+      return [`WebP encoding is not built into macOS. ${missingHint("cwebp")}`, null];
+    }
+  }
+
+  if (sourceFmt === "webp" && targetFmt !== "webp") {
+    if (isAnimated && !tools.magick) {
+      return [`Animated WebP conversion requires ImageMagick. ${missingHint("magick")}`, null];
+    }
+    if (!tools.sips && !tools.dwebp && !tools.magick) {
+      return [`WebP decoding requires sips or dwebp. ${missingHint("dwebp")}`, null];
+    }
+  }
+
+  if (targetFmt === "png" && sourceFmt === "png") {
+    if (!tools.oxipng && !tools.magick) {
+      return [
+        null,
+        "macOS built-ins cannot optimize PNGs effectively. Install oxipng (brew install oxipng) for strong lossless PNG compression.",
+      ];
+    }
+    if (!tools.oxipng && tools.magick) {
+      return [
+        null,
+        "Using ImageMagick for PNG compression (modest savings). For stronger lossless PNG optimization: brew install oxipng",
+      ];
+    }
+  }
+
+  if (targetFmt === "pdf" && !tools.magick && tools.sips) {
+    return [
+      null,
+      "Using macOS sips for PDF. Install ImageMagick (brew install imagemagick) for auto-orientation, white alpha flattening, and tighter MB sizing.",
+    ];
+  }
+
+  if (targetFmt !== "webp" && !tools.sips && !tools.magick) {
+    return ["Neither sips nor ImageMagick is available.", null];
+  }
+
+  return [null, null];
+}
+
 function isExecutableFile(candidate: string): boolean {
   try {
     const stat = fs.statSync(candidate);

@@ -1,30 +1,14 @@
-/** Fast image and video metadata probing using macOS built-ins, header checks, and ffprobe. */
+/** Fast image, video, and PDF metadata probing using macOS built-ins, header checks, and ffprobe. */
 
 import { execFile } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
+import { mapPool, workerCount } from "./worker_pool.ts";
+import type { MediaInfo, MediaKind } from "./media_model.ts";
 import type { AvailableTools } from "./tools.ts";
+export { mapPool };
+export type { MediaInfo, MediaKind } from "./media_model.ts";
 
-export type MediaKind = "image" | "video" | "pdf";
-
-export interface MediaInfo {
-  readonly path: string;
-  readonly filename: string;
-  readonly sizeBytes: number;
-  readonly ext: string;
-  readonly formatName: string;
-  readonly mediaKind: MediaKind;
-  readonly width: number | null;
-  readonly height: number | null;
-  readonly pageCount?: number | null;
-  readonly durationSec: number | null;
-  readonly hasAudio: boolean;
-  readonly hasAlpha: boolean;
-  readonly isAnimated: boolean;
-  readonly iccProfile: string | null;
-  readonly error: string | null;
-}
 
 export type ImageInfo = MediaInfo;
 
@@ -108,54 +92,111 @@ function readPrefixBytes(filePath: string, maxBytes: number): Buffer | null {
   }
 }
 
-function isAnimatedGif(filePath: string): boolean {
-  const data = readPrefixBytes(filePath, 1024 * 512);
-  if (!data || data.length < 13) return false;
-  const sig = data.subarray(0, 6).toString("ascii");
-  if (sig !== "GIF87a" && sig !== "GIF89a") return false;
-
-  let pos = 13;
-  const packed = data[10];
-  if (packed & 0x80) {
-    pos += 3 * (1 << ((packed & 0x07) + 1));
+function readGifBytes(fd: number, offset: number, length: number, fileSize: number): Buffer | null {
+  if (offset < 0 || offset + length > fileSize) return null;
+  const data = Buffer.allocUnsafe(length);
+  let bytesRead = 0;
+  while (bytesRead < length) {
+    const count = fs.readSync(fd, data, bytesRead, length - bytesRead, offset + bytesRead);
+    if (count === 0) return null;
+    bytesRead += count;
   }
-  let frames = 0;
-  const n = data.length;
-  while (pos < n) {
-    const block = data[pos++];
-    if (block === 0x2c) {
-      frames++;
-      if (frames > 1) return true;
-      if (pos + 9 > n) break;
-      const lctPacked = data[pos + 8];
-      pos += 9;
-      if (lctPacked & 0x80) {
-        pos += 3 * (1 << ((lctPacked & 0x07) + 1));
-      }
-      pos += 1; // LZW minimum code size
-      while (pos < n && data[pos] !== 0) {
-        pos += 1 + data[pos];
-      }
-      pos += 1;
-    } else if (block === 0x21) {
-      if (pos >= n) break;
-      pos += 1; // extension label
-      while (pos < n && data[pos] !== 0) {
-        pos += 1 + data[pos];
-      }
-      pos += 1;
-    } else if (block === 0x3b) {
-      break;
-    } else {
-      break;
-    }
-  }
-  return false;
+  return data;
 }
 
-function isAnimatedWebp(filePath: string): boolean {
+function skipGifSubBlocks(fd: number, offset: number, fileSize: number): number | null {
+  let payloadRemaining = 0;
+  while (offset < fileSize) {
+    // Keep memory bounded while scanning arbitrarily large image-data blocks.
+    const data = readGifBytes(fd, offset, Math.min(64 * 1024, fileSize - offset), fileSize);
+    if (!data) return null;
+    let pos = 0;
+    while (pos < data.length) {
+      if (payloadRemaining > 0) {
+        const skipped = Math.min(payloadRemaining, data.length - pos);
+        payloadRemaining -= skipped;
+        pos += skipped;
+        continue;
+      }
+      const blockSize = data[pos++];
+      if (blockSize === 0) return offset + pos;
+      const skipped = Math.min(blockSize, data.length - pos);
+      payloadRemaining = blockSize - skipped;
+      pos += skipped;
+    }
+    offset += data.length;
+  }
+  return null;
+}
+
+function closeGifFile(fd: number): void {
+  try {
+    fs.closeSync(fd);
+  } catch {
+    // ignore close errors
+  }
+}
+
+function isAnimatedGif(filePath: string): boolean | null {
+  let fd: number | null = null;
+  try {
+    fd = fs.openSync(filePath, "r");
+    const fileSize = fs.fstatSync(fd).size;
+    const header = readGifBytes(fd, 0, 13, fileSize);
+    if (!header) return false;
+    const sig = header.subarray(0, 6).toString("ascii");
+    if (sig !== "GIF87a" && sig !== "GIF89a") return false;
+
+    let pos = 13;
+    const packed = header[10];
+    if (packed & 0x80) {
+      pos += 3 * (1 << ((packed & 0x07) + 1));
+    }
+    let frames = 0;
+    while (pos < fileSize) {
+      const blockData = readGifBytes(fd, pos, 1, fileSize);
+      if (!blockData) break;
+      const block = blockData[0];
+      pos += 1;
+      if (block === 0x2c) {
+        frames++;
+        if (frames > 1) return true;
+        const descriptor = readGifBytes(fd, pos, 9, fileSize);
+        if (!descriptor) break;
+        const lctPacked = descriptor[8];
+        pos += 9;
+        if (lctPacked & 0x80) {
+          pos += 3 * (1 << ((lctPacked & 0x07) + 1));
+        }
+        if (!readGifBytes(fd, pos, 1, fileSize)) break;
+        pos += 1; // LZW minimum code size
+        const end = skipGifSubBlocks(fd, pos, fileSize);
+        if (end === null) break;
+        pos = end;
+      } else if (block === 0x21) {
+        if (!readGifBytes(fd, pos, 1, fileSize)) break;
+        pos += 1; // extension label
+        const end = skipGifSubBlocks(fd, pos, fileSize);
+        if (end === null) break;
+        pos = end;
+      } else if (block === 0x3b) {
+        break;
+      } else {
+        break;
+      }
+    }
+    return false;
+  } catch {
+    return null;
+  } finally {
+    if (fd !== null) closeGifFile(fd);
+  }
+}
+
+function isAnimatedWebp(filePath: string): boolean | null {
   const header = readPrefixBytes(filePath, 32);
-  if (!header || header.length < 21) return false;
+  if (!header) return null;
+  if (header.length < 21) return false;
   if (
     header.subarray(0, 4).toString("ascii") === "RIFF" &&
     header.subarray(8, 12).toString("ascii") === "WEBP" &&
@@ -166,7 +207,7 @@ function isAnimatedWebp(filePath: string): boolean {
   return false;
 }
 
-function isAnimatedPng(filePath: string): boolean {
+function isAnimatedPng(filePath: string): boolean | null {
   let fd: number | null = null;
   try {
     fd = fs.openSync(filePath, "r");
@@ -186,7 +227,7 @@ function isAnimatedPng(filePath: string): boolean {
       offset += 8 + length + 4;
     }
   } catch {
-    return false;
+    return null;
   } finally {
     if (fd !== null) {
       try {
@@ -437,13 +478,14 @@ export async function probeMedia(filePath: string, tools: AvailableTools): Promi
     }
   }
 
-  let isAnimated = false;
+  // null marks a probe read failure; false means the readable input was not identified as animated.
+  let animationProbe: boolean | null = false;
   if (fmt === "gif") {
-    isAnimated = isAnimatedGif(filePath);
+    animationProbe = isAnimatedGif(filePath);
   } else if (fmt === "webp") {
-    isAnimated = isAnimatedWebp(filePath);
+    animationProbe = isAnimatedWebp(filePath);
   } else if (fmt === "png") {
-    isAnimated = isAnimatedPng(filePath);
+    animationProbe = isAnimatedPng(filePath);
   }
 
   return {
@@ -458,43 +500,19 @@ export async function probeMedia(filePath: string, tools: AvailableTools): Promi
     durationSec: null,
     hasAudio: false,
     hasAlpha,
-    isAnimated,
+    isAnimated: animationProbe === true,
     iccProfile,
-    error: null,
+    error: animationProbe === null ? "Unable to read file" : null,
   };
 }
 
 export const probeImage = probeMedia;
 
-export async function mapPool<T, R>(
-  items: readonly T[],
-  concurrency: number,
-  worker: (item: T, index: number) => Promise<R>,
-): Promise<R[]> {
-  if (items.length === 0) return [];
-  const results = new Array<R>(items.length);
-  let nextIndex = 0;
-  const limit = Math.max(1, Math.min(concurrency, items.length));
-
-  async function runWorker(): Promise<void> {
-    while (true) {
-      const idx = nextIndex++;
-      if (idx >= items.length) return;
-      results[idx] = await worker(items[idx], idx);
-    }
-  }
-
-  await Promise.all(Array.from({ length: limit }, () => runWorker()));
-  return results;
-}
-
 export function probeMediaBatch(
   paths: readonly string[],
   tools: AvailableTools,
-  maxWorkers?: number,
 ): Promise<MediaInfo[]> {
-  const workers = maxWorkers ?? Math.min(paths.length || 1, os.availableParallelism() || 4, 8);
-  return mapPool(paths, workers, (p) => probeMedia(p, tools));
+  return mapPool(paths, workerCount(paths.length), (p) => probeMedia(p, tools));
 }
 
 export const probeImages = probeMediaBatch;

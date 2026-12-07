@@ -9,6 +9,8 @@ import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { buildFfmpegArgs, buildGsOptimizeArgs, executeItem } from "../workflow/lib/engine.ts";
+import { renderPdfPagesToPngs } from "../workflow/lib/pdf_renderer.ts";
+import { atomicMoveNoClobber } from "../workflow/lib/publication.ts";
 import {
   buildPdfFromJpegs,
   executePdfBatch,
@@ -17,12 +19,50 @@ import {
 import {
   computePdfImageBudgetBytes,
   parseMaxSizeMb,
-  planBatch,
+  planBatch as planBatchWithExistsFn,
+  formatPdfPagesFilename,
+  planPdfPageOutputPath,
   planUniquePath,
   type OperationConfig,
 } from "../workflow/lib/planner.ts";
-import { probeImage, probeMedia, type MediaInfo } from "../workflow/lib/probe.ts";
+import { mapPool, probeImage, probeMedia, type MediaInfo } from "../workflow/lib/probe.ts";
+import {
+  buildResponse,
+  extractRequestedFormat,
+  parseBool,
+  parseFileArgs,
+  parseFormat,
+  parseQuality,
+} from "../workflow/bin/ui_bridge.ts";
 import { detectTools, type AvailableTools } from "../workflow/lib/tools.ts";
+
+function executionKind(result: {
+  readonly kind?: string;
+  readonly status?: string;
+  readonly outputPath?: string | null;
+  readonly outputPaths?: readonly string[];
+}): string {
+  if (result.kind) return result.kind;
+  if (result.status === "error") return "failed";
+  if (result.status === "skipped") return "skipped";
+  if (result.outputPaths?.length) return "saved-pages";
+  return result.outputPath ? "saved" : "measured";
+}
+
+function validMaxSizeMb(value: string) {
+  const parsed = parseMaxSizeMb(value);
+  assert.ok(parsed, `Expected valid max size: ${value}`);
+  return parsed;
+}
+
+function planBatch(
+  items: readonly MediaInfo[],
+  config: OperationConfig,
+  tools: AvailableTools,
+  existsFn: (candidate: string) => boolean = fs.existsSync,
+) {
+  return planBatchWithExistsFn(items, config, tools, existsFn);
+}
 
 const TESTS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const WORKFLOW_DIR = path.resolve(TESTS_DIR, "..", "workflow");
@@ -31,6 +71,9 @@ interface Fixtures {
   readonly png: string;
   readonly jpg: string;
   readonly gif: string;
+  readonly largeGif: string;
+  readonly largeStaticGif: string;
+  readonly staticGif: string;
 }
 
 function createFixtures(tmpDir: string): Fixtures {
@@ -103,6 +146,62 @@ do {
     }
     CGImageDestinationFinalize(dest)
 }
+
+// 4. Two-frame GIF whose first frame's encoded data exceeds 512 KiB
+do {
+    let width = 1200, height = 1200
+    var state: UInt32 = 0x12345678
+    var pixels = [UInt8](repeating: 0, count: width * height * 4)
+    for pixel in 0..<(width * height) {
+        state = state &* 1664525 &+ 1013904223
+        pixels[pixel * 4] = UInt8(truncatingIfNeeded: state >> 24)
+        state = state &* 1664525 &+ 1013904223
+        pixels[pixel * 4 + 1] = UInt8(truncatingIfNeeded: state >> 24)
+        state = state &* 1664525 &+ 1013904223
+        pixels[pixel * 4 + 2] = UInt8(truncatingIfNeeded: state >> 24)
+        pixels[pixel * 4 + 3] = 255
+    }
+    let provider = CGDataProvider(data: Data(pixels) as CFData)!
+    let noisyFrame = CGImage(
+        width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+        space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+        provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
+    )!
+    let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    context.setFillColor(red: 0.1, green: 0.8, blue: 0.2, alpha: 1.0)
+    context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+    let solidFrame = context.makeImage()!
+    let url = URL(fileURLWithPath: dir + "/large-anim.gif")
+    let dest = CGImageDestinationCreateWithURL(url as CFURL, "com.compuserve.gif" as CFString, 2, [
+        kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]
+    ] as CFDictionary)!
+    CGImageDestinationAddImage(dest, noisyFrame, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 0.2]] as CFDictionary)
+    CGImageDestinationAddImage(dest, solidFrame, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 0.2]] as CFDictionary)
+    precondition(CGImageDestinationFinalize(dest))
+    let source = CGImageSourceCreateWithURL(url as CFURL, nil)!
+    precondition(CGImageSourceGetCount(source) == 2)
+
+    let staticURL = URL(fileURLWithPath: dir + "/large-static.gif")
+    let staticDest = CGImageDestinationCreateWithURL(staticURL as CFURL, "com.compuserve.gif" as CFString, 1, nil)!
+    CGImageDestinationAddImage(staticDest, noisyFrame, nil)
+    precondition(CGImageDestinationFinalize(staticDest))
+    let staticSource = CGImageSourceCreateWithURL(staticURL as CFURL, nil)!
+    precondition(CGImageSourceGetCount(staticSource) == 1)
+}
+
+// 5. Single-frame GIF used to pin the unchanged static-image result
+do {
+    let ctx = CGContext(data: nil, width: 32, height: 32, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    ctx.setFillColor(red: 0.2, green: 0.4, blue: 0.8, alpha: 1.0)
+    ctx.fill(CGRect(x: 0, y: 0, width: 32, height: 32))
+    let url = URL(fileURLWithPath: dir + "/static.gif")
+    let dest = CGImageDestinationCreateWithURL(url as CFURL, "com.compuserve.gif" as CFString, 1, nil)!
+    CGImageDestinationAddImage(dest, ctx.makeImage()!, nil)
+    precondition(CGImageDestinationFinalize(dest))
+    let source = CGImageSourceCreateWithURL(url as CFURL, nil)!
+    precondition(CGImageSourceGetCount(source) == 1)
+}
 `;
 
   execFileSync("swift", ["-", tmpDir], { input: swiftCode, encoding: "utf8" });
@@ -111,14 +210,35 @@ do {
     png: path.join(tmpDir, "alpha-p3.png"),
     jpg: path.join(tmpDir, "My Photo (2026) 'café' $1.jpg"),
     gif: path.join(tmpDir, "anim.gif"),
+    largeGif: path.join(tmpDir, "large-anim.gif"),
+    largeStaticGif: path.join(tmpDir, "large-static.gif"),
+    staticGif: path.join(tmpDir, "static.gif"),
   };
 }
+
 
 function withTempDir<T>(fn: (dir: string) => Promise<T> | T): Promise<T> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "imgtools-case-"));
   return Promise.resolve(fn(dir)).finally(() => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
+}
+function writeExecutable(file: string, script: string): string {
+  fs.writeFileSync(file, `#!/bin/sh\nset -eu\n${script}\n`, { mode: 0o755 });
+  fs.chmodSync(file, 0o755);
+  return file;
+}
+
+
+function createWebpHeader(animated: boolean): Buffer {
+  const header = Buffer.alloc(30);
+  header.write("RIFF", 0, "ascii");
+  header.writeUInt32LE(22, 4);
+  header.write("WEBP", 8, "ascii");
+  header.write("VP8X", 12, "ascii");
+  header.writeUInt32LE(10, 16);
+  header[20] = animated ? 0x02 : 0;
+  return header;
 }
 
 describe("Media Optimize & Convert workflow", () => {
@@ -136,12 +256,213 @@ describe("Media Optimize & Convert workflow", () => {
     fs.rmSync(baseTmp, { recursive: true, force: true });
   });
 
+  it("parses Alfred Convert selected files across JSON, tab, and fallback inputs", () => {
+    const rawArgs = [
+      '[" /tmp/a.png ", "", 7, "/tmp/b.png", "/tmp/a.png", "format:PDF"]',
+      "\t/tmp/a.png\tformat:webp\t/tmp/c.png\t",
+      "",
+    ];
+
+    assert.deepEqual(parseFileArgs(rawArgs), ["/tmp/a.png", "/tmp/b.png", "/tmp/c.png"]);
+    assert.equal(extractRequestedFormat(rawArgs), "pdf");
+    assert.equal(extractRequestedFormat(["/tmp/a.png"]), null);
+    assert.deepEqual(
+      parseFileArgs(["[not json]", '{"files":[]}']),
+      ["[not json]", '{"files":[]}'],
+    );
+  });
+
+  it("parses Alfred Convert format arguments and defaults", () => {
+    assert.equal(parseFormat(""), "webp");
+    assert.equal(parseFormat(" JPEG "), "jpeg");
+    assert.equal(parseFormat('{"value":"PDF"}'), "pdf");
+    assert.equal(parseFormat('{"name":"PDF"}'), '{"name":"pdf"}');
+    assert.equal(parseFormat("{broken}"), "{broken}");
+  });
+
+  it("parses Alfred Convert boolean settings and defaults", () => {
+    assert.equal(parseBool(null, true), true);
+    assert.equal(parseBool(undefined, true), true);
+    assert.equal(parseBool("", true), true);
+    for (const value of ["1", "true", "yes", "on"]) {
+      assert.equal(parseBool(value), true);
+    }
+    for (const value of ["0", "false", "no", "off", "unknown"]) {
+      assert.equal(parseBool(value), false);
+    }
+  });
+
   function copyFixture(key: keyof Fixtures, destDir: string): string {
     const src = fixtures[key];
     const dst = path.join(destDir, path.basename(src));
     fs.copyFileSync(src, dst);
     return dst;
   }
+  it("tries PDF renderers in order and discards partial output", async () => {
+    await withTempDir(async (d) => {
+      const partialRenderer = writeExecutable(
+        path.join(d, "pdftoppm-partial"),
+        `printf 'partial page' > "$5-9999.png"
+printf 'first renderer failed' >&2
+exit 1`,
+      );
+      const emptyRenderer = writeExecutable(path.join(d, "pdftoppm-empty"), "exit 0");
+      const ghostscript = writeExecutable(
+        path.join(d, "gs"),
+        `for arg in "$@"; do
+  case "$arg" in -sOutputFile=*) output=\${arg#-sOutputFile=} ;; esac
+done
+out_dir=\${output%/page-%04d.png}
+printf 'fallback page one' > "$out_dir/page-0001.png"
+printf 'fallback page two' > "$out_dir/page-0002.png"`,
+      );
+      const failedGhostscript = writeExecutable(
+        path.join(d, "gs-partial"),
+        `for arg in "$@"; do
+  case "$arg" in -sOutputFile=*) output=\${arg#-sOutputFile=} ;; esac
+done
+out_dir=\${output%/page-%04d.png}
+printf 'partial Ghostscript page' > "$out_dir/page-9998.png"
+printf 'Ghostscript failed' >&2
+exit 1`,
+      );
+      const imageMagick = writeExecutable(
+        path.join(d, "magick"),
+        `for arg in "$@"; do
+  case "$arg" in */page-%04d.png) output="$arg" ;; esac
+done
+out_dir=\${output%/page-%04d.png}
+printf 'ImageMagick fallback page' > "$out_dir/page-0001.png"`,
+      );
+      const firstRenderer = writeExecutable(
+        path.join(d, "pdftoppm-success"),
+        `printf 'first renderer page' > "$5-0001.png"`,
+      );
+      const renderTools = { ...tools, gs: ghostscript, magick: null };
+      const [partialFallback, partialError] = await renderPdfPagesToPngs(
+        "input.pdf",
+        path.join(d, "partial-fallback"),
+        { ...renderTools, pdftoppm: partialRenderer },
+      );
+      assert.equal(partialError, null);
+      assert.deepEqual(partialFallback.map((file) => path.basename(file)), ["page-0001.png", "page-0002.png"]);
+      assert.deepEqual(
+        partialFallback.map((file) => fs.readFileSync(file, "utf8")),
+        ["fallback page one", "fallback page two"],
+      );
+      assert.deepEqual(fs.readdirSync(path.join(d, "partial-fallback")).sort(), ["page-0001.png", "page-0002.png"]);
+
+      const [emptyFallback, emptyError] = await renderPdfPagesToPngs(
+        "input.pdf",
+        path.join(d, "empty-fallback"),
+        { ...renderTools, pdftoppm: emptyRenderer },
+      );
+      assert.equal(emptyError, null);
+      assert.deepEqual(emptyFallback.map((file) => path.basename(file)), ["page-0001.png", "page-0002.png"]);
+      assert.deepEqual(
+        emptyFallback.map((file) => fs.readFileSync(file, "utf8")),
+        ["fallback page one", "fallback page two"],
+      );
+      const [magickFallback, magickError] = await renderPdfPagesToPngs(
+        "input.pdf",
+        path.join(d, "magick-fallback"),
+        { ...renderTools, pdftoppm: partialRenderer, gs: failedGhostscript, magick: imageMagick },
+      );
+      assert.equal(magickError, null);
+      assert.deepEqual(magickFallback.map((file) => path.basename(file)), ["page-0001.png"]);
+      assert.equal(fs.readFileSync(magickFallback[0], "utf8"), "ImageMagick fallback page");
+      assert.deepEqual(fs.readdirSync(path.join(d, "magick-fallback")), ["page-0001.png"]);
+
+      const [firstResult, firstError] = await renderPdfPagesToPngs(
+        "input.pdf",
+        path.join(d, "first-success"),
+        { ...renderTools, pdftoppm: firstRenderer, gs: null },
+      );
+      assert.equal(firstError, null);
+      assert.deepEqual(firstResult.map((file) => path.basename(file)), ["page-0001.png"]);
+      assert.equal(fs.readFileSync(firstResult[0], "utf8"), "first renderer page");
+
+      const [noRendererFiles, noRendererError] = await renderPdfPagesToPngs(
+        "input.pdf",
+        path.join(d, "no-renderer"),
+        { ...tools, pdftoppm: null, gs: null, magick: null },
+      );
+      assert.deepEqual(noRendererFiles, []);
+      assert.equal(noRendererError, "No PDF renderer available (brew install poppler)");
+    });
+  });
+
+  it("preserves publication collisions and reports executor save errors while skipping equal-size output", async () => {
+    await withTempDir(async (d) => {
+      const tempOutput = path.join(d, "encoded.webp");
+      const destination = path.join(d, "result.webp");
+      fs.writeFileSync(tempOutput, "new output");
+      fs.writeFileSync(destination, "existing output");
+      assert.equal(atomicMoveNoClobber(tempOutput, destination), path.join(d, "result-2.webp"));
+      assert.equal(fs.readFileSync(destination, "utf8"), "existing output");
+      assert.equal(fs.readFileSync(path.join(d, "result-2.webp"), "utf8"), "new output");
+
+      const png = copyFixture("png", d);
+      const image = await probeImage(png, tools);
+      const cwebp = writeExecutable(
+        path.join(d, "cwebp"),
+        `while [ "$#" -gt 0 ]; do
+  if [ "$1" = "-o" ]; then shift; printf 'encoded image' > "$1"; exit 0; fi
+  shift
+done
+exit 2`,
+      );
+      const webpTools = { ...tools, cwebp, magick: null };
+      const webpConfig: OperationConfig = { mode: "convert", targetFormat: "webp", quality: parseQuality("86", "webp") };
+      const imagePlan = planBatch([image], webpConfig, webpTools, () => false)[0];
+      const badImagePlan = { ...imagePlan, outputPath: path.join(d, "missing", "result.webp") };
+      const imageResult = await executeItem(badImagePlan, webpConfig, webpTools);
+      assert.equal(executionKind(imageResult), "failed");
+      assert.equal("outputPath" in imageResult ? imageResult.outputPath : null, null);
+      assert.match(imageResult.message, /^Could not save output: .*ENOENT/);
+
+      const skipCwebp = writeExecutable(
+        path.join(d, "cwebp-same-size"),
+        `input=""
+output=""
+while [ "$#" -gt 0 ]; do
+  if [ "$1" = "-o" ]; then shift; output="$1";
+  elif [ -f "$1" ]; then input="$1"; fi
+  shift
+done
+cp "$input" "$output"`,
+      );
+      const skipTools = { ...webpTools, cwebp: skipCwebp };
+      const skipConfig = { ...webpConfig, skipIfLarger: true };
+      const skipPlan = planBatch([image], skipConfig, skipTools, () => false)[0];
+      const skipResult = await executeItem(skipPlan, skipConfig, skipTools);
+      assert.equal(executionKind(skipResult), "skipped");
+      assert.equal("outputPath" in skipResult ? skipResult.outputPath : null, null);
+      assert.match(skipResult.message, /^Already optimal/);
+      assert.equal(fs.existsSync(skipPlan.outputPath), false);
+
+      const jpeg = path.join(d, "encoder-fixture.jpg");
+      fs.copyFileSync(fixtures.jpg, jpeg);
+      const sips = writeExecutable(
+        path.join(d, "sips"),
+        `while [ "$#" -gt 0 ]; do
+  if [ "$1" = "--out" ]; then shift; cp '${jpeg}' "$1"; exit 0; fi
+  shift
+done
+exit 2`,
+      );
+      const pdfTools = { ...tools, sips, magick: null };
+      const pdfConfig: OperationConfig = { mode: "convert", targetFormat: "pdf", quality: parseQuality("85", "pdf"), keepExif: false };
+      const pdfPlan = planBatch([image], pdfConfig, pdfTools, () => false)[0];
+      const badPdfPlan = { ...pdfPlan, outputPath: path.join(d, "missing", "combined.pdf") };
+      const pdfResult = await executePdfBatch([badPdfPlan], pdfConfig, pdfTools);
+      assert.equal(pdfResult.status, "error");
+      assert.equal(pdfResult.outputPath, null);
+      assert.match(pdfResult.message, /^Could not save PDF: .*ENOENT/);
+    });
+  });
+
+
 
   it("workflow plist and ui.json are valid", () => {
     const plistJson = execFileSync(
@@ -183,6 +504,49 @@ describe("Media Optimize & Convert workflow", () => {
     const p2 = planUniquePath("/tmp/a.jpg", "webp", "", reserved, (p) => existing.has(p));
     assert.equal(p1, "/tmp/a-3.webp");
     assert.equal(p2, "/tmp/a-4.webp");
+  });
+
+  it("uses one normalized extension for PDF page previews and output paths", () => {
+    const sourcePath = "/tmp/presentation.pdf";
+    const targetExt = ".PNG";
+    const preview = formatPdfPagesFilename(sourcePath, 1, targetExt);
+    const outputPath = planPdfPageOutputPath(sourcePath, 1, 1, targetExt, new Set(), () => false);
+    assert.equal(preview, "presentation.png");
+    assert.equal(path.basename(outputPath), preview);
+
+    assert.equal(
+      formatPdfPagesFilename(sourcePath, 2, targetExt),
+      "presentation-page-01..02.png",
+    );
+    assert.equal(
+      planPdfPageOutputPath(sourcePath, 1, 2, targetExt, new Set(), () => false),
+      "/tmp/presentation-page-01.png",
+    );
+  });
+
+  it("plans media and PDF page outputs with an injected filesystem predicate", async () => {
+    const image = await probeImage(fixtures.png, tools);
+    const directory = path.dirname(image.path);
+    const stem = path.parse(image.path).name;
+    const firstWebp = path.join(directory, `${stem}.webp`);
+    const imagePlan = planBatchWithExistsFn(
+      [image],
+      { mode: "convert", targetFormat: "webp" },
+      tools,
+      (candidate) => candidate === firstWebp,
+    )[0];
+    assert.equal(imagePlan.outputFilename, `${stem}-2.webp`);
+
+    const firstPage = path.join(directory, `${stem}-page-01.png`);
+    const pagePath = planPdfPageOutputPath(
+      image.path,
+      1,
+      2,
+      "png",
+      new Set(),
+      (candidate) => candidate === firstPage,
+    );
+    assert.equal(pagePath, path.join(directory, `${stem}-page-01-2.png`));
   });
 
   it("warns about missing tools on a clean machine", async () => {
@@ -252,9 +616,60 @@ describe("Media Optimize & Convert workflow", () => {
     assert.ok(pdfOptPlans[0].blockingError);
     assert.match(pdfOptPlans[0].blockingError, /brew install ghostscript/);
 
+    const qpdfOnly: AvailableTools = { ...noBrew, qpdf: "/opt/homebrew/bin/qpdf" };
+    const qpdfPlans = planBatch([fakePdf], { mode: "optimize", targetFormat: "optimize" }, qpdfOnly);
+    assert.equal(qpdfPlans[0].blockingError, null);
+    assert.deepEqual(qpdfPlans[0].warnings, [
+      "Using qpdf for lossless PDF compression. Install Ghostscript (brew install ghostscript) for stronger PDF optimization.",
+    ]);
+    const withGhostscript: AvailableTools = { ...qpdfOnly, gs: "/opt/homebrew/bin/gs" };
+    const gsPlans = planBatch([fakePdf], { mode: "optimize", targetFormat: "optimize" }, withGhostscript);
+    assert.equal(gsPlans[0].blockingError, null);
+    assert.deepEqual(gsPlans[0].warnings, []);
+
+
     const pdfConvPlans = planBatch([fakePdf], { mode: "convert", targetFormat: "png" }, noBrew);
     assert.ok(pdfConvPlans[0].blockingError);
     assert.match(pdfConvPlans[0].blockingError, /brew install poppler/);
+  });
+
+  it("clamps parsed quality before planning", async () => {
+    const image = await probeImage(fixtures.png, tools);
+    const cases = [
+      ["0", 1],
+      ["101", 100],
+      ["42.8", 42],
+      ["", 86],
+    ] as const;
+
+    for (const [raw, expected] of cases) {
+      const quality = parseQuality(raw, "webp");
+      assert.equal(quality, expected);
+
+      const config: OperationConfig = { mode: "convert", targetFormat: "webp", quality };
+      const plan = planBatch([image], config, tools, () => false)[0];
+      assert.equal(plan.quality, expected);
+    }
+  });
+
+  it("mapPool preserves input order, handles empty batches, and propagates worker failures", async () => {
+    let releaseFirst = () => {};
+    const firstResult = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    const results = await mapPool(["slow", "fast", "last"], 2, async (item) => {
+      if (item === "slow") await firstResult;
+      if (item === "last") releaseFirst();
+      return item;
+    });
+    assert.deepEqual(results, ["slow", "fast", "last"]);
+    assert.deepEqual(await mapPool([], 0, async () => "unused"), []);
+    await assert.rejects(
+      mapPool([1], 1, async () => {
+        throw new Error("worker failed");
+      }),
+      /worker failed/,
+    );
   });
 
   it("plans video conversions (WebM, GIF, WebP, Optimize) and rejects image-only targets", () => {
@@ -320,6 +735,17 @@ describe("Media Optimize & Convert workflow", () => {
       ) as { variables: { target_format: string }; update: { ids: { format_picker: { selected: string } } } };
       assert.equal(initJson.variables.target_format, "webm");
       assert.equal(initJson.update.ids.format_picker.selected, "webm");
+
+      const png = copyFixture("png", d);
+      const imageInitJson = JSON.parse(
+        execFileSync(bridge, ["init", "mp4", "80", "0", "1", png], { encoding: "utf8" }),
+      ) as { variables: { target_format: string } };
+      assert.equal(imageInitJson.variables.target_format, "webp");
+
+      const mixedInitJson = JSON.parse(
+        execFileSync(bridge, ["init", "png", "85", "0", "1", png, mp4], { encoding: "utf8" }),
+      ) as { variables: { target_format: string } };
+      assert.equal(mixedInitJson.variables.target_format, "optimize");
     });
   });
 
@@ -341,7 +767,7 @@ describe("Media Optimize & Convert workflow", () => {
       const cfg: OperationConfig = {
         mode: "convert",
         targetFormat: "webp",
-        quality: 86,
+        quality: parseQuality("86", "webp"),
         lossless: false,
         keepExif: true,
       };
@@ -351,14 +777,14 @@ describe("Media Optimize & Convert workflow", () => {
         await executeItem(plans[1], cfg, tools),
       ];
       assert.deepEqual(
-        res.map((r) => r.status),
-        ["ok", "ok"],
+        res.map(executionKind),
+        ["saved", "saved"],
       );
 
       assert.ok(fs.readFileSync(png).equals(origPngBytes));
       assert.ok(fs.readFileSync(jpg).equals(origJpgBytes));
 
-      const outPngWebp = res[0].outputPath;
+      const outPngWebp = "outputPath" in res[0] ? res[0].outputPath : null;
       assert.ok(outPngWebp);
       const probedWebp = await probeImage(outPngWebp, tools);
       assert.equal(probedWebp.iccProfile, "Display P3");
@@ -366,9 +792,154 @@ describe("Media Optimize & Convert workflow", () => {
 
       const plans2 = planBatch([await probeImage(png, tools)], cfg, tools);
       const res2 = await executeItem(plans2[0], cfg, tools);
-      assert.equal(res2.status, "ok");
-      assert.ok((res2.outputPath ?? "").endsWith("alpha-p3-2.webp"));
+      assert.equal(executionKind(res2), "saved");
+      assert.ok(
+        "outputPath" in res2 && (res2.outputPath ?? "").endsWith("alpha-p3-2.webp"),
+      );
       assert.ok(fs.existsSync(outPngWebp));
+    });
+  });
+
+  it("preserves animation when converting a GIF with a large first frame to WebP", async (t) => {
+    await withTempDir(async (d) => {
+      const gif = copyFixture("largeGif", d);
+      assert.ok(fs.statSync(gif).size > 512 * 1024);
+      const img = await probeImage(gif, tools);
+      assert.equal(img.isAnimated, true);
+      assert.equal(img.error, null);
+
+      if (!tools.gif2webp && !tools.magick) {
+        t.skip("gif2webp or ImageMagick not installed");
+        return;
+      }
+
+      const cfg: OperationConfig = { mode: "convert", targetFormat: "webp", quality: parseQuality("86", "webp") };
+      const plan = planBatch([img], cfg, tools)[0];
+      const res = await executeItem(plan, cfg, tools);
+      assert.equal(executionKind(res), "saved");
+      assert.ok("outputPath" in res && res.outputPath);
+      const outInfo = await probeImage(res.outputPath, tools);
+      assert.equal(outInfo.isAnimated, true);
+    });
+  });
+
+  it("keeps single-frame GIFs classified as static", async () => {
+    await withTempDir(async (d) => {
+      const gif = copyFixture("staticGif", d);
+      const img = await probeImage(gif, tools);
+      assert.equal(img.isAnimated, false);
+      assert.equal(img.error, null);
+    });
+  });
+
+  it("keeps large single-frame GIFs classified as static", async () => {
+    await withTempDir(async (d) => {
+      const gif = copyFixture("largeStaticGif", d);
+      assert.ok(fs.statSync(gif).size > 512 * 1024);
+      const img = await probeImage(gif, tools);
+      assert.equal(img.isAnimated, false);
+      assert.equal(img.error, null);
+    });
+  });
+
+  it("detects animation when the first GIF frame has a local color table", async () => {
+    await withTempDir(async (d) => {
+      const gif = path.join(d, "local-table-anim.gif");
+      fs.writeFileSync(
+        gif,
+        Buffer.from(
+          "4749463839610800080000000021ff0b4e45545343415045322e30030100000021f90400000000002c000000000800080080ff00000000000207848fa9cbed5d000021f90400000000002c0000000008000800800000ff0000000207848fa9cbed5d00003b",
+          "hex",
+        ),
+      );
+      const img = await probeImage(gif, tools);
+      assert.equal(img.isAnimated, true);
+      assert.equal(img.error, null);
+    });
+  });
+
+  it("keeps malformed and non-GIF inputs non-animated without a probe error", async () => {
+    await withTempDir(async (d) => {
+      const header = Buffer.from([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00]);
+      const cases = [
+        ["short header", Buffer.from("GIF89a")],
+        ["wrong signature", Buffer.from("NOTGIF0000000")],
+        ["missing image", header],
+        ["truncated image descriptor", Buffer.concat([header, Buffer.from([0x2c, 0, 0, 0, 0, 1, 0, 1, 0])])],
+        ["truncated image data", Buffer.concat([header, Buffer.from([0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0x02, 5, 0x44])])],
+        ["unknown block", Buffer.concat([header, Buffer.from([0x00])])],
+      ] as const;
+
+      for (const [name, bytes] of cases) {
+        const gif = path.join(d, `${name}.gif`);
+        fs.writeFileSync(gif, bytes);
+        const img = await probeImage(gif, tools);
+        assert.equal(img.isAnimated, false, name);
+        assert.equal(img.error, null, name);
+      }
+    });
+  });
+
+  it("reports animation-probe read failures instead of treating unreadable files as static", async () => {
+    await withTempDir(async (d) => {
+      const webp = path.join(d, "unreadable.webp");
+      fs.writeFileSync(webp, createWebpHeader(true));
+      const cases = [
+        ["GIF", copyFixture("gif", d)],
+        ["WebP", webp],
+        ["PNG", copyFixture("png", d)],
+      ] as const;
+
+      const results: Array<[string, string | null, boolean, string | null]> = [];
+      for (const [format, file] of cases) {
+        fs.chmodSync(file, 0);
+        try {
+          const info = await probeMedia(file, tools);
+          const plan = planBatch([info], { mode: "convert", targetFormat: "webp" }, tools)[0];
+          results.push([format, info.error, info.isAnimated, plan.blockingError]);
+        } finally {
+          fs.chmodSync(file, 0o600);
+        }
+      }
+      assert.deepEqual(results, [
+        ["GIF", "Unable to read file", false, "Unable to read file"],
+        ["WebP", "Unable to read file", false, "Unable to read file"],
+        ["PNG", "Unable to read file", false, "Unable to read file"],
+      ]);
+    });
+  });
+
+  it("keeps readable static, animated, and malformed WebP and PNG probe results", async () => {
+    await withTempDir(async (d) => {
+      const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      const animatedPng = Buffer.from(
+        "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489" +
+          "000000086163544c0000000200000000f38d9370" +
+          "0000001a6663544c00000000000000010000000100000000000000000001000a00005a7f30d0" +
+          "0000000d49444154789c63f8cfc0f01f00050001ff89993d1d" +
+          "0000001a6663544c00000001000000010000000100000000000000000001000a0000c10cda04" +
+          "000000116664415400000002789c636060f8ff1f00030201fff57ba5d7" +
+          "0000000049454e44ae426082",
+        "hex",
+      );
+      const cases = [
+        ["static WebP", "static.webp", createWebpHeader(false), false],
+        ["animated WebP", "animated.webp", createWebpHeader(true), true],
+        ["short WebP", "short.webp", Buffer.from("RIFF"), false],
+        ["wrong-signature WebP", "wrong-signature.webp", Buffer.alloc(30), false],
+        ["static PNG", "static.png", fs.readFileSync(fixtures.png), false],
+        ["animated PNG", "animated.png", animatedPng, true],
+        ["truncated PNG", "truncated.png", pngSignature, false],
+        ["wrong-signature PNG", "wrong-signature.png", Buffer.from("not a PNG"), false],
+      ] as const;
+
+      for (const [name, filename, bytes, isAnimated] of cases) {
+        const file = path.join(d, filename);
+        fs.writeFileSync(file, bytes);
+        const info = await probeMedia(file, tools);
+        assert.equal(info.isAnimated, isAnimated, name);
+        assert.equal(info.error, null, name);
+      }
     });
   });
 
@@ -382,11 +953,11 @@ describe("Media Optimize & Convert workflow", () => {
       const img = await probeImage(gif, tools);
       assert.equal(img.isAnimated, true);
 
-      const cfg: OperationConfig = { mode: "convert", targetFormat: "webp", quality: 86 };
+      const cfg: OperationConfig = { mode: "convert", targetFormat: "webp", quality: parseQuality("86", "webp") };
       const plan = planBatch([img], cfg, tools)[0];
       const res = await executeItem(plan, cfg, tools);
-      assert.equal(res.status, "ok");
-      assert.ok(res.outputPath);
+      assert.equal(executionKind(res), "saved");
+      assert.ok("outputPath" in res && res.outputPath);
       const outInfo = await probeImage(res.outputPath, tools);
       assert.equal(outInfo.isAnimated, true);
     });
@@ -396,12 +967,12 @@ describe("Media Optimize & Convert workflow", () => {
     await withTempDir(async (d) => {
       const png = copyFixture("png", d);
       const img = await probeImage(png, tools);
-      const cfg: OperationConfig = { mode: "convert", targetFormat: "jpeg", quality: 85 };
+      const cfg: OperationConfig = { mode: "convert", targetFormat: "jpeg", quality: parseQuality("85", "jpeg") };
       const plan = planBatch([img], cfg, tools)[0];
       assert.ok(plan.warnings.some((w) => w.toLowerCase().includes("transparency")));
       const res = await executeItem(plan, cfg, tools);
-      assert.equal(res.status, "ok");
-      assert.ok((res.outputPath ?? "").endsWith(".jpg"));
+      assert.equal(executionKind(res), "saved");
+      assert.ok("outputPath" in res && (res.outputPath ?? "").endsWith(".jpg"));
     });
   });
 
@@ -424,6 +995,107 @@ describe("Media Optimize & Convert workflow", () => {
     });
   });
 
+  it("shows skipped and failed optimization results through Alfred adapters", async () => {
+    await withTempDir(async (d) => {
+      const png = copyFixture("png", d);
+      const outputPath = path.join(d, "alpha-p3-optimized.png");
+      type AlfredPayload = {
+        alfredworkflow: { arg: string; variables: { notif_title: string; notif_text: string } };
+      };
+      interface UiResult {
+        update: {
+          ids: {
+            file_list: { data: { src: Array<{ "row_detail.text": string }> } };
+            status_label: { text: string };
+          };
+        };
+      }
+      async function runAdapters(toolName: string, script: string) {
+        const toolDir = path.join(d, toolName);
+        fs.mkdirSync(toolDir);
+        writeExecutable(path.join(toolDir, "oxipng"), script);
+        const env = { ...process.env, PATH: `${toolDir}${path.delimiter}${process.env.PATH ?? ""}` };
+        const optimize = JSON.parse(
+          execFileSync(process.execPath, [path.join(WORKFLOW_DIR, "bin", "optimize_action.ts"), png], {
+            encoding: "utf8",
+            env,
+          }),
+        ) as AlfredPayload;
+        const convert = JSON.parse(
+          execFileSync(process.execPath, [path.join(WORKFLOW_DIR, "bin", "convert_action.ts"), "optimize", png], {
+            encoding: "utf8",
+            env,
+          }),
+        ) as AlfredPayload;
+        const originalPath = process.env.PATH;
+        process.env.PATH = env.PATH;
+        let ui: Record<string, unknown>;
+        try {
+          ui = await buildResponse("convert", "optimize", "", "0", "1", [png]);
+        } finally {
+          if (originalPath === undefined) delete process.env.PATH;
+          else process.env.PATH = originalPath;
+        }
+        return { optimize, convert, ui: ui as unknown as UiResult };
+      }
+
+      const sameSizeEncoder = `input=""
+output=""
+while [ "$#" -gt 0 ]; do
+  if [ "$1" = "--out" ]; then shift; output="$1";
+  elif [ -f "$1" ]; then input="$1"; fi
+  shift
+done
+cp "$input" "$output"`;
+      const skipped = await runAdapters("same-size-tools", sameSizeEncoder);
+      for (const result of [skipped.optimize, skipped.convert]) {
+        assert.match(result.alfredworkflow.variables.notif_title, /Skipped/);
+        assert.match(result.alfredworkflow.variables.notif_text, /Already optimal/);
+        assert.equal(result.alfredworkflow.arg, "");
+      }
+      assert.match(skipped.ui.update.ids.file_list.data.src[0]["row_detail.text"], /↷ Skipped:/);
+      assert.match(skipped.ui.update.ids.status_label.text, /1 skipped/);
+      assert.equal(fs.existsSync(outputPath), false);
+
+      const failing = await runAdapters("failing-tools", "printf 'synthetic optimizer failure' >&2\nexit 9");
+      for (const result of [failing.optimize, failing.convert]) {
+        assert.match(result.alfredworkflow.variables.notif_title, /Failed:/);
+        assert.match(result.alfredworkflow.variables.notif_text, /synthetic optimizer failure/);
+        assert.equal(result.alfredworkflow.arg, "");
+      }
+      assert.match(failing.ui.update.ids.file_list.data.src[0]["row_detail.text"], /✗ Error:/);
+      assert.equal(fs.existsSync(outputPath), false);
+    });
+  });
+
+  it("writes Alfred notification payloads without trailing newlines", () => {
+    const optimizeOut = execFileSync(
+      process.execPath,
+      [path.join(WORKFLOW_DIR, "bin", "optimize_action.ts")],
+      { encoding: "utf8" },
+    );
+    const convertOut = execFileSync(
+      process.execPath,
+      [path.join(WORKFLOW_DIR, "bin", "convert_action.ts"), "webp"],
+      { encoding: "utf8", env: { ...process.env, selected_files: "" } },
+    );
+
+    assert.equal(optimizeOut.endsWith("\n"), false);
+    assert.equal(convertOut.endsWith("\n"), false);
+    assert.deepEqual(JSON.parse(optimizeOut), {
+      alfredworkflow: {
+        arg: "",
+        variables: { notif_title: "Optimize", notif_text: "No media files were passed." },
+      },
+    });
+    assert.deepEqual(JSON.parse(convertOut), {
+      alfredworkflow: {
+        arg: "",
+        variables: { notif_title: "Convert", notif_text: "No media files were passed." },
+      },
+    });
+  });
+
   it("convert_filter lists media-appropriate formats and convert_action converts immediately", async (t) => {
     if (!tools.cwebp) {
       t.skip("cwebp not installed");
@@ -431,6 +1103,7 @@ describe("Media Optimize & Convert workflow", () => {
     }
     await withTempDir((d) => {
       const png = copyFixture("png", d);
+      const jpg = copyFixture("jpg", d);
       const mp4 = path.join(d, "clip.mp4");
       fs.writeFileSync(mp4, Buffer.alloc(2048));
 
@@ -454,6 +1127,18 @@ describe("Media Optimize & Convert workflow", () => {
       assert.ok(imgArgs.includes("webp"));
       assert.ok(imgArgs.includes("jpeg"));
       assert.ok(!imgArgs.includes("webm"));
+      const imageFormats = imgParsed.items.filter((i) => i.uid !== "convert-help");
+      assert.deepEqual(imageFormats.map((i) => i.arg), [
+        "webp", "jpeg", "png", "pdf", "avif", "heic", "gif", "tiff", "optimize",
+      ]);
+      for (const [format, suffix] of Object.entries({
+        webp: ".webp", jpeg: ".jpg", png: ".png", pdf: ".pdf",
+        avif: ".avif", heic: ".heic", gif: ".gif", tiff: ".tiff",
+      })) {
+        const item = imageFormats.find((candidate) => candidate.arg === format);
+        assert.ok(item?.title.endsWith(`(${suffix})`), `${format} title should show ${suffix}`);
+        assert.ok(item?.match.includes(` ${suffix} `), `${format} match should include ${suffix}`);
+      }
       assert.equal(imgParsed.items[0].mods?.alt?.arg, `format:${imgParsed.items[0].arg}\t${png}`);
 
       const helpRow = imgParsed.items.find((i) => i.uid === "convert-help");
@@ -468,10 +1153,29 @@ describe("Media Optimize & Convert workflow", () => {
         { encoding: "utf8", env: { ...process.env, selected_files: mp4 } },
       );
       const vidParsed = JSON.parse(vidOut) as {
-        items: Array<{ uid: string; arg: string; title: string }>;
+        items: Array<{ uid: string; arg: string; title: string; match: string }>;
       };
-      const vidArgs = vidParsed.items.filter((i) => i.uid !== "convert-help").map((i) => i.arg);
+      const videoFormats = vidParsed.items.filter((i) => i.uid !== "convert-help");
+      const vidArgs = videoFormats.map((i) => i.arg);
       assert.deepEqual(vidArgs, ["webm", "gif", "mp4", "webp", "mov", "optimize"]);
+      for (const [format, suffix] of Object.entries({
+        webm: ".webm", gif: ".gif", mp4: ".mp4", webp: ".webp", mov: ".mov",
+      })) {
+        const item = videoFormats.find((candidate) => candidate.arg === format);
+        assert.ok(item?.title.endsWith(`(${suffix})`), `${format} title should show ${suffix}`);
+        assert.ok(item?.match.includes(` ${suffix} `), `${format} match should include ${suffix}`);
+      }
+
+      const mixedOut = execFileSync(
+        process.execPath,
+        [path.join(WORKFLOW_DIR, "bin", "convert_filter.ts")],
+        { encoding: "utf8", env: { ...process.env, selected_files: `${png}\t${mp4}` } },
+      );
+      const mixedParsed = JSON.parse(mixedOut) as { items: Array<{ uid: string; arg: string }> };
+      assert.deepEqual(
+        mixedParsed.items.filter((i) => i.uid !== "convert-help").map((i) => i.arg),
+        ["webp", "gif", "optimize"],
+      );
 
       // Instant convert_action (↩︎ from Script Filter) converts PNG -> WebP
       const convOut = execFileSync(
@@ -485,6 +1189,21 @@ describe("Media Optimize & Convert workflow", () => {
       assert.match(convPayload.alfredworkflow.variables.notif_title, /Converted/);
       assert.ok(fs.existsSync(convPayload.alfredworkflow.arg));
       assert.ok(convPayload.alfredworkflow.arg.endsWith(".webp"));
+
+      const pdfOut = execFileSync(
+        process.execPath,
+        [path.join(WORKFLOW_DIR, "bin", "convert_action.ts"), "pdf"],
+        {
+          encoding: "utf8",
+          env: { ...process.env, selected_files: `${png}\t${jpg}`, lossless: "0" },
+        },
+      );
+      const pdfPayload = JSON.parse(pdfOut) as {
+        alfredworkflow: { arg: string; variables: { notif_title: string } };
+      };
+      assert.match(pdfPayload.alfredworkflow.variables.notif_title, /Created PDF/);
+      assert.ok(fs.existsSync(pdfPayload.alfredworkflow.arg));
+      assert.equal(fs.readFileSync(pdfPayload.alfredworkflow.arg).subarray(0, 5).toString(), "%PDF-");
     });
   });
 
@@ -549,7 +1268,11 @@ describe("Media Optimize & Convert workflow", () => {
           ids: {
             file_list: {
               data: {
-                src: Array<{ "row_title.text": string; "row_detail.text": string }>;
+                src: Array<{
+                  "row_title.text": string;
+                  "row_detail.text": string;
+                  "row_detail.colour": string;
+                }>;
               };
             };
           };
@@ -567,6 +1290,7 @@ describe("Media Optimize & Convert workflow", () => {
         execFileSync(bridge, ["measure", "webp", "86", "0", "1", png], { encoding: "utf8" }),
       ) as UiResponse;
       assert.match(measJson.update.ids.file_list.data.src[0]["row_detail.text"], /Measured:/);
+      assert.equal(measJson.update.ids.file_list.data.src[0]["row_detail.colour"], "systemBlueColor");
       assert.equal(fs.existsSync(path.join(d, "alpha-p3.webp")), false);
 
       const convJson = JSON.parse(
@@ -588,18 +1312,49 @@ describe("Media Optimize & Convert workflow", () => {
     assert.equal(parseMaxSizeMb("abc"), null);
 
     // 1 MB across 4 images: (1_048_576 - 1024 - 4*1024) / 4 = 260_864 bytes
-    const budget4 = computePdfImageBudgetBytes(1, 4);
+    const budget4 = computePdfImageBudgetBytes(validMaxSizeMb("1"), 4);
     assert.equal(budget4, 260_864);
     assert.ok(budget4 * 4 < 1024 * 1024);
 
     // Extreme cap floors at 8 KB per image
-    assert.equal(computePdfImageBudgetBytes(0.001, 5), 8 * 1024);
+    assert.equal(computePdfImageBudgetBytes(validMaxSizeMb("0.001"), 5), 8 * 1024);
   });
+
+  it("returns PDF page-encoding failures without publishing an empty PDF", async () => {
+    await withTempDir(async (d) => {
+      const png = copyFixture("png", d);
+      const image = await probeImage(png, tools);
+      const failingSips = writeExecutable(
+        path.join(d, "sips-fails"),
+        `printf 'synthetic JPEG encoder failure' >&2
+exit 9`,
+      );
+      const pdfTools = { ...tools, sips: failingSips, magick: null };
+      const config: OperationConfig = {
+        mode: "convert",
+        targetFormat: "pdf",
+        quality: parseQuality("85", "pdf"),
+        keepExif: false,
+      };
+      const plan = planBatch([image], config, pdfTools, () => false)[0];
+      assert.equal(plan.blockingError, null);
+
+      const result = await executePdfBatch([plan], config, pdfTools);
+      assert.equal(result.status, "error");
+      assert.equal(result.outputPath, null);
+      assert.equal(result.pageResults.length, 1);
+      assert.equal(result.pageResults[0].status, "error");
+      assert.equal(result.pageResults[0].pageNumber, null);
+      assert.equal(result.pageResults[0].message, "synthetic JPEG encoder failure");
+      assert.equal(fs.existsSync(plan.outputPath), false);
+    });
+  });
+
 
   it("plans multi-image PDF into a single shared collision-safe output and rejects videos", async () => {
     const pngInfo = await probeImage(fixtures.png, tools);
     const jpgInfo = await probeImage(fixtures.jpg, tools);
-    const cfg: OperationConfig = { mode: "convert", targetFormat: "pdf", maxSizeMb: 1 };
+    const cfg: OperationConfig = { mode: "convert", targetFormat: "pdf", maxSizeMb: validMaxSizeMb("1") };
     const plans = planBatch([pngInfo, jpgInfo], cfg, tools, () => false);
 
     assert.equal(plans.length, 2);
@@ -683,11 +1438,11 @@ describe("Media Optimize & Convert workflow", () => {
 
       // 3. Size-capped PDF: target 0.04 MB (~41 KB) across 2 high-frequency images
       const imgs = [await probeImage(png, tools), await probeImage(jpg, tools)];
-      const maxSizeMb = 0.04;
+      const maxSizeMb = validMaxSizeMb("0.04");
       const capCfg: OperationConfig = {
         mode: "convert",
         targetFormat: "pdf",
-        quality: 85,
+        quality: parseQuality("85", "pdf"),
         keepExif: false,
         maxSizeMb,
       };
@@ -722,7 +1477,7 @@ describe("Media Optimize & Convert workflow", () => {
           ids: {
             format_picker?: { selected: string };
             summary_label: { text: string };
-            status_label: { text: string };
+            status_label: { text: string; colour: string };
             max_size_label: { hidden: boolean };
             max_size_field: { hidden: boolean; enabled: boolean };
             convert_btn: { text: string };
@@ -786,7 +1541,104 @@ describe("Media Optimize & Convert workflow", () => {
         }),
       ) as PdfUiResponse;
       assert.match(convJson.update.ids.status_label.text, /✓ Saved combined-2\.pdf/);
+      assert.equal(convJson.update.ids.status_label.colour, "systemGreenColor");
       assert.equal(fs.existsSync(path.join(d, "combined-2.pdf")), true);
+
+      const collisionInitJson = JSON.parse(
+        execFileSync(bridge, ["init", "pdf", "85", "0", "1", "max_size_mb=1", png, jpg], {
+          encoding: "utf8",
+        }),
+      ) as PdfUiResponse;
+      assert.match(
+        collisionInitJson.update.ids.file_list.data.src[0]["row_title.text"],
+        /Page 1 of combined-2-2\.pdf/,
+      );
+    });
+  });
+
+  it("estimates unknown PDF pages as one and excludes blocked plans", async (t) => {
+    if (!tools.gs && !tools.pdftoppm && !tools.magick) {
+      t.skip("No PDF page renderer installed");
+      return;
+    }
+    await withTempDir(async (d) => {
+      const firstPdf = path.join(d, "unknown-one.pdf");
+      const secondPdf = path.join(d, "unknown-two.pdf");
+      fs.writeFileSync(firstPdf, "not a PDF");
+      fs.writeFileSync(secondPdf, "not a PDF");
+
+      const [firstInfo, secondInfo] = await Promise.all([
+        probeMedia(firstPdf, tools),
+        probeMedia(secondPdf, tools),
+      ]);
+      assert.equal(firstInfo.error, null);
+      assert.equal(firstInfo.pageCount, null);
+      assert.equal(secondInfo.pageCount, null);
+
+      const filterOut = execFileSync(
+        process.execPath,
+        [path.join(WORKFLOW_DIR, "bin", "convert_filter.ts")],
+        { encoding: "utf8", env: { ...process.env, selected_files: `${firstPdf}\t${secondPdf}` } },
+      );
+      const filterJson = JSON.parse(filterOut) as { items: Array<{ arg: string; subtitle: string }> };
+      const pdfItem = filterJson.items.find((item) => item.arg === "pdf");
+      assert.ok(pdfItem);
+      assert.match(pdfItem.subtitle, /\(2 pages\)/);
+
+      const missingPdf = path.join(d, "missing.pdf");
+      const uiResponse = await buildResponse(
+        "init",
+        "pdf",
+        "85",
+        "0",
+        "1",
+        [firstPdf, secondPdf, missingPdf],
+      );
+      const uiUpdate = uiResponse.update as { ids: { summary_label: { text: string } } };
+      assert.match(uiUpdate.ids.summary_label.text, /\(2 pages\)/);
+    });
+  });
+
+  it("ui_bridge reports failed inputs in a saved PDF aggregate", () => {
+    withTempDir((d) => {
+      const png = copyFixture("png", d);
+      const missing = path.join(d, "missing.png");
+      const bridge = path.join(WORKFLOW_DIR, "convert.alfredui", "scripts", "bridge.sh");
+      const response = JSON.parse(
+        execFileSync(
+          bridge,
+          ["convert", "pdf", "85", "0", "1", "max_size_mb=", png, missing],
+          { encoding: "utf8" },
+        ),
+      ) as {
+        update: {
+          ids: {
+            status_label: { text: string; colour: string };
+            file_list: {
+              data: {
+                src: Array<{
+                  "row_title.text": string;
+                  "row_detail.text": string;
+                  "row_detail.colour": string;
+                }>;
+              };
+            };
+          };
+        };
+      };
+
+      const { status_label: status, file_list: list } = response.update.ids;
+      assert.match(status.text, /^✓ Saved alpha-p3\.pdf \(.*\) · 1 page · 1 failed$/);
+      assert.equal(status.colour, "systemRedColor");
+      assert.equal(fs.existsSync(path.join(d, "alpha-p3.pdf")), true);
+
+      assert.equal(list.data.src.length, 2);
+      assert.equal(list.data.src[0]["row_title.text"], "alpha-p3.png  →  alpha-p3.pdf");
+      assert.match(list.data.src[0]["row_detail.text"], /^✓ Page 1:/);
+      assert.equal(list.data.src[0]["row_detail.colour"], "systemGreenColor");
+      assert.equal(list.data.src[1]["row_title.text"], "missing.png");
+      assert.match(list.data.src[1]["row_detail.text"], /^✗ /);
+      assert.equal(list.data.src[1]["row_detail.colour"], "systemRedColor");
     });
   });
 
@@ -822,7 +1674,7 @@ describe("Media Optimize & Convert workflow", () => {
 
     const smallerPlan = planBatch(
       [pdfInfo],
-      { mode: "convert", targetFormat: "pdf", maxSizeMb: 1 },
+      { mode: "convert", targetFormat: "pdf", maxSizeMb: validMaxSizeMb("1") },
       withPdfTools,
       () => false,
     )[0];
@@ -881,6 +1733,31 @@ describe("Media Optimize & Convert workflow", () => {
       assert.deepEqual(pdfArgs, ["pdf", "png", "jpeg", "webp", "avif", "heic", "tiff", "optimize"]);
       assert.equal(filterJson.items[0].title, "Convert to Smaller PDF (.pdf)");
       assert.equal(filterJson.items[1].title, "Convert Pages to PNG (.png)");
+      assert.ok(filterJson.items.find((i) => i.arg === "jpeg")?.title.endsWith("(.jpg)"));
+
+      const imagePdfOut = execFileSync(
+        process.execPath,
+        [path.join(WORKFLOW_DIR, "bin", "convert_filter.ts")],
+        { encoding: "utf8", env: { ...process.env, selected_files: `${pdfPath}\t${fixtures.jpg}` } },
+      );
+      const imagePdf = JSON.parse(imagePdfOut) as { items: Array<{ uid: string; arg: string }> };
+      assert.deepEqual(
+        imagePdf.items.filter((i) => i.uid !== "convert-help").map((i) => i.arg),
+        ["pdf", "webp", "jpeg", "png", "avif", "heic", "tiff", "optimize"],
+      );
+
+      const videoPath = path.join(d, "screen-recording.mp4");
+      fs.writeFileSync(videoPath, Buffer.alloc(2048));
+      const pdfVideoOut = execFileSync(
+        process.execPath,
+        [path.join(WORKFLOW_DIR, "bin", "convert_filter.ts")],
+        { encoding: "utf8", env: { ...process.env, selected_files: `${pdfPath}\t${videoPath}` } },
+      );
+      const pdfVideo = JSON.parse(pdfVideoOut) as { items: Array<{ uid: string; arg: string }> };
+      assert.deepEqual(
+        pdfVideo.items.filter((i) => i.uid !== "convert-help").map((i) => i.arg),
+        ["webp", "optimize"],
+      );
 
       // 2. Optimize PDF via optimize_action.ts
       if (tools.gs) {
@@ -900,11 +1777,11 @@ describe("Media Optimize & Convert workflow", () => {
       }
 
       // 3. Convert PDF -> Smaller PDF with Max MB cap via executePdfBatch
-      const maxSizeMb = 0.03;
+      const maxSizeMb = validMaxSizeMb("0.03");
       const shrinkCfg: OperationConfig = {
         mode: "convert",
         targetFormat: "pdf",
-        quality: 85,
+        quality: parseQuality("85", "pdf"),
         keepExif: false,
         maxSizeMb,
       };
@@ -950,6 +1827,33 @@ describe("Media Optimize & Convert workflow", () => {
       assert.ok(fs.existsSync(path.join(d, "sample deck-page-01.jpg")));
       assert.ok(fs.existsSync(path.join(d, "sample deck-page-02.jpg")));
 
+      const bridgePdfPath = path.join(d, "bridge-export.pdf");
+      fs.copyFileSync(pdfPath, bridgePdfPath);
+      const pageUiJson = JSON.parse(
+        execFileSync(
+          path.join(WORKFLOW_DIR, "convert.alfredui", "scripts", "bridge.sh"),
+          ["convert", "png", "86", "0", "1", bridgePdfPath],
+          { encoding: "utf8" },
+        ),
+      ) as {
+        update: {
+          ids: {
+            file_list: {
+              data: {
+                src: Array<{ "row_title.text": string; "row_detail.text": string }>;
+              };
+            };
+            status_label: { text: string };
+          };
+        };
+      };
+      const pageRow = pageUiJson.update.ids.file_list.data.src[0];
+      assert.match(pageRow["row_title.text"], /bridge-export-page-01\.png/);
+      assert.match(pageRow["row_detail.text"], /✓ Saved 2 files/);
+      assert.match(pageUiJson.update.ids.status_label.text, /✓ 1 saved/);
+      assert.ok(fs.existsSync(path.join(d, "bridge-export-page-01.png")));
+      assert.ok(fs.existsSync(path.join(d, "bridge-export-page-02.png")));
+
       // 6. ui_bridge init/measure for PDF
       const bridge = path.join(WORKFLOW_DIR, "convert.alfredui", "scripts", "bridge.sh");
       const initJson = JSON.parse(
@@ -968,6 +1872,19 @@ describe("Media Optimize & Convert workflow", () => {
       };
       assert.equal(initJson.variables.target_format, "pdf");
       assert.equal(initJson.update.ids.max_size_field.hidden, false);
+      const unsupportedPdfFormat = JSON.parse(
+        execFileSync(bridge, ["init", "gif", "85", "0", "1", "max_size_mb=", pdfPath], { encoding: "utf8" }),
+      ) as { variables: { target_format: string } };
+      assert.equal(unsupportedPdfFormat.variables.target_format, "pdf");
+
+      const pdfVideoInit = JSON.parse(
+        execFileSync(
+          bridge,
+          ["init", "gif", "85", "0", "1", "max_size_mb=", pdfPath, videoPath],
+          { encoding: "utf8" },
+        ),
+      ) as { variables: { target_format: string } };
+      assert.equal(pdfVideoInit.variables.target_format, "optimize");
       assert.equal(initJson.update.ids.convert_btn.text, "Create Smaller PDF");
       assert.match(initJson.update.ids.summary_label.text, /Max 1 MB/);
     });

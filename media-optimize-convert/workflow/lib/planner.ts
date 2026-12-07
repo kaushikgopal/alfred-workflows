@@ -1,9 +1,11 @@
 /** Pure planning rules: format metadata, defaults, collision-safe paths, and warnings. */
 
-import fs from "node:fs";
 import path from "node:path";
-import type { MediaInfo, MediaKind } from "./probe.ts";
-import { missingHint, type AvailableTools } from "./tools.ts";
+import type { MediaInfo, MediaKind } from "./media_model.ts";
+import { checkToolRequirement, type AvailableTools } from "./tools.ts";
+export { checkToolRequirement } from "./tools.ts";
+import { FORMAT_EXT, IMAGE_TARGET_FORMATS, PDF_TARGET_FORMATS, VIDEO_TARGET_FORMATS } from "./format_policy.ts";
+export { FORMAT_EXT, IMAGE_TARGET_FORMATS, PDF_TARGET_FORMATS, VIDEO_TARGET_FORMATS } from "./format_policy.ts";
 
 export const DEFAULT_QUALITY: Readonly<Record<string, number>> = {
   webp: 86,
@@ -17,20 +19,6 @@ export const DEFAULT_QUALITY: Readonly<Record<string, number>> = {
   mkv: 80,
 };
 
-export const FORMAT_EXT: Readonly<Record<string, string>> = {
-  webp: "webp",
-  jpeg: "jpg",
-  png: "png",
-  avif: "avif",
-  heic: "heic",
-  tiff: "tiff",
-  gif: "gif",
-  pdf: "pdf",
-  webm: "webm",
-  mp4: "mp4",
-  mov: "mov",
-  mkv: "mkv",
-};
 
 export const FORMAT_LABEL: Readonly<Record<string, string>> = {
   webp: "WebP",
@@ -48,32 +36,6 @@ export const FORMAT_LABEL: Readonly<Record<string, string>> = {
   optimize: "Optimize (Same Format)",
 };
 
-export const IMAGE_TARGET_FORMATS: ReadonlySet<string> = new Set([
-  "webp",
-  "jpeg",
-  "png",
-  "avif",
-  "heic",
-  "tiff",
-  "gif",
-  "pdf",
-]);
-export const VIDEO_TARGET_FORMATS: ReadonlySet<string> = new Set([
-  "webm",
-  "mp4",
-  "mov",
-  "gif",
-  "webp",
-]);
-export const PDF_TARGET_FORMATS: ReadonlySet<string> = new Set([
-  "pdf",
-  "png",
-  "jpeg",
-  "webp",
-  "avif",
-  "heic",
-  "tiff",
-]);
 
 export const LOSSLESS_CAPABLE: ReadonlySet<string> = new Set([
   "webp",
@@ -107,32 +69,55 @@ export const ALPHA_CAPABLE: ReadonlySet<string> = new Set([
 export const ANIMATION_CAPABLE: ReadonlySet<string> = new Set(["webp", "gif"]);
 export const AUDIO_CAPABLE: ReadonlySet<string> = new Set(["mp4", "webm", "mov", "mkv"]);
 
+declare const qualityBrand: unique symbol;
+export type Quality = number & { readonly [qualityBrand]: "Quality" };
+
+export function qualityFromNumber(value: number | null | undefined): Quality | null {
+  if (
+    value === null ||
+    value === undefined ||
+    !Number.isInteger(value) ||
+    value < 1 ||
+    value > 100
+  ) {
+    return null;
+  }
+  // These checks prove the integer 1–100 invariant represented by Quality.
+  return value as Quality;
+}
+
+declare const maxSizeMbBrand: unique symbol;
+export type MaxSizeMb = number & { readonly [maxSizeMbBrand]: "MaxSizeMb" };
+
 export interface OperationConfig {
   readonly mode: "convert" | "optimize";
   readonly targetFormat: string;
-  readonly quality?: number | null;
+  readonly quality?: Quality | null;
   readonly lossless?: boolean;
   readonly keepExif?: boolean;
   readonly skipIfLarger?: boolean;
-  readonly maxSizeMb?: number | null;
+  readonly maxSizeMb?: MaxSizeMb | null;
 }
 
 export const PDF_MIN_IMAGE_BUDGET_BYTES = 8 * 1024;
 const PDF_BASE_OVERHEAD_BYTES = 1024;
 const PDF_PER_PAGE_OVERHEAD_BYTES = 1024;
 
-export function parseMaxSizeMb(val: string | number | null | undefined): number | null {
+// Finite-positive checks prove the invariant represented by MaxSizeMb.
+export function parseMaxSizeMb(val: string | number | null | undefined): MaxSizeMb | null {
   if (val === null || val === undefined) return null;
   if (typeof val === "number") {
-    return Number.isFinite(val) && val > 0 ? val : null;
+    if (!Number.isFinite(val) || val <= 0) return null;
+    return val as MaxSizeMb;
   }
   const cleaned = val.trim().replace(/\s*mb$/i, "");
   if (!cleaned) return null;
   const parsed = Number(cleaned);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  if (!Number.isFinite(parsed) || parsed <= 0) return null;
+  return parsed as MaxSizeMb;
 }
 
-export function computePdfImageBudgetBytes(maxSizeMb: number, imageCount: number): number {
+export function computePdfImageBudgetBytes(maxSizeMb: MaxSizeMb, imageCount: number): number {
   const count = Math.max(1, Math.trunc(imageCount));
   const targetBytes = Math.round(maxSizeMb * 1024 * 1024);
   const overheadBytes = PDF_BASE_OVERHEAD_BYTES + count * PDF_PER_PAGE_OVERHEAD_BYTES;
@@ -152,6 +137,16 @@ export interface PlannedItem {
   readonly blockingError: string | null;
 }
 
+export function estimatePdfPageCount(plans: readonly PlannedItem[]): number {
+  return plans
+    .filter((plan) => !plan.blockingError)
+    .reduce(
+      (pages, plan) =>
+        pages + (plan.source.mediaKind === "pdf" ? (plan.source.pageCount ?? 1) : 1),
+      0,
+    );
+}
+
 export function formatDuration(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "";
   if (seconds < 60) return `${seconds.toFixed(1)}s`;
@@ -160,12 +155,9 @@ export function formatDuration(seconds: number): string {
   return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
 }
 
-export function clampQuality(value: number | null | undefined, fmt: string): number | null {
+export function clampQuality(value: Quality | null | undefined, fmt: string): number | null {
   if (!QUALITY_FORMATS.has(fmt)) return null;
-  if (value === null || value === undefined || Number.isNaN(value)) {
-    return DEFAULT_QUALITY[fmt] ?? 85;
-  }
-  return Math.max(1, Math.min(100, Math.trunc(value)));
+  return value ?? DEFAULT_QUALITY[fmt] ?? 85;
 }
 
 export function formatBytes(numBytes: number): string {
@@ -181,16 +173,20 @@ export function formatDelta(oldBytes: number, newBytes: number): string {
   return `${sign}${pct.toFixed(0)}%`;
 }
 
+function normalizeTargetExtension(targetExt: string): string {
+  return targetExt.replace(/^\.+/, "").toLowerCase();
+}
+
 export function planUniquePath(
   sourcePath: string,
   targetExt: string,
   suffix: string,
   reserved: Set<string>,
-  existsFn: (p: string) => boolean = fs.existsSync,
+  existsFn: (p: string) => boolean,
 ): string {
   const directory = path.dirname(sourcePath);
   const parsed = path.parse(sourcePath);
-  const ext = targetExt.replace(/^\.+/, "").toLowerCase();
+  const ext = normalizeTargetExtension(targetExt);
 
   const base = `${parsed.name}${suffix}`;
   let candidate = path.join(directory, `${base}.${ext}`);
@@ -216,7 +212,7 @@ export function formatPdfPagesFilename(
   targetExt: string,
 ): string {
   const stem = path.parse(sourcePath).name;
-  const ext = targetExt.replace(/^\.+/, "").toLowerCase();
+  const ext = normalizeTargetExtension(targetExt);
   if (pageCount === 1) {
     return `${stem}.${ext}`;
   }
@@ -235,7 +231,7 @@ export function planPdfPageOutputPath(
   totalPages: number,
   targetExt: string,
   reserved: Set<string>,
-  existsFn: (p: string) => boolean = fs.existsSync,
+  existsFn: (p: string) => boolean,
 ): string {
   if (totalPages <= 1) {
     return planUniquePath(sourcePath, targetExt, "", reserved, existsFn);
@@ -245,115 +241,11 @@ export function planPdfPageOutputPath(
   return planUniquePath(sourcePath, targetExt, suffix, reserved, existsFn);
 }
 
-export function checkToolRequirement(
-  mediaKind: MediaKind,
-  sourceFmt: string,
-  targetFmt: string,
-  isAnimated: boolean,
-  tools: AvailableTools,
-  isOptimize = false,
-): readonly [string | null, string | null] {
-  if (mediaKind === "pdf") {
-    if (isOptimize) {
-      if (!tools.gs && !tools.qpdf) {
-        return [`PDF optimization requires Ghostscript. ${missingHint("gs")}`, null];
-      }
-      if (!tools.gs && tools.qpdf) {
-        return [
-          null,
-          "Using qpdf for lossless PDF compression. Install Ghostscript (brew install ghostscript) for stronger PDF optimization.",
-        ];
-      }
-      return [null, null];
-    }
-
-    if (!tools.pdftoppm && !tools.gs && !tools.magick) {
-      return [`Converting PDF pages requires poppler or Ghostscript. ${missingHint("pdftoppm")}`, null];
-    }
-
-    if (targetFmt === "pdf") {
-      if (!tools.magick && !tools.sips) {
-        return ["Neither sips nor ImageMagick is available.", null];
-      }
-      if (!tools.magick && tools.sips) {
-        return [
-          null,
-          "Using macOS sips for PDF. Install ImageMagick (brew install imagemagick) for tighter MB sizing.",
-        ];
-      }
-      return [null, null];
-    }
-
-    if (targetFmt === "png") {
-      return [null, null];
-    }
-    return checkToolRequirement("image", "png", targetFmt, false, tools, false);
-  }
-
-  if (mediaKind === "video") {
-    if (!tools.ffmpeg) {
-      return [`Video conversion requires ffmpeg. ${missingHint("ffmpeg")}`, null];
-    }
-    return [null, null];
-  }
-
-  if (sourceFmt === "svg" && !tools.magick) {
-    return [`Converting SVG requires ImageMagick. ${missingHint("magick")}`, null];
-  }
-
-  if (targetFmt === "webp") {
-    if (isAnimated && sourceFmt === "gif") {
-      if (!tools.gif2webp && !tools.magick) {
-        return [`Animated GIF → WebP requires gif2webp. ${missingHint("gif2webp")}`, null];
-      }
-    } else if (!tools.cwebp && !tools.magick) {
-      return [`WebP encoding is not built into macOS. ${missingHint("cwebp")}`, null];
-    }
-  }
-
-  if (sourceFmt === "webp" && targetFmt !== "webp") {
-    if (isAnimated && !tools.magick) {
-      return [`Animated WebP conversion requires ImageMagick. ${missingHint("magick")}`, null];
-    }
-    if (!tools.sips && !tools.dwebp && !tools.magick) {
-      return [`WebP decoding requires sips or dwebp. ${missingHint("dwebp")}`, null];
-    }
-  }
-
-  if (targetFmt === "png" && sourceFmt === "png") {
-    if (!tools.oxipng && !tools.magick) {
-      return [
-        null,
-        "macOS built-ins cannot optimize PNGs effectively. Install oxipng (brew install oxipng) for strong lossless PNG compression.",
-      ];
-    }
-    if (!tools.oxipng && tools.magick) {
-      return [
-        null,
-        "Using ImageMagick for PNG compression (modest savings). For stronger lossless PNG optimization: brew install oxipng",
-      ];
-    }
-  }
-
-  if (targetFmt === "pdf" && !tools.magick && tools.sips) {
-    return [
-      null,
-      "Using macOS sips for PDF. Install ImageMagick (brew install imagemagick) for auto-orientation, white alpha flattening, and tighter MB sizing.",
-    ];
-  }
-
-  if (targetFmt !== "webp" && !tools.sips && !tools.magick) {
-    return ["Neither sips nor ImageMagick is available.", null];
-  }
-
-  return [null, null];
-}
-
 export function planBatch(
   items: readonly MediaInfo[],
   config: OperationConfig,
   tools: AvailableTools,
-  existsFn: (p: string) => boolean = fs.existsSync,
+  existsFn: (p: string) => boolean,
 ): PlannedItem[] {
   const reserved = new Set<string>();
   const plans: PlannedItem[] = [];
@@ -382,7 +274,7 @@ export function planBatch(
             existsFn,
           )
       : null;
-  const pdfMaxSizeMb = isPdfBatch ? parseMaxSizeMb(config.maxSizeMb) : null;
+  const pdfMaxSizeMb = isPdfBatch ? (config.maxSizeMb ?? null) : null;
   const totalPdfPages = validPdfInputs.reduce(
     (sum, item) => sum + (item.mediaKind === "pdf" ? (item.pageCount ?? 1) : 1),
     0,

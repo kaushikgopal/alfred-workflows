@@ -1,32 +1,57 @@
 /** Image and video conversion/optimization execution engine with atomic, non-clobbering writes. */
 
-import { execFile } from "node:child_process";
-import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
-  FORMAT_EXT,
   formatBytes,
   formatDelta,
   planPdfPageOutputPath,
   type OperationConfig,
   type PlannedItem,
 } from "./planner.ts";
-import { mapPool } from "./probe.ts";
+import { FORMAT_EXT } from "./format_policy.ts";
+import { mapPool, workerCount } from "./worker_pool.ts";
+import { renderPdfPagesToPngs } from "./pdf_renderer.ts";
+import { runCommand } from "./process.ts";
+import { atomicMoveNoClobber } from "./publication.ts";
 import type { AvailableTools } from "./tools.ts";
 
-export interface ExecutionResult {
-  readonly plan: PlannedItem;
-  readonly status: "ok" | "skipped" | "error";
-  readonly outputPath: string | null;
-  readonly outputPaths?: readonly string[];
-  readonly pageCount?: number;
-  readonly outputBytes: number | null;
-  readonly message: string;
-}
+export type ExecutionResult =
+  | {
+      readonly kind: "measured";
+      readonly plan: PlannedItem;
+      readonly pageCount?: number;
+      readonly outputBytes: number;
+      readonly message: string;
+    }
+  | {
+      readonly kind: "saved";
+      readonly plan: PlannedItem;
+      readonly outputPath: string;
+      readonly outputBytes: number;
+      readonly message: string;
+    }
+  | {
+      readonly kind: "saved-pages";
+      readonly plan: PlannedItem;
+      readonly outputPaths: readonly string[];
+      readonly pageCount: number;
+      readonly outputBytes: number;
+      readonly message: string;
+    }
+  | {
+      readonly kind: "skipped";
+      readonly plan: PlannedItem;
+      readonly outputBytes: number;
+      readonly message: string;
+    }
+  | {
+      readonly kind: "failed";
+      readonly plan: PlannedItem;
+      readonly message: string;
+    };
 
-const PDF_RENDER_DPI = 150;
 
 export function buildGsOptimizeArgs(
   src: string,
@@ -65,100 +90,6 @@ export function buildGsOptimizeArgs(
   return args;
 }
 
-function extractPageIndex(filename: string): number {
-  const match = /(\d+)\.png$/i.exec(filename);
-  return match ? Number.parseInt(match[1], 10) : Number.MAX_SAFE_INTEGER;
-}
-
-function collectRenderedPngs(dir: string): string[] {
-  return fs
-    .readdirSync(dir)
-    .filter((f) => f.endsWith(".png"))
-    .sort((a, b) => extractPageIndex(a) - extractPageIndex(b))
-    .map((f) => path.join(dir, f));
-}
-
-function clearPngs(dir: string): void {
-  for (const f of fs.readdirSync(dir)) {
-    if (f.endsWith(".png")) {
-      fs.rmSync(path.join(dir, f), { force: true });
-    }
-  }
-}
-
-export async function renderPdfPagesToPngs(
-  pdfPath: string,
-  outDir: string,
-  tools: AvailableTools,
-  dpi = PDF_RENDER_DPI,
-): Promise<readonly [string[], string | null]> {
-  fs.mkdirSync(outDir, { recursive: true });
-  const prefix = path.join(outDir, "page");
-
-  let errMsg = "";
-  if (tools.pdftoppm) {
-    const [code, err] = await runCommand([
-      tools.pdftoppm,
-      "-png",
-      "-r",
-      String(dpi),
-      pdfPath,
-      prefix,
-    ]);
-    if (code === 0) {
-      const files = collectRenderedPngs(outDir);
-      if (files.length > 0) return [files, null];
-    }
-    errMsg = err || "pdftoppm failed to render PDF";
-    clearPngs(outDir);
-  }
-
-  if (tools.gs) {
-    const outPattern = path.join(outDir, "page-%04d.png");
-    const [code, err] = await runCommand([
-      tools.gs,
-      "-q",
-      "-dNOPAUSE",
-      "-dBATCH",
-      "-dSAFER",
-      "-sDEVICE=png16m",
-      `-r${dpi}`,
-      `-sOutputFile=${outPattern}`,
-      pdfPath,
-    ]);
-    if (code === 0) {
-      const files = collectRenderedPngs(outDir);
-      if (files.length > 0) return [files, null];
-    }
-    errMsg = err || errMsg || "Ghostscript failed to render PDF";
-    clearPngs(outDir);
-  }
-
-  if (tools.magick) {
-    const outPattern = path.join(outDir, "page-%04d.png");
-    const [code, err] = await runCommand([
-      tools.magick,
-      "-density",
-      String(dpi),
-      pdfPath,
-      "-background",
-      "white",
-      "-alpha",
-      "remove",
-      "-alpha",
-      "off",
-      outPattern,
-    ]);
-    if (code === 0) {
-      const files = collectRenderedPngs(outDir);
-      if (files.length > 0) return [files, null];
-    }
-    errMsg = err || errMsg || "ImageMagick failed to render PDF";
-    clearPngs(outDir);
-  }
-
-  return [[], errMsg || "No PDF renderer available (brew install poppler)"];
-}
 
 function h264Crf(quality: number): number {
   const clamped = Math.max(1, Math.min(100, quality));
@@ -261,16 +192,6 @@ export function buildFfmpegArgs(
   return args;
 }
 
-export function runCommand(cmd: readonly string[]): Promise<readonly [number, string]> {
-  const [bin, ...args] = cmd;
-  return new Promise((resolve) => {
-    execFile(bin, args, { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
-      const code = err ? (typeof err.code === "number" ? err.code : 1) : 0;
-      const msg = (stderr || stdout || (err ? err.message : "")).trim();
-      resolve([code, msg]);
-    });
-  });
-}
 
 async function sipsConvert(
   sipsBin: string,
@@ -538,39 +459,6 @@ async function encodeToTemp(
   return [null, "No compatible encoder found"];
 }
 
-export function atomicMoveNoClobber(srcTmp: string, dstPath: string): string {
-  const dstDir = path.dirname(dstPath);
-  const parsed = path.parse(dstPath);
-  const staged = path.join(
-    dstDir,
-    `.alfred-imgtmp-${process.pid}-${crypto.randomBytes(4).toString("hex")}${parsed.ext}`,
-  );
-  fs.copyFileSync(srcTmp, staged);
-  try {
-    let candidate = dstPath;
-    let counter = 2;
-    while (true) {
-      try {
-        fs.linkSync(staged, candidate);
-        return candidate;
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code === "EEXIST") {
-          candidate = path.join(dstDir, `${parsed.name}-${counter}${parsed.ext}`);
-          counter++;
-          continue;
-        }
-        throw err;
-      }
-    }
-  } finally {
-    try {
-      fs.unlinkSync(staged);
-    } catch {
-      // ignore cleanup error
-    }
-  }
-}
-
 async function executePdfToImages(
   plan: PlannedItem,
   config: OperationConfig,
@@ -582,18 +470,15 @@ async function executePdfToImages(
   const [renderedPngs, renderErr] = await renderPdfPagesToPngs(plan.source.path, renderDir, tools);
   if (renderErr || renderedPngs.length === 0) {
     return {
+      kind: "failed",
       plan,
-      status: "error",
-      outputPath: null,
-      outputBytes: null,
       message: renderErr || "No pages could be rendered from PDF",
     };
   }
 
   const dstFmt = plan.effectiveFormat;
   const targetExt = FORMAT_EXT[dstFmt] ?? dstFmt;
-  const workers = Math.min(renderedPngs.length, os.availableParallelism() || 4, 8);
-  const encodedResults = await mapPool(renderedPngs, workers, async (pngPath, idx) => {
+  const encodedResults = await mapPool(renderedPngs, workerCount(renderedPngs.length), async (pngPath, idx) => {
     if (dstFmt === "png") {
       return { tmpPath: pngPath as string | null, err: null as string | null };
     }
@@ -620,10 +505,8 @@ async function executePdfToImages(
   const firstErr = encodedResults.find((r) => r.err || !r.tmpPath);
   if (firstErr) {
     return {
+      kind: "failed",
       plan,
-      status: "error",
-      outputPath: null,
-      outputBytes: null,
       message: firstErr.err || "Failed to encode PDF page",
     };
   }
@@ -637,10 +520,8 @@ async function executePdfToImages(
 
   if (dryRunMeasure) {
     return {
+      kind: "measured",
       plan,
-      status: "ok",
-      outputPath: null,
-      outputPaths: [],
       pageCount,
       outputBytes: totalOutBytes,
       message: `Measured (${pageCount} ${pageWord}): ${formatBytes(inBytes)} → ${formatBytes(totalOutBytes)} (${delta})`,
@@ -657,24 +538,22 @@ async function executePdfToImages(
         pageCount,
         targetExt,
         reserved,
+        fs.existsSync,
       );
       const finalPath = atomicMoveNoClobber(tmpPaths[i], plannedPath);
       savedPaths.push(finalPath);
     }
   } catch (exc) {
     return {
+      kind: "failed",
       plan,
-      status: "error",
-      outputPath: null,
-      outputBytes: null,
       message: `Could not save page image: ${exc instanceof Error ? exc.message : String(exc)}`,
     };
   }
 
   return {
+    kind: "saved-pages",
     plan,
-    status: "ok",
-    outputPath: savedPaths[0] ?? null,
     outputPaths: savedPaths,
     pageCount,
     outputBytes: totalOutBytes,
@@ -690,10 +569,8 @@ export async function executeItem(
 ): Promise<ExecutionResult> {
   if (plan.blockingError) {
     return {
+      kind: "failed",
       plan,
-      status: "error",
-      outputPath: null,
-      outputBytes: null,
       message: plan.blockingError,
     };
   }
@@ -707,10 +584,8 @@ export async function executeItem(
     const [tmpOut, err] = await encodeToTemp(plan, config, tools, tmpDir);
     if (err || !tmpOut || !fs.existsSync(tmpOut)) {
       return {
+        kind: "failed",
         plan,
-        status: "error",
-        outputPath: null,
-        outputBytes: null,
         message: err || "Encoding failed",
       };
     }
@@ -721,9 +596,8 @@ export async function executeItem(
 
     if (config.skipIfLarger && outBytes >= inBytes) {
       return {
+        kind: "skipped",
         plan,
-        status: "skipped",
-        outputPath: null,
         outputBytes: outBytes,
         message: `Already optimal (${formatBytes(inBytes)} → ${formatBytes(outBytes)})`,
       };
@@ -731,9 +605,8 @@ export async function executeItem(
 
     if (dryRunMeasure) {
       return {
+        kind: "measured",
         plan,
-        status: "ok",
-        outputPath: null,
         outputBytes: outBytes,
         message: `Measured: ${formatBytes(inBytes)} → ${formatBytes(outBytes)} (${delta})`,
       };
@@ -742,18 +615,16 @@ export async function executeItem(
     try {
       const finalPath = atomicMoveNoClobber(tmpOut, plan.outputPath);
       return {
+        kind: "saved",
         plan,
-        status: "ok",
         outputPath: finalPath,
         outputBytes: outBytes,
         message: `${formatBytes(inBytes)} → ${formatBytes(outBytes)} (${delta})`,
       };
     } catch (exc) {
       return {
+        kind: "failed",
         plan,
-        status: "error",
-        outputPath: null,
-        outputBytes: null,
         message: `Could not save output: ${exc instanceof Error ? exc.message : String(exc)}`,
       };
     }
@@ -767,8 +638,10 @@ export function executeBatch(
   config: OperationConfig,
   tools: AvailableTools,
   dryRunMeasure = false,
-  maxWorkers?: number,
 ): Promise<ExecutionResult[]> {
-  const workers = maxWorkers ?? Math.min(plans.length || 1, os.availableParallelism() || 4, 8);
-  return mapPool(plans, workers, (p) => executeItem(p, config, tools, dryRunMeasure));
+  return mapPool(
+    plans,
+    workerCount(plans.length),
+    (p) => executeItem(p, config, tools, dryRunMeasure),
+  );
 }

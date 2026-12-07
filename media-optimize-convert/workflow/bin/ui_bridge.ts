@@ -1,115 +1,46 @@
 #!/usr/bin/env node
 /** Alfred 6 UI bridge for 'Convert' (and advanced Optimize) on images and videos. */
 
+import fs from "node:fs";
 import path from "node:path";
-import { executeBatch, type ExecutionResult } from "../lib/engine.ts";
-import { executePdfBatch } from "../lib/pdf.ts";
+import { runBatch } from "../lib/application.ts";
 import {
   ALWAYS_LOSSLESS,
   DEFAULT_QUALITY,
   FORMAT_LABEL,
-  IMAGE_TARGET_FORMATS,
   LOSSLESS_CAPABLE,
-  PDF_TARGET_FORMATS,
-  VIDEO_TARGET_FORMATS,
   computePdfImageBudgetBytes,
   formatBytes,
   formatDelta,
   formatDuration,
+  estimatePdfPageCount,
   parseMaxSizeMb,
   planBatch,
+  qualityFromNumber,
   type OperationConfig,
   type PlannedItem,
+  type Quality,
 } from "../lib/planner.ts";
+import { isFormatAllowedForSelection } from "../lib/format_policy.ts";
 import { probeMediaBatch, type MediaInfo } from "../lib/probe.ts";
 import { detectTools, isMainModule } from "../lib/tools.ts";
+import {
+  extractRequestedFormat,
+  parseBool,
+  parseFileArgs,
+  parseFormat,
+} from "./convert_args.ts";
+export { extractRequestedFormat, parseBool, parseFileArgs, parseFormat };
 
-const FORMAT_TOKEN_RE = /^format:([a-z0-9_-]+)$/i;
-
-function splitRawArgs(rawArgs: readonly string[]): string[] {
-  const out: string[] = [];
-  for (const item of rawArgs) {
-    if (!item) continue;
-    const stripped = item.trim();
-    if (stripped.startsWith("[") && stripped.endsWith("]")) {
-      try {
-        const parsed: unknown = JSON.parse(stripped);
-        if (Array.isArray(parsed)) {
-          for (const p of parsed) {
-            if (typeof p === "string" && p.trim()) {
-              out.push(p.trim());
-            }
-          }
-          continue;
-        }
-      } catch {
-        // fall through to raw parsing
-      }
-    }
-    if (item.includes("\t")) {
-      for (const part of item.split("\t")) {
-        if (part.trim()) out.push(part.trim());
-      }
-    } else {
-      out.push(item);
-    }
-  }
-  return out;
-}
-
-export function extractRequestedFormat(rawArgs: readonly string[]): string | null {
-  for (const token of splitRawArgs(rawArgs)) {
-    const match = FORMAT_TOKEN_RE.exec(token);
-    if (match) return match[1].toLowerCase();
-  }
-  return null;
-}
-
-export function parseFileArgs(rawArgs: readonly string[]): string[] {
-  const out = splitRawArgs(rawArgs).filter((p) => !FORMAT_TOKEN_RE.test(p));
-
-  const seen = new Set<string>();
-  const unique: string[] = [];
-  for (const p of out) {
-    if (!seen.has(p)) {
-      seen.add(p);
-      unique.push(p);
-    }
-  }
-  return unique;
-}
-
-export function parseBool(val: string | null | undefined, defaultVal = false): boolean {
-  if (val === null || val === undefined || val === "") return defaultVal;
-  const s = String(val).trim().toLowerCase();
-  return s === "1" || s === "true" || s === "yes" || s === "on";
-}
-
-export function parseQuality(val: string, fmt: string): number | null {
+export function parseQuality(val: string, fmt: string): Quality | null {
   const trimmed = String(val).trim();
   if (trimmed !== "") {
     const parsed = Number(trimmed);
     if (!Number.isNaN(parsed) && Number.isFinite(parsed)) {
-      return Math.max(1, Math.min(100, Math.trunc(parsed)));
+      return qualityFromNumber(Math.max(1, Math.min(100, Math.trunc(parsed))));
     }
   }
-  return DEFAULT_QUALITY[fmt] ?? null;
-}
-
-export function parseFormat(val: string): string {
-  if (!val) return "webp";
-  const s = val.trim();
-  if (s.startsWith("{") && s.endsWith("}")) {
-    try {
-      const obj: unknown = JSON.parse(s);
-      if (obj && typeof obj === "object" && "value" in obj && (obj as { value?: unknown }).value) {
-        return String((obj as { value: unknown }).value).toLowerCase();
-      }
-    } catch {
-      // fall through
-    }
-  }
-  return s.toLowerCase();
+  return qualityFromNumber(DEFAULT_QUALITY[fmt]);
 }
 
 function dimensionsStr(plan: PlannedItem): string {
@@ -247,35 +178,18 @@ function controlsUpdate(
 
 function resolveInitFormat(requestedFmt: string, items: readonly MediaInfo[]): string {
   const validItems = items.filter((item) => !item.error);
-  if (validItems.length === 0 || requestedFmt === "optimize") return requestedFmt;
+  if (validItems.length === 0) return requestedFmt;
 
-  const hasVideo = validItems.some((item) => item.mediaKind === "video");
-  const hasImage = validItems.some((item) => item.mediaKind === "image");
-  const hasPdf = validItems.some((item) => item.mediaKind === "pdf");
+  const mediaKinds = new Set(validItems.map((item) => item.mediaKind));
+  const hasVideo = mediaKinds.has("video");
+  const hasImage = mediaKinds.has("image");
+  const hasPdf = mediaKinds.has("pdf");
+  if (isFormatAllowedForSelection(requestedFmt, mediaKinds)) return requestedFmt;
 
-  if (hasPdf && !hasImage && !hasVideo && !PDF_TARGET_FORMATS.has(requestedFmt)) {
-    return "pdf";
-  }
-  if (hasPdf && hasImage && !hasVideo && !PDF_TARGET_FORMATS.has(requestedFmt)) {
-    return "pdf";
-  }
-  if (hasVideo && !hasImage && !hasPdf && !VIDEO_TARGET_FORMATS.has(requestedFmt)) {
-    return "webm";
-  }
-  if (hasImage && !hasVideo && !hasPdf && !IMAGE_TARGET_FORMATS.has(requestedFmt)) {
-    return "webp";
-  }
-  if (hasVideo && hasPdf && requestedFmt !== "webp") {
-    return "optimize";
-  }
-  if (
-    hasImage &&
-    hasVideo &&
-    !(IMAGE_TARGET_FORMATS.has(requestedFmt) && VIDEO_TARGET_FORMATS.has(requestedFmt))
-  ) {
-    return "optimize";
-  }
-  return requestedFmt;
+  if (hasPdf && !hasVideo) return "pdf";
+  if (hasVideo && !hasImage && !hasPdf) return "webm";
+  if (hasImage && !hasVideo && !hasPdf) return "webp";
+  return "optimize";
 }
 
 export async function buildResponse(
@@ -290,11 +204,12 @@ export async function buildResponse(
   const requestedFmt = action === "init" ? extractRequestedFormat(fileArgs) : null;
   const files = parseFileArgs(fileArgs);
   const tools = detectTools();
-  const items = await probeMediaBatch(files, tools);
+  const isExecutionAction = action === "measure" || action === "convert";
+  const previewItems = isExecutionAction ? null : await probeMediaBatch(files, tools);
 
   const initBaseFmt = requestedFmt ?? targetFmtInput;
   const targetFmt =
-    action === "init" ? resolveInitFormat(initBaseFmt, items) : targetFmtInput;
+    action === "init" ? resolveInitFormat(initBaseFmt, previewItems ?? []) : targetFmtInput;
   const effectiveQualityRaw =
     action === "init" && targetFmt !== targetFmtInput && targetFmt in DEFAULT_QUALITY
       ? String(DEFAULT_QUALITY[targetFmt])
@@ -321,16 +236,17 @@ export async function buildResponse(
     skipIfLarger: isOptimize,
     maxSizeMb,
   };
-  const plans = planBatch(items, config, tools);
+  const batchRun = isExecutionAction
+    ? await runBatch(files, config, tools, action === "measure", fs.existsSync)
+    : null;
+  const items = batchRun?.items ?? previewItems ?? [];
+  const plans = batchRun?.plans ?? planBatch(items, config, tools, fs.existsSync);
 
   const totalIn = items.reduce((acc, item) => acc + item.sizeBytes, 0);
   const count = items.length;
   const noun = count === 1 ? "file" : "files";
   const validPdfPlans = isPdf ? plans.filter((p) => !p.blockingError) : [];
-  const totalPdfPages = validPdfPlans.reduce(
-    (sum, p) => sum + (p.source.mediaKind === "pdf" ? (p.source.pageCount ?? 1) : 1),
-    0,
-  );
+  const totalPdfPages = isPdf ? estimatePdfPageCount(plans) : 0;
   const singlePdfSource = count === 1 && items[0]?.mediaKind === "pdf";
 
   let summary: string;
@@ -401,9 +317,9 @@ export async function buildResponse(
     };
   }
 
-  if (isPdf && (action === "measure" || action === "convert")) {
+  if (batchRun?.kind === "pdf") {
     const isMeasure = action === "measure";
-    const pdfRes = await executePdfBatch(plans, config, tools, isMeasure);
+    const pdfRes = batchRun.result;
     const pageWord = pdfRes.pageCount === 1 ? "page" : "pages";
     const rows: UiRow[] = pdfRes.pageResults.map((r) => {
       const title =
@@ -427,8 +343,10 @@ export async function buildResponse(
         statusText = `Measured PDF (${pdfRes.pageCount} ${pageWord}): ${formatBytes(pdfRes.totalInputBytes)} → ${formatBytes(pdfRes.outputBytes)} (${delta}) · Not saved yet`;
         statusColor = "systemBlueColor";
       } else {
-        statusText = `✓ Saved ${pdfRes.outputFilename} (${formatBytes(pdfRes.totalInputBytes)} → ${formatBytes(pdfRes.outputBytes)}, ${delta}) · ${pdfRes.pageCount} ${pageWord}`;
-        statusColor = "systemGreenColor";
+        const failedCount = pdfRes.pageResults.filter((r) => r.status === "error").length;
+        const savedSummary = `✓ Saved ${pdfRes.outputFilename} (${formatBytes(pdfRes.totalInputBytes)} → ${formatBytes(pdfRes.outputBytes)}, ${delta}) · ${pdfRes.pageCount} ${pageWord}`;
+        statusText = failedCount > 0 ? `${savedSummary} · ${failedCount} failed` : savedSummary;
+        statusColor = failedCount > 0 ? "systemRedColor" : "systemGreenColor";
       }
     } else {
       statusText = `✗ ${pdfRes.message}`;
@@ -441,17 +359,17 @@ export async function buildResponse(
     return { update: { relayout: true, ids: idsUpdate } };
   }
 
-  if (action === "measure") {
-    const results: ExecutionResult[] = await executeBatch(plans, config, tools, true);
+  if (action === "measure" && batchRun?.kind === "items") {
+    const results = batchRun.results;
     const rows: UiRow[] = [];
     let measuredIn = 0;
     let measuredOut = 0;
     for (const r of results) {
-      if (r.status === "ok") {
+      if (r.kind === "measured") {
         measuredIn += r.plan.source.sizeBytes;
-        measuredOut += r.outputBytes ?? 0;
+        measuredOut += r.outputBytes;
         rows.push(rowFromPlan(r.plan, r.message, "systemBlueColor"));
-      } else if (r.status === "skipped") {
+      } else if (r.kind === "skipped") {
         rows.push(rowFromPlan(r.plan, `↷ ${r.message}`, "systemOrangeColor"));
       } else {
         rows.push(rowFromPlan(r.plan, `✗ ${r.message}`, "systemRedColor"));
@@ -469,8 +387,8 @@ export async function buildResponse(
     return { update: { relayout: true, ids: idsUpdate } };
   }
 
-  if (action === "convert") {
-    const results = await executeBatch(plans, config, tools, false);
+  if (action === "convert" && batchRun?.kind === "items") {
+    const results = batchRun.results;
     const rows: UiRow[] = [];
     let okCount = 0;
     let skipCount = 0;
@@ -479,14 +397,15 @@ export async function buildResponse(
     let okOut = 0;
 
     for (const r of results) {
-      if (r.status === "ok") {
+      if (r.kind === "saved" || r.kind === "saved-pages") {
         okCount++;
         okIn += r.plan.source.sizeBytes;
-        okOut += r.outputBytes ?? 0;
-        const savedName = path.basename(r.outputPath ?? r.plan.outputFilename);
+        okOut += r.outputBytes;
+        const outputPaths = r.kind === "saved" ? [r.outputPath] : r.outputPaths;
+        const savedName = path.basename(outputPaths[0] ?? r.plan.outputFilename);
         const savedLabel =
-          r.outputPaths && r.outputPaths.length > 1
-            ? `${r.outputPaths.length} files (${savedName}…)`
+          outputPaths.length > 1
+            ? `${outputPaths.length} files (${savedName}…)`
             : savedName;
         const row = rowFromPlan(
           r.plan,
@@ -495,7 +414,7 @@ export async function buildResponse(
         );
         row["row_title.text"] = `${r.plan.source.filename}  →  ${savedLabel}`;
         rows.push(row);
-      } else if (r.status === "skipped") {
+      } else if (r.kind === "skipped") {
         skipCount++;
         rows.push(rowFromPlan(r.plan, `↷ Skipped: ${r.message}`, "systemOrangeColor"));
       } else {
