@@ -8,7 +8,7 @@ import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { buildFfmpegArgs, buildGsOptimizeArgs, executeItem } from "../workflow/lib/engine.ts";
+import { atomicMoveNoClobber, buildFfmpegArgs, buildGsOptimizeArgs, executeItem, renderPdfPagesToPngs } from "../workflow/lib/engine.ts";
 import {
   buildPdfFromJpegs,
   executePdfBatch,
@@ -183,6 +183,12 @@ function withTempDir<T>(fn: (dir: string) => Promise<T> | T): Promise<T> {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 }
+function writeExecutable(file: string, script: string): string {
+  fs.writeFileSync(file, `#!/bin/sh\nset -eu\n${script}\n`, { mode: 0o755 });
+  fs.chmodSync(file, 0o755);
+  return file;
+}
+
 
 function createWebpHeader(animated: boolean): Buffer {
   const header = Buffer.alloc(30);
@@ -216,6 +222,103 @@ describe("Media Optimize & Convert workflow", () => {
     fs.copyFileSync(src, dst);
     return dst;
   }
+  it("tries PDF renderers in order and discards partial output", async () => {
+    await withTempDir(async (d) => {
+      const partialRenderer = writeExecutable(
+        path.join(d, "pdftoppm-partial"),
+        `printf 'partial page' > "$5-0001.png"
+printf 'first renderer failed' >&2
+exit 1`,
+      );
+      const emptyRenderer = writeExecutable(path.join(d, "pdftoppm-empty"), "exit 0");
+      const ghostscript = writeExecutable(
+        path.join(d, "gs"),
+        `for arg in "$@"; do
+  case "$arg" in -sOutputFile=*) output=\${arg#-sOutputFile=} ;; esac
+done
+out_dir=\${output%/page-%04d.png}
+printf 'fallback page one' > "$out_dir/page-0001.png"
+printf 'fallback page two' > "$out_dir/page-0002.png"`,
+      );
+      const renderTools = { ...tools, gs: ghostscript, magick: null };
+      const [partialFallback, partialError] = await renderPdfPagesToPngs(
+        "input.pdf",
+        path.join(d, "partial-fallback"),
+        { ...renderTools, pdftoppm: partialRenderer },
+      );
+      assert.equal(partialError, null);
+      assert.deepEqual(partialFallback.map((file) => path.basename(file)), ["page-0001.png", "page-0002.png"]);
+      assert.deepEqual(
+        partialFallback.map((file) => fs.readFileSync(file, "utf8")),
+        ["fallback page one", "fallback page two"],
+      );
+      assert.deepEqual(fs.readdirSync(path.join(d, "partial-fallback")).sort(), ["page-0001.png", "page-0002.png"]);
+
+      const [emptyFallback, emptyError] = await renderPdfPagesToPngs(
+        "input.pdf",
+        path.join(d, "empty-fallback"),
+        { ...renderTools, pdftoppm: emptyRenderer },
+      );
+      assert.equal(emptyError, null);
+      assert.deepEqual(emptyFallback.map((file) => path.basename(file)), ["page-0001.png", "page-0002.png"]);
+      assert.deepEqual(
+        emptyFallback.map((file) => fs.readFileSync(file, "utf8")),
+        ["fallback page one", "fallback page two"],
+      );
+    });
+  });
+
+  it("preserves publication collisions and reports executor save errors", async () => {
+    await withTempDir(async (d) => {
+      const tempOutput = path.join(d, "encoded.webp");
+      const destination = path.join(d, "result.webp");
+      fs.writeFileSync(tempOutput, "new output");
+      fs.writeFileSync(destination, "existing output");
+      assert.equal(atomicMoveNoClobber(tempOutput, destination), path.join(d, "result-2.webp"));
+      assert.equal(fs.readFileSync(destination, "utf8"), "existing output");
+      assert.equal(fs.readFileSync(path.join(d, "result-2.webp"), "utf8"), "new output");
+
+      const png = copyFixture("png", d);
+      const image = await probeImage(png, tools);
+      const cwebp = writeExecutable(
+        path.join(d, "cwebp"),
+        `while [ "$#" -gt 0 ]; do
+  if [ "$1" = "-o" ]; then shift; printf 'encoded image' > "$1"; exit 0; fi
+  shift
+done
+exit 2`,
+      );
+      const webpTools = { ...tools, cwebp, magick: null };
+      const webpConfig: OperationConfig = { mode: "convert", targetFormat: "webp", quality: 86 };
+      const imagePlan = planBatch([image], webpConfig, webpTools, () => false)[0];
+      const badImagePlan = { ...imagePlan, outputPath: path.join(d, "missing", "result.webp") };
+      const imageResult = await executeItem(badImagePlan, webpConfig, webpTools);
+      assert.equal(imageResult.status, "error");
+      assert.equal(imageResult.outputPath, null);
+      assert.match(imageResult.message, /^Could not save output: .*ENOENT/);
+
+      const jpeg = path.join(d, "encoder-fixture.jpg");
+      fs.copyFileSync(fixtures.jpg, jpeg);
+      const sips = writeExecutable(
+        path.join(d, "sips"),
+        `while [ "$#" -gt 0 ]; do
+  if [ "$1" = "--out" ]; then shift; cp '${jpeg}' "$1"; exit 0; fi
+  shift
+done
+exit 2`,
+      );
+      const pdfTools = { ...tools, sips, magick: null };
+      const pdfConfig: OperationConfig = { mode: "convert", targetFormat: "pdf", quality: 85, keepExif: false };
+      const pdfPlan = planBatch([image], pdfConfig, pdfTools, () => false)[0];
+      const badPdfPlan = { ...pdfPlan, outputPath: path.join(d, "missing", "combined.pdf") };
+      const pdfResult = await executePdfBatch([badPdfPlan], pdfConfig, pdfTools);
+      assert.equal(pdfResult.status, "error");
+      assert.equal(pdfResult.outputPath, null);
+      assert.match(pdfResult.message, /^Could not save PDF: .*ENOENT/);
+    });
+  });
+
+
 
   it("workflow plist and ui.json are valid", () => {
     const plistJson = execFileSync(
