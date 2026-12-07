@@ -91,7 +91,9 @@ const sun = loadCommonJs<{
     elevation: number;
   } | null;
 }>(path.join(workflowDir, "lib/sun.js"));
-const preview = loadCommonJs<unknown>(path.join(workflowDir, "lib/preview.js"));
+const preview = loadCommonJs<{
+  renderCityDetailHtml(model: unknown, tz: unknown): string;
+}>(path.join(workflowDir, "lib/preview.js"));
 const weather = loadCommonJs<{
   formatWeatherSummary(
     data: Record<string, unknown>,
@@ -129,6 +131,7 @@ const alfred = loadCommonJs<{
       parser: unknown;
       sun?: unknown;
       preview?: unknown;
+      renderPreviewUrl?: (model: unknown) => string;
       writePreview?: (slug: string, html: string) => string;
     }
   ): AlfredResponse;
@@ -431,6 +434,10 @@ test("alfred: attaches Quick Look HTML detail preview with sunrise/sunset and DS
   const written = new Map<string, string>();
   const res = alfred.evaluateQuery("in chennai", WINTER_NOW, baseConfig, placeIndex, {
     ...deps,
+    renderPreviewUrl(model) {
+      written.set("preview", preview.renderCityDetailHtml(model, tz));
+      return "file:///tmp/preview.html";
+    },
     writePreview(slug, html) {
       written.set(slug, html);
       return `file:///tmp/${slug}.html`;
@@ -914,6 +921,29 @@ test("e2e JXA: ./world_time.js runs via macOS osascript and returns valid Alfred
       assert.ok(ql && ql.startsWith("file://"), `missing quicklookurl for query: ${q}`);
       assert.ok(fs.existsSync(fileURLToPath(ql)), `preview HTML file missing for query: ${q}`);
     }
+  }
+});
+
+test("e2e JXA: preview write failure keeps the clock item and omits Quick Look", () => {
+  const tmp = fs.mkdtempSync("/tmp/world-time-preview-failure-");
+  const cachePath = path.join(tmp, "not-a-directory");
+  fs.writeFileSync(cachePath, "not a directory");
+  try {
+    const out = execFileSync("./world_time.js", ["in chennai"], {
+      cwd: workflowDir,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        fetch_city_extras: "0",
+        alfred_workflow_cache: cachePath,
+      },
+    });
+    const parsed = JSON.parse(out) as AlfredResponse;
+    assert.ok(parsed.items.length > 0);
+    assert.equal(parsed.items[0].valid, true);
+    assert.equal(parsed.items[0].quicklookurl, undefined);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
 
