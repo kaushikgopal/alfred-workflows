@@ -28,7 +28,7 @@ function run(argv) {
   const query = argv && argv.length > 0 ? String(argv[0]) : "";
 
   const catalog = io.loadCatalog(workflowDir);
-  const item = catalog.find((entry) => entry.arg === targetGlyph) || null;
+  const item = io.findCatalogItem(catalog, targetGlyph);
   const customTagsPath = io.resolveCustomTagsPath(env, workflowDir);
   const customTags = io.loadCustomTags(customTagsPath);
 

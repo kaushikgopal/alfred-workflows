@@ -89,6 +89,10 @@ function loadCatalog(workflowDir) {
   return all;
 }
 
+function findCatalogItem(catalog, targetGlyph) {
+  return catalog.find((entry) => entry.arg === targetGlyph) || null;
+}
+
 function loadCustomTags(filePath) {
   const raw = readUtf8(filePath);
   if (raw === null) {
@@ -125,6 +129,7 @@ module.exports = {
   readUtf8,
   writeUtf8Atomic,
   loadCatalog,
+  findCatalogItem,
   loadCustomTags,
   saveCustomTags,
   resolveCustomTagsPath,

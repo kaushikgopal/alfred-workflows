@@ -29,7 +29,7 @@ function run(argv) {
   if (!targetGlyph || !action) return "";
 
   const catalog = io.loadCatalog(workflowDir);
-  const item = catalog.find((entry) => entry.arg === targetGlyph) || null;
+  const item = io.findCatalogItem(catalog, targetGlyph);
   if (!item) return "";
 
   const customTagsPath = io.resolveCustomTagsPath(env, workflowDir);
