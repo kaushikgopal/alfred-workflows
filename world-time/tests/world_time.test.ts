@@ -1291,3 +1291,162 @@ test("fetch_meta: skips IPC records with malformed fields before filesystem or n
     noBackfill.cleanup();
   }
 });
+
+test("parser: parses countdown, elapsed, between, and left-in-period queries", () => {
+  assert.deepEqual(parser.parseQuery("until Dec 25"), {
+    kind: "countdown",
+    mode: "until",
+    target: { kind: "absolute", year: null, month: 12, day: 25 },
+    unit: null,
+  });
+  assert.deepEqual(parser.parseQuery("how many days until Dec 25th"), {
+    kind: "countdown",
+    mode: "until",
+    target: { kind: "absolute", year: null, month: 12, day: 25 },
+    unit: "days",
+  });
+  assert.deepEqual(parser.parseQuery("weeks until 2027-01-01"), {
+    kind: "countdown",
+    mode: "until",
+    target: { kind: "absolute", year: 2027, month: 1, day: 1 },
+    unit: "weeks",
+  });
+  assert.deepEqual(parser.parseQuery("countdown to 31st Mar"), {
+    kind: "countdown",
+    mode: "until",
+    target: { kind: "absolute", year: null, month: 3, day: 31 },
+    unit: null,
+  });
+  assert.deepEqual(parser.parseQuery("days since 2025-06-15"), {
+    kind: "countdown",
+    mode: "since",
+    target: { kind: "absolute", year: 2025, month: 6, day: 15 },
+    unit: "days",
+  });
+  assert.deepEqual(parser.parseQuery("days between Jan 1 and Jul 4"), {
+    kind: "countdown",
+    mode: "between",
+    from: { kind: "absolute", year: null, month: 1, day: 1 },
+    to: { kind: "absolute", year: null, month: 7, day: 4 },
+    unit: "days",
+  });
+  assert.deepEqual(parser.parseQuery("days left in this month"), {
+    kind: "countdown",
+    mode: "left",
+    period: "month",
+    unit: "days",
+  });
+  assert.deepEqual(parser.parseQuery("hours left in today"), {
+    kind: "countdown",
+    mode: "left",
+    period: "today",
+    unit: "hours",
+  });
+});
+
+test("alfred: calendar countdown 'until' rolls implicit year forward and computes weeks & weekdays", () => {
+  // Monday, Dec 7, 2026 at 09:00 PST (17:00 UTC)
+  const dec7 = new Date("2026-12-07T17:00:00Z");
+
+  const xmas = alfred.evaluateQuery("days until Dec 25", dec7, baseConfig, placeIndex, deps);
+  assert.equal(xmas.rerun, undefined);
+  assert.equal(xmas.items.length, 1);
+  assert.equal(xmas.items[0].title, "18 days until Dec 25, 2026");
+  assert.equal(xmas.items[0].subtitle, "2 weeks, 4 days · 14 weekdays · Fri, Dec 25, 2026");
+  assert.equal(xmas.items[0].arg, "18 days");
+  assert.equal(xmas.items[0].mods?.alt?.arg, "2026-12-25");
+  assert.equal(xmas.items[0].mods?.ctrl?.arg, "18");
+
+  // Implicit past month/day rolls forward to 2027
+  const mar31 = alfred.evaluateQuery("until Mar 31", dec7, baseConfig, placeIndex, deps);
+  assert.equal(mar31.items[0].title, "114 days until Mar 31, 2027");
+  assert.equal(mar31.items[0].mods?.alt?.arg, "2027-03-31");
+
+  // Weeks unit formatting
+  const weeksXmas = alfred.evaluateQuery("weeks until Dec 25", dec7, baseConfig, placeIndex, deps);
+  assert.equal(weeksXmas.items[0].title, "2 weeks, 4 days until Dec 25, 2026");
+  assert.equal(weeksXmas.items[0].arg, "2 weeks, 4 days");
+
+  // Explicit past date reports "ago"
+  const past = alfred.evaluateQuery("until 2026-12-01", dec7, baseConfig, placeIndex, deps);
+  assert.equal(past.items[0].title, "6 days ago · Dec 1, 2026");
+
+  // Same day
+  const same = alfred.evaluateQuery("until Dec 7", dec7, baseConfig, placeIndex, deps);
+  assert.equal(same.items[0].title, "Today · Mon, Dec 7, 2026");
+});
+
+test("alfred: calendar 'since' rolls implicit year backward and 'between' computes exact spans", () => {
+  const dec7 = new Date("2026-12-07T17:00:00Z");
+
+  // Dec 25 hasn't happened yet in 2026 -> rolls back to 2025-12-25
+  const sinceXmas = alfred.evaluateQuery("days since Dec 25", dec7, baseConfig, placeIndex, deps);
+  assert.equal(sinceXmas.items[0].title, "347 days since Dec 25, 2025");
+  assert.equal(sinceXmas.items[0].mods?.alt?.arg, "2025-12-25");
+
+  // Exact span within year
+  const span = alfred.evaluateQuery("days between Jan 1 and Jul 4", dec7, baseConfig, placeIndex, deps);
+  assert.equal(span.items[0].title, "184 days between Jan 1, 2026 and Jul 4, 2026");
+  assert.equal(span.items[0].subtitle, "6 months, 3 days · 26 weeks, 2 days · 131 weekdays");
+  assert.equal(span.items[0].mods?.alt?.arg, "2026-01-01..2026-07-04");
+
+  // Months unit formatting
+  const monthsSpan = alfred.evaluateQuery(
+    "months between 2026-01-01 and 2026-07-04",
+    dec7,
+    baseConfig,
+    placeIndex,
+    deps
+  );
+  assert.equal(monthsSpan.items[0].title, "6 months, 3 days between Jan 1, 2026 and Jul 4, 2026");
+
+  // Year rollover on implicit "to" date earlier than "from"
+  const wrap = alfred.evaluateQuery("between Nov 15 and Jan 10", dec7, baseConfig, placeIndex, deps);
+  assert.equal(wrap.items[0].title, "56 days between Nov 15, 2026 and Jan 10, 2027");
+});
+
+test("alfred: 'left in' computes remaining days in week/month/year and live hours left in today", () => {
+  // Monday, Dec 7, 2026 at 09:00 PST (15 hours left until midnight)
+  const dec7 = new Date("2026-12-07T17:00:00Z");
+
+  const todayLeft = alfred.evaluateQuery("hours left in today", dec7, baseConfig, placeIndex, deps);
+  assert.equal(todayLeft.rerun, 10);
+  assert.equal(todayLeft.items[0].title, "15 hours left in today");
+  assert.equal(todayLeft.items[0].arg, "15 hours");
+  assert.equal(todayLeft.items[0].mods?.ctrl?.arg, "900");
+
+  const monthLeft = alfred.evaluateQuery("days left in this month", dec7, baseConfig, placeIndex, deps);
+  assert.equal(monthLeft.rerun, undefined);
+  assert.equal(monthLeft.items[0].title, "24 days left in Dec 2026");
+  assert.equal(monthLeft.items[0].mods?.alt?.arg, "2026-12-31");
+
+  const yearLeft = alfred.evaluateQuery("days left in year", dec7, baseConfig, placeIndex, deps);
+  assert.equal(yearLeft.items[0].title, "24 days left in 2026");
+
+  const weekLeft = alfred.evaluateQuery("days left in this week", dec7, baseConfig, placeIndex, deps);
+  assert.equal(weekLeft.items[0].title, "6 days left in this week");
+});
+
+test("alfred: invalid calendar date (Feb 30) returns non-valid error item", () => {
+  const dec7 = new Date("2026-12-07T17:00:00Z");
+  const bad = alfred.evaluateQuery("until Feb 30", dec7, baseConfig, placeIndex, deps);
+  assert.equal(bad.items.length, 1);
+  assert.equal(bad.items[0].valid, false);
+  assert.match(bad.items[0].title, /Invalid calendar date/);
+});
+
+test("e2e JXA: countdown query runs via macOS osascript and returns valid Alfred JSON", () => {
+  const stdout = execFileSync(
+    "/usr/bin/osascript",
+    ["-l", "JavaScript", "./world_time.js", "days between 2026-01-01 and 2026-12-31"],
+    {
+      cwd: workflowDir,
+      encoding: "utf8",
+      env: { ...process.env, fetch_city_extras: "0" },
+    }
+  );
+  const parsed = JSON.parse(stdout) as AlfredResponse;
+  assert.equal(parsed.items.length, 1);
+  assert.equal(parsed.items[0].title, "364 days between Jan 1, 2026 and Dec 31, 2026");
+  assert.equal(parsed.items[0].arg, "364 days");
+});

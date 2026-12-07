@@ -42,6 +42,9 @@ Or check the exact time difference between any two locations (e.g., `now diff ch
 | `now 5pm tomorrow in tokyo` | Convert on a relative or specific date (`2026-07-01`, `Dec 25`) |
 | `now +2h30m` / `now in 4 hours in chennai` | Relative time offsets |
 | `now tokyo + 4 hours` | Add or subtract time on a city's clock |
+| `now until Dec 25` / `now days until 2027-01-01` | Calendar countdown with weeks and weekdays |
+| `now days since Jan 1` / `now days between Jan 1 and Jul 4` | Elapsed days or span between two calendar dates |
+| `now days left in month` / `now hours left in today` | Remaining days in week/month/year or live hours left today |
 | `now diff paris` / `now diff sf to chennai` | Time difference between locations |
 | `now 2026-03-15T14:30:00Z in chennai` | ISO 8601 timestamp lookup |
 | `now 1700000000 in tokyo` | Unix epoch timestamp lookup |

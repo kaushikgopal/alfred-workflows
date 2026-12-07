@@ -8,6 +8,9 @@
 //   { kind: "diff", fromQuery, toQuery }
 //   { kind: "convert", hour, minute, second, dateSpec, fromQuery, toQuery }
 //   { kind: "instant", date, toQuery }
+//   { kind: "countdown", mode: "until" | "since", target, unit }
+//   { kind: "countdown", mode: "between", from, to, unit }
+//   { kind: "countdown", mode: "left", period, unit }
 
 const MONTHS = {
   jan: 1, january: 1,
@@ -245,8 +248,8 @@ function parseLeadingDateSpec(text) {
     };
   }
 
-  // "Dec 25 [2026]" or "December 25, 2026"
-  const mdy = text.match(/^([a-z]{3,9})\s+(\d{1,2})(?:,?\s+(\d{4}))?\b(.*)$/i);
+  // "Dec 25 [2026]" or "December 25th, 2026"
+  const mdy = text.match(/^([a-z]{3,9})\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b(.*)$/i);
   if (mdy && MONTHS[mdy[1].toLowerCase()]) {
     const day = Number(mdy[2]);
     if (day >= 1 && day <= 31) {
@@ -262,8 +265,8 @@ function parseLeadingDateSpec(text) {
     }
   }
 
-  // "25 Dec [2026]"
-  const dmy = text.match(/^(\d{1,2})\s+([a-z]{3,9})(?:\s+(\d{4}))?\b(.*)$/i);
+  // "25 Dec [2026]" or "25th Dec 2026"
+  const dmy = text.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})(?:\s+(\d{4}))?\b(.*)$/i);
   if (dmy && MONTHS[dmy[2].toLowerCase()]) {
     const day = Number(dmy[1]);
     if (day >= 1 && day <= 31) {
@@ -280,6 +283,93 @@ function parseLeadingDateSpec(text) {
   }
 
   return { dateSpec: null, rest: text };
+}
+
+function parseExactDateSpec(text) {
+  const { dateSpec, rest } = parseLeadingDateSpec((text || "").trim());
+  if (!dateSpec || rest.length > 0) return null;
+  return dateSpec;
+}
+
+function normalizeCountdownUnit(raw) {
+  if (!raw) return null;
+  const u = raw.toLowerCase();
+  if (u === "day" || u === "days") return "days";
+  if (u === "week" || u === "weeks" || u === "wk" || u === "wks") return "weeks";
+  if (u === "month" || u === "months" || u === "mo" || u === "mos") return "months";
+  if (u === "hour" || u === "hours" || u === "hr" || u === "hrs") return "hours";
+  return null;
+}
+
+function parseCountdown(text) {
+  const cleaned = text.replace(/^how\s+many\s+/i, "").trim();
+
+  // 1. Calendar remainders: "days left in month", "hours left in today", "weeks left in this year"
+  const leftMatch = cleaned.match(
+    /^(?:(days?|weeks?|wks?|months?|mos?|hours?|hrs?|time)\s+)?left\s+in\s+(?:this\s+|the\s+)?(today|day|week|month|year)$/i
+  );
+  if (leftMatch) {
+    const rawPeriod = leftMatch[2].toLowerCase();
+    const period = rawPeriod === "day" ? "today" : rawPeriod;
+    return {
+      kind: "countdown",
+      mode: "left",
+      period,
+      unit: normalizeCountdownUnit(leftMatch[1]),
+    };
+  }
+
+  // 2. Date span: "days between Jan 1 and Jul 4", "between 2026-01-01 and 2026-12-31", "days from Jan 1 to Jul 4"
+  const betweenMatch = cleaned.match(
+    /^(?:(days?|weeks?|wks?|months?|mos?|hours?|hrs?|time)\s+)?(?:between|from)\s+(.+?)\s+(?:and|to|->|=>)\s+(.+)$/i
+  );
+  if (betweenMatch) {
+    const from = parseExactDateSpec(betweenMatch[2]);
+    const to = parseExactDateSpec(betweenMatch[3]);
+    if (from && to) {
+      return {
+        kind: "countdown",
+        mode: "between",
+        from,
+        to,
+        unit: normalizeCountdownUnit(betweenMatch[1]),
+      };
+    }
+  }
+
+  // 3. Countdown to target date: "until Dec 25", "days until 2027-01-01", "countdown to Dec 25"
+  const untilMatch = cleaned.match(
+    /^(?:(days?|weeks?|wks?|months?|mos?|hours?|hrs?|time)\s+)?(?:until|till|countdown(?:\s+to)?)\s+(.+)$/i
+  );
+  if (untilMatch) {
+    const target = parseExactDateSpec(untilMatch[2]);
+    if (target) {
+      return {
+        kind: "countdown",
+        mode: "until",
+        target,
+        unit: normalizeCountdownUnit(untilMatch[1]),
+      };
+    }
+  }
+
+  // 4. Elapsed since target date: "since Jan 1", "days since 2025-06-15"
+  const sinceMatch = cleaned.match(
+    /^(?:(days?|weeks?|wks?|months?|mos?|hours?|hrs?|time)\s+)?since\s+(.+)$/i
+  );
+  if (sinceMatch) {
+    const target = parseExactDateSpec(sinceMatch[2]);
+    if (target) {
+      return {
+        kind: "countdown",
+        mode: "since",
+        target,
+        unit: normalizeCountdownUnit(sinceMatch[1]),
+      };
+    }
+  }
+
+  return null;
 }
 
 function parseConvert(text) {
@@ -364,6 +454,9 @@ function parseQuery(rawInput) {
 
   const instant = parseIsoOrEpoch(text);
   if (instant) return instant;
+
+  const countdown = parseCountdown(text);
+  if (countdown) return countdown;
 
   const diff = parseDiff(text);
   if (diff) return diff;

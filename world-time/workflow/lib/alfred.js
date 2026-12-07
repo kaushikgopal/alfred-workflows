@@ -297,6 +297,439 @@ function buildNotFoundItem(query) {
   };
 }
 
+function isValidYmd(ymd) {
+  if (!ymd || ymd.month < 1 || ymd.month > 12 || ymd.day < 1 || ymd.day > 31) {
+    return false;
+  }
+  const d = new Date(Date.UTC(ymd.year, ymd.month - 1, ymd.day));
+  return (
+    d.getUTCFullYear() === ymd.year &&
+    d.getUTCMonth() + 1 === ymd.month &&
+    d.getUTCDate() === ymd.day
+  );
+}
+
+function ymdToUtcMs(ymd) {
+  return Date.UTC(ymd.year, ymd.month - 1, ymd.day);
+}
+
+function shiftYmd(ymd, deltaDays) {
+  const d = new Date(Date.UTC(ymd.year, ymd.month - 1, ymd.day + deltaDays));
+  return {
+    year: d.getUTCFullYear(),
+    month: d.getUTCMonth() + 1,
+    day: d.getUTCDate(),
+  };
+}
+
+function daysBetweenYmd(fromYmd, toYmd) {
+  return Math.round((ymdToUtcMs(toYmd) - ymdToUtcMs(fromYmd)) / 86400000);
+}
+
+function pad2Num(n) {
+  return n < 10 ? "0" + n : String(n);
+}
+
+function formatIsoYmd(ymd) {
+  return `${ymd.year}-${pad2Num(ymd.month)}-${pad2Num(ymd.day)}`;
+}
+
+function formatPrettyYmd(ymd, includeWeekday = false) {
+  const opts = {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  };
+  if (includeWeekday) {
+    opts.weekday = "short";
+  }
+  return new Intl.DateTimeFormat("en-US", opts).format(new Date(ymdToUtcMs(ymd)));
+}
+
+function formatMonthYearYmd(ymd) {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(ymdToUtcMs(ymd)));
+}
+
+function plural(n, singular) {
+  return `${n} ${Math.abs(n) === 1 ? singular : singular + "s"}`;
+}
+
+function resolveCountdownDateSpec(dateSpec, refYmd, direction) {
+  if (dateSpec.kind === "relative") {
+    return { ok: true, ymd: shiftYmd(refYmd, dateSpec.dayOffset) };
+  }
+
+  if (dateSpec.year !== null) {
+    const candidate = { year: dateSpec.year, month: dateSpec.month, day: dateSpec.day };
+    return isValidYmd(candidate)
+      ? { ok: true, ymd: candidate }
+      : { ok: false, label: formatIsoYmd(candidate) };
+  }
+
+  // Implicit year: roll forward for "until", backward for "since", or stay in refYmd.year for "exact"
+  if (direction === "exact") {
+    const candidate = { year: refYmd.year, month: dateSpec.month, day: dateSpec.day };
+    return isValidYmd(candidate)
+      ? { ok: true, ymd: candidate }
+      : { ok: false, label: `${dateSpec.month}/${dateSpec.day}` };
+  }
+
+  const step = direction === "backward" ? -1 : 1;
+  for (let offset = 0; offset <= 8; offset++) {
+    const year = refYmd.year + step * offset;
+    const candidate = { year, month: dateSpec.month, day: dateSpec.day };
+    if (!isValidYmd(candidate)) continue;
+    const delta = daysBetweenYmd(refYmd, candidate);
+    if (direction === "forward" && delta >= 0) return { ok: true, ymd: candidate };
+    if (direction === "backward" && delta <= 0) return { ok: true, ymd: candidate };
+  }
+
+  return { ok: false, label: `${dateSpec.month}/${dateSpec.day}` };
+}
+
+function countWeekdays(fromYmd, toYmd) {
+  const delta = daysBetweenYmd(fromYmd, toYmd);
+  const absDays = Math.abs(delta);
+  if (absDays === 0) return 0;
+  const startYmd = delta >= 0 ? fromYmd : toYmd;
+  const fullWeeks = Math.floor(absDays / 7);
+  const rem = absDays % 7;
+  const startDow = new Date(ymdToUtcMs(startYmd)).getUTCDay();
+  let extra = 0;
+  for (let i = 1; i <= rem; i++) {
+    const dow = (startDow + i) % 7;
+    if (dow >= 1 && dow <= 5) extra += 1;
+  }
+  return fullWeeks * 5 + extra;
+}
+
+function formatWeeksDays(absDays) {
+  const weeks = Math.floor(absDays / 7);
+  const days = absDays % 7;
+  if (weeks === 0) return plural(days, "day");
+  if (days === 0) return plural(weeks, "week");
+  return `${plural(weeks, "week")}, ${plural(days, "day")}`;
+}
+
+function formatCalendarSpan(startYmd, endYmd) {
+  let years = endYmd.year - startYmd.year;
+  let months = endYmd.month - startYmd.month;
+  let days = endYmd.day - startYmd.day;
+  if (days < 0) {
+    months -= 1;
+    const prevMonthDays = new Date(Date.UTC(endYmd.year, endYmd.month - 1, 0)).getUTCDate();
+    days += prevMonthDays;
+  }
+  if (months < 0) {
+    years -= 1;
+    months += 12;
+  }
+  const parts = [];
+  if (years > 0) parts.push(plural(years, "year"));
+  if (months > 0) parts.push(plural(months, "month"));
+  if (days > 0 || parts.length === 0) parts.push(plural(days, "day"));
+  return parts.join(", ");
+}
+
+function formatHoursMinutes(totalMinutes) {
+  const abs = Math.abs(totalMinutes);
+  const h = Math.floor(abs / 60);
+  const m = abs % 60;
+  if (h === 0) return plural(m, "minute");
+  if (m === 0) return plural(h, "hour");
+  return `${plural(h, "hour")}, ${plural(m, "minute")}`;
+}
+
+function buildInvalidDateItem(label) {
+  return {
+    title: `Invalid calendar date (${label})`,
+    subtitle: "Try a valid date like Dec 25, 2026-12-25, or 31 Mar",
+    valid: false,
+    icon: { path: "icon.png" },
+  };
+}
+
+function buildCountdownResult(parsed, nowDate, localTz, tz) {
+  const nowParts = tz.getZoneParts(nowDate, localTz);
+  const todayYmd = { year: nowParts.year, month: nowParts.month, day: nowParts.day };
+
+  // 1. "hours left in today" / "time left in today"
+  if (parsed.mode === "left" && parsed.period === "today") {
+    const tomorrowYmd = shiftYmd(todayYmd, 1);
+    const midnight = tz.wallClockToDate(
+      { year: tomorrowYmd.year, month: tomorrowYmd.month, day: tomorrowYmd.day, hour: 0, minute: 0, second: 0 },
+      localTz
+    );
+    const diffMin = Math.max(0, Math.round((midnight.getTime() - nowDate.getTime()) / 60000));
+    const primary = formatHoursMinutes(diffMin);
+    const hoursDecimal = (diffMin / 60).toFixed(1);
+    const title = `${primary} left in today`;
+    const subtitle = `Until midnight · ${hoursDecimal} hours · ${formatPrettyYmd(todayYmd, true)}`;
+    return {
+      shouldRerun: true,
+      items: [
+        {
+          title,
+          subtitle,
+          arg: primary,
+          valid: true,
+          icon: { path: "icons/diff.png" },
+          text: {
+            copy: primary,
+            largetype: `${title}\n${subtitle}`,
+          },
+          mods: {
+            cmd: {
+              valid: true,
+              arg: `${hoursDecimal} hours`,
+              subtitle: `Copy decimal hours: ${hoursDecimal} hours`,
+            },
+            alt: {
+              valid: true,
+              arg: formatIsoYmd(todayYmd),
+              subtitle: `Copy today's date: ${formatIsoYmd(todayYmd)}`,
+            },
+            ctrl: {
+              valid: true,
+              arg: String(diffMin),
+              subtitle: `Copy total minutes: ${diffMin}`,
+            },
+          },
+        },
+      ],
+    };
+  }
+
+  // 2. Resolve start/end calendar dates for all other countdown modes
+  let fromYmd;
+  let toYmd;
+  let periodLabel = "";
+
+  if (parsed.mode === "left") {
+    fromYmd = todayYmd;
+    if (parsed.period === "week") {
+      const dow = new Date(ymdToUtcMs(todayYmd)).getUTCDay();
+      const daysToSunday = dow === 0 ? 0 : 7 - dow;
+      toYmd = shiftYmd(todayYmd, daysToSunday);
+      periodLabel = "this week";
+    } else if (parsed.period === "month") {
+      const lastDay = new Date(Date.UTC(todayYmd.year, todayYmd.month, 0)).getUTCDate();
+      toYmd = { year: todayYmd.year, month: todayYmd.month, day: lastDay };
+      periodLabel = formatMonthYearYmd(todayYmd);
+    } else {
+      toYmd = { year: todayYmd.year, month: 12, day: 31 };
+      periodLabel = String(todayYmd.year);
+    }
+  } else if (parsed.mode === "until") {
+    const resolved = resolveCountdownDateSpec(parsed.target, todayYmd, "forward");
+    if (!resolved.ok) {
+      return { shouldRerun: false, items: [buildInvalidDateItem(resolved.label)] };
+    }
+    fromYmd = todayYmd;
+    toYmd = resolved.ymd;
+  } else if (parsed.mode === "since") {
+    const resolved = resolveCountdownDateSpec(parsed.target, todayYmd, "backward");
+    if (!resolved.ok) {
+      return { shouldRerun: false, items: [buildInvalidDateItem(resolved.label)] };
+    }
+    fromYmd = resolved.ymd;
+    toYmd = todayYmd;
+  } else {
+    // mode === "between"
+    const resFrom = resolveCountdownDateSpec(parsed.from, todayYmd, "exact");
+    if (!resFrom.ok) {
+      return { shouldRerun: false, items: [buildInvalidDateItem(resFrom.label)] };
+    }
+    const resTo = resolveCountdownDateSpec(
+      parsed.to,
+      resFrom.ymd,
+      parsed.to.kind === "absolute" && parsed.to.year === null ? "forward" : "exact"
+    );
+    if (!resTo.ok) {
+      return { shouldRerun: false, items: [buildInvalidDateItem(resTo.label)] };
+    }
+    fromYmd = resFrom.ymd;
+    toYmd = resTo.ymd;
+  }
+
+  // Exact hour-level countdown when user explicitly asks for "hours until/since/left in ..."
+  if (parsed.unit === "hours" && parsed.mode !== "between") {
+    const targetBoundaryYmd = parsed.mode === "left" ? shiftYmd(toYmd, 1) : parsed.mode === "until" ? toYmd : fromYmd;
+    const boundaryInstant = tz.wallClockToDate(
+      { year: targetBoundaryYmd.year, month: targetBoundaryYmd.month, day: targetBoundaryYmd.day, hour: 0, minute: 0, second: 0 },
+      localTz
+    );
+    const rawMin =
+      parsed.mode === "since"
+        ? Math.round((nowDate.getTime() - boundaryInstant.getTime()) / 60000)
+        : Math.round((boundaryInstant.getTime() - nowDate.getTime()) / 60000);
+    const primary = formatHoursMinutes(rawMin);
+    const totalHours = Math.round(Math.abs(rawMin) / 60);
+    const targetPretty = formatPrettyYmd(parsed.mode === "since" ? fromYmd : toYmd, true);
+    let title;
+    if (parsed.mode === "left") {
+      title = `${primary} left in ${periodLabel}`;
+    } else if (parsed.mode === "until") {
+      title = rawMin >= 0 ? `${primary} until ${formatPrettyYmd(toYmd)}` : `${primary} since ${formatPrettyYmd(toYmd)}`;
+    } else {
+      title = rawMin >= 0 ? `${primary} since ${formatPrettyYmd(fromYmd)}` : `${primary} until ${formatPrettyYmd(fromYmd)}`;
+    }
+    const subtitle = `${plural(totalHours, "hour")} · ${targetPretty}`;
+    const targetIso = formatIsoYmd(parsed.mode === "since" ? fromYmd : toYmd);
+    return {
+      shouldRerun: true,
+      items: [
+        {
+          title,
+          subtitle,
+          arg: primary,
+          valid: true,
+          icon: { path: "icons/diff.png" },
+          text: {
+            copy: primary,
+            largetype: `${title}\n${subtitle}`,
+          },
+          mods: {
+            cmd: {
+              valid: true,
+              arg: `${totalHours} hours`,
+              subtitle: `Copy total hours: ${totalHours} hours`,
+            },
+            alt: {
+              valid: true,
+              arg: targetIso,
+              subtitle: `Copy target date: ${targetIso}`,
+            },
+            ctrl: {
+              valid: true,
+              arg: String(totalHours),
+              subtitle: `Copy number only: ${totalHours}`,
+            },
+          },
+        },
+      ],
+    };
+  }
+
+  const rawDays = daysBetweenYmd(fromYmd, toYmd);
+  const absDays = Math.abs(rawDays);
+  const earlierYmd = rawDays >= 0 ? fromYmd : toYmd;
+  const laterYmd = rawDays >= 0 ? toYmd : fromYmd;
+  const weekdays = countWeekdays(fromYmd, toYmd);
+  const weeksDays = formatWeeksDays(absDays);
+  const calSpan = formatCalendarSpan(earlierYmd, laterYmd);
+
+  let primaryValue;
+  let numericCopy;
+  if (parsed.unit === "weeks") {
+    primaryValue = weeksDays;
+    numericCopy = absDays % 7 === 0 ? String(absDays / 7) : (absDays / 7).toFixed(1);
+  } else if (parsed.unit === "months") {
+    primaryValue = calSpan;
+    numericCopy = String(absDays);
+  } else if (parsed.unit === "hours") {
+    primaryValue = plural(absDays * 24, "hour");
+    numericCopy = String(absDays * 24);
+  } else {
+    primaryValue = plural(absDays, "day");
+    numericCopy = String(absDays);
+  }
+
+  let title;
+  let targetIso;
+  const subtitleParts = [];
+
+  if (parsed.mode === "left") {
+    title = `${primaryValue} left in ${periodLabel}`;
+    targetIso = formatIsoYmd(toYmd);
+    if (absDays >= 7 && parsed.unit !== "weeks") subtitleParts.push(weeksDays);
+    if (absDays >= 31 && parsed.unit !== "months") subtitleParts.push(calSpan);
+    subtitleParts.push(plural(weekdays, "weekday"));
+    subtitleParts.push(`Through ${formatPrettyYmd(toYmd, true)}`);
+  } else if (parsed.mode === "until") {
+    targetIso = formatIsoYmd(toYmd);
+    if (rawDays === 0) {
+      title = `Today · ${formatPrettyYmd(toYmd, true)}`;
+    } else if (rawDays > 0) {
+      title = `${primaryValue} until ${formatPrettyYmd(toYmd)}`;
+    } else {
+      title = `${primaryValue} ago · ${formatPrettyYmd(toYmd)}`;
+    }
+    if (absDays >= 7 && parsed.unit !== "weeks") subtitleParts.push(weeksDays);
+    if (absDays >= 31 && parsed.unit !== "months") subtitleParts.push(calSpan);
+    if (absDays > 0) subtitleParts.push(plural(weekdays, "weekday"));
+    subtitleParts.push(formatPrettyYmd(toYmd, true));
+  } else if (parsed.mode === "since") {
+    targetIso = formatIsoYmd(fromYmd);
+    if (rawDays === 0) {
+      title = `Today · ${formatPrettyYmd(fromYmd, true)}`;
+    } else if (rawDays > 0) {
+      title = `${primaryValue} since ${formatPrettyYmd(fromYmd)}`;
+    } else {
+      title = `${primaryValue} from now · ${formatPrettyYmd(fromYmd)}`;
+    }
+    if (absDays >= 7 && parsed.unit !== "weeks") subtitleParts.push(weeksDays);
+    if (absDays >= 31 && parsed.unit !== "months") subtitleParts.push(calSpan);
+    if (absDays > 0) subtitleParts.push(plural(weekdays, "weekday"));
+    subtitleParts.push(formatPrettyYmd(fromYmd, true));
+  } else {
+    // between
+    targetIso = `${formatIsoYmd(fromYmd)}..${formatIsoYmd(toYmd)}`;
+    title = `${primaryValue} between ${formatPrettyYmd(fromYmd)} and ${formatPrettyYmd(toYmd)}`;
+    if (absDays >= 31 && parsed.unit !== "months") subtitleParts.push(calSpan);
+    if (absDays >= 7 && parsed.unit !== "weeks") subtitleParts.push(weeksDays);
+    if (parsed.unit && parsed.unit !== "days") subtitleParts.push(plural(absDays, "day"));
+    subtitleParts.push(plural(weekdays, "weekday"));
+  }
+
+  const subtitle = subtitleParts.join(" · ");
+  const breakdownCopy =
+    absDays >= 31
+      ? `${calSpan} (${plural(absDays, "day")}, ${plural(weekdays, "weekday")})`
+      : absDays >= 7
+        ? `${weeksDays} (${plural(weekdays, "weekday")})`
+        : `${plural(absDays, "day")} (${plural(weekdays, "weekday")})`;
+
+  return {
+    shouldRerun: false,
+    items: [
+      {
+        title,
+        subtitle,
+        arg: primaryValue,
+        valid: true,
+        icon: { path: "icons/diff.png" },
+        text: {
+          copy: primaryValue,
+          largetype: `${title}\n${subtitle}`,
+        },
+        mods: {
+          cmd: {
+            valid: true,
+            arg: breakdownCopy,
+            subtitle: `Copy breakdown: ${breakdownCopy}`,
+          },
+          alt: {
+            valid: true,
+            arg: targetIso,
+            subtitle: `Copy ISO date: ${targetIso}`,
+          },
+          ctrl: {
+            valid: true,
+            arg: numericCopy,
+            subtitle: `Copy number only: ${numericCopy}`,
+          },
+        },
+      },
+    ],
+  };
+}
+
 const US_STATE_ABBREVS = new Set([
   "al", "ak", "az", "ar", "ca", "co", "ct", "de", "fl", "ga",
   "hi", "id", "il", "in", "ia", "ks", "ky", "la", "me", "md",
@@ -456,6 +889,12 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
     } else {
       pushLocalAndHome(targetDate);
       pushPinned(targetDate, [], homeIsSeparate);
+    }
+  } else if (parsed.kind === "countdown") {
+    const result = buildCountdownResult(parsed, nowDate, localTz, tz);
+    shouldRerun = result.shouldRerun;
+    for (let i = 0; i < result.items.length; i++) {
+      items.push(result.items[i]);
     }
   } else if (parsed.kind === "diff") {
     shouldRerun = true;
