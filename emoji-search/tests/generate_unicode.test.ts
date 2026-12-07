@@ -167,3 +167,26 @@ test("normal generation rejects an escaping SVG path before Swift or changing Un
     fs.rmSync(fixture.root, { recursive: true, force: true });
   }
 });
+
+test("render-icons reports an item ID when Swift reports no visible ink", () => {
+  const fixture = createGeneratorFixture({
+    symbols: [],
+    emojis: [],
+    unicode: [{ uid: "unicode-0041", arg: "A", icon: { path: "icons/unicode-0041.svg" } }],
+  });
+  fs.writeFileSync(path.join(fixture.bin, "swift"), `#!/usr/bin/env python3
+import sys
+sys.stdin.read()
+sys.stdout.write("no visible ink\\n")
+`);
+  fs.chmodSync(path.join(fixture.bin, "swift"), 0o755);
+
+  try {
+    const result = runGenerator(fixture);
+
+    assert.equal(result.status, 2, result.stderr);
+    assert.ok(result.stderr.includes("generate-unicode.py: error: unicode-0041: no visible ink"));
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
