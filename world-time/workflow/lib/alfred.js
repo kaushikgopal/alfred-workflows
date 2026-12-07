@@ -55,30 +55,11 @@ function makePlaceLabelShort(place) {
   return comma > 0 ? place.label.slice(0, comma) : place.label;
 }
 
-function slugifyPreviewKey(label, timeZone) {
-  return `${label}-${timeZone}`
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
-}
-
 function attachPreview(item, model, deps) {
-  const { tz, preview, writePreview, getCityMeta, weather, tempUnit } = deps;
-  if (!preview || typeof writePreview !== "function") return item;
+  const { renderPreviewUrl } = deps;
+  if (typeof renderPreviewUrl !== "function") return item;
   try {
-    const slug = slugifyPreviewKey(model.place.label, model.place.tz);
-    if (typeof getCityMeta === "function") {
-      const meta = getCityMeta(slug, model.place);
-      if (meta) {
-        if (meta.photoUrl) model.photoUrl = meta.photoUrl;
-        if (meta.weather && weather && typeof weather.formatWeatherSummary === "function") {
-          model.weatherSummary = weather.formatWeatherSummary(meta.weather, tempUnit);
-        }
-      }
-    }
-    const html = preview.renderCityDetailHtml(model, tz);
-    const url = writePreview(slug, html);
+    const url = renderPreviewUrl(model);
     if (url) {
       item.quicklookurl = url;
     }
@@ -179,7 +160,7 @@ function buildClockItem(date, place, opts, deps) {
     },
   };
 
-  if (deps.preview && typeof deps.writePreview === "function") {
+  if (typeof deps.renderPreviewUrl === "function") {
     const solar = sun
       ? sun.getSolarInfo(place.lat, place.lon, place.tz, date, tz)
       : null;
@@ -270,7 +251,7 @@ function buildConversionHeroItem(date, fromPlace, toPlace, timeFormat, deps) {
     },
   };
 
-  if (deps.preview && typeof deps.writePreview === "function") {
+  if (typeof deps.renderPreviewUrl === "function") {
     const solar = sun
       ? sun.getSolarInfo(toPlace.lat, toPlace.lon, toPlace.tz, date, tz)
       : null;

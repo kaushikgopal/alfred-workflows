@@ -98,6 +98,14 @@ function makePreviewWriter(cacheBase) {
   };
 }
 
+function slugifyPreviewKey(label, timeZone) {
+  return `${label}-${timeZone}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+}
+
 function spawnBackgroundFetch(cwd, cacheBase, pendingCities) {
   if (!pendingCities || pendingCities.length === 0) return;
   try {
@@ -186,6 +194,7 @@ function run(argv) {
   const imagesDir = cacheBase + "/images";
   const weatherDir = cacheBase + "/weather";
   const pollenDir = cacheBase + "/pollen";
+  const writePreview = makePreviewWriter(cacheBase);
   const pendingBySlug = new Map();
   const trimmedQuery = query.trim();
   const allowFetch = fetchExtras && (trimmedQuery.length === 0 || trimmedQuery.length >= 3);
@@ -289,16 +298,25 @@ function run(argv) {
     return { photoUrl, weather: weatherData };
   }
 
+  function renderPreviewUrl(model) {
+    const slug = slugifyPreviewKey(model.place.label, model.place.tz);
+    const meta = getCityMeta(slug, model.place);
+    if (meta) {
+      if (meta.photoUrl) model.photoUrl = meta.photoUrl;
+      if (meta.weather) {
+        model.weatherSummary = weather.formatWeatherSummary(meta.weather, tempUnit);
+      }
+    }
+    const html = preview.renderCityDetailHtml(model, tz);
+    return writePreview(slug, html);
+  }
+
   const result = alfred.evaluateQuery(query, new Date(), config, placeIndex, {
     tz,
     sun,
-    weather,
-    preview,
     parser,
     resolveIconUrl,
-    tempUnit,
-    getCityMeta,
-    writePreview: makePreviewWriter(cacheBase),
+    renderPreviewUrl,
   });
 
   if (allowFetch && pendingBySlug.size > 0) {
