@@ -1,8 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import fs from "node:fs";
+import https from "node:https";
 import path from "node:path";
+import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 
 interface Place {
@@ -557,6 +559,89 @@ test("alfred: homeLocation replaces local when in same timezone, and shows both 
   assert.match(travelRes.items[0].subtitle, /📍 Local/);
   assert.match(travelRes.items[1].title, /12:00 PM · Santa Clara, CA/);
   assert.match(travelRes.items[1].subtitle, /🏠 Home · UTC -8 · 3h behind local/);
+});
+
+// Runs fetch_meta.js against a local HTTPS server: a curlrc in CURL_HOME routes every
+// host to it, so the worker's real curl calls never reach the network.
+async function runFetchMeta(
+  respond: (url: string) => { status: number; body: string | Buffer },
+  seed: (cacheDir: string) => void,
+  cities: Array<Record<string, unknown>>
+): Promise<{ cacheDir: string; requests: string[]; cleanup: () => void }> {
+  const tmp = fs.mkdtempSync("/tmp/world-time-fetch-test-");
+  execFileSync("/usr/bin/openssl", [
+    "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=localhost", "-days", "1",
+    "-keyout", path.join(tmp, "key.pem"), "-out", path.join(tmp, "cert.pem"),
+  ], { stdio: "ignore" });
+  const requests: string[] = [];
+  const server = https.createServer(
+    { key: fs.readFileSync(path.join(tmp, "key.pem")), cert: fs.readFileSync(path.join(tmp, "cert.pem")) },
+    (req, res) => {
+      const url = `https://${req.headers.host}${req.url}`;
+      requests.push(url);
+      const { status, body } = respond(url);
+      res.writeHead(status);
+      res.end(body);
+    }
+  );
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as { port: number };
+  fs.writeFileSync(path.join(tmp, ".curlrc"), `insecure\nconnect-to = "::127.0.0.1:${port}"\n`);
+  const cacheDir = path.join(tmp, "cache");
+  fs.mkdirSync(path.join(cacheDir, "images"), { recursive: true });
+  seed(cacheDir);
+  try {
+    await promisify(execFile)(
+      "/usr/bin/osascript",
+      ["-l", "JavaScript", path.join(workflowDir, "fetch_meta.js"), cacheDir, JSON.stringify(cities)],
+      { env: { ...process.env, CURL_HOME: tmp, google_pollen_api_key: "" } }
+    );
+  } finally {
+    server.close();
+  }
+  return { cacheDir, requests, cleanup: () => fs.rmSync(tmp, { recursive: true, force: true }) };
+}
+
+const photoCity = { slug: "testville", city: "Testville", country: "Nowhere", lat: 10, lon: 20, needPhoto: true };
+
+const foundPhotoSearch = JSON.stringify({
+  query: {
+    pages: [
+      {
+        index: 1,
+        coordinates: [{ lat: 10, lon: 20 }],
+        thumbnail: { source: "https://upload.wikimedia.org/testville.jpg", width: 420, height: 300 },
+      },
+    ],
+  },
+});
+
+test("fetch_meta: failed photo searches leave no .none marker; answered searches keep caching", async () => {
+  const empty = '{"batchcomplete":true}';
+  // Fail one search request; every other search answers with an empty result.
+  const failOnly = (match: string, status: number, body: string) => (url: string) =>
+    url.includes(match) ? { status, body } : { status: 200, body: empty };
+  const cases: Array<{ name: string; respond: (url: string) => { status: number; body: string }; files: string[] }> = [
+    { name: "Wikipedia search HTTP 500", respond: failOnly("en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search", 500, "error"), files: [] },
+    { name: "Wikivoyage search malformed JSON", respond: failOnly("en.wikivoyage.org", 200, "<html>not json</html>"), files: [] },
+    { name: "nearby search HTTP 500", respond: failOnly("generator=geosearch", 500, "error"), files: [] },
+    { name: "nearby search malformed JSON", respond: failOnly("generator=geosearch", 200, "<html>not json</html>"), files: [] },
+    { name: "empty result", respond: () => ({ status: 200, body: empty }), files: ["testville.none"] },
+    {
+      name: "found photo",
+      respond: (url) => ({ status: 200, body: url.includes("upload.wikimedia.org") ? "JPEG" : foundPhotoSearch }),
+      files: ["testville.jpg"],
+    },
+  ];
+  for (const c of cases) {
+    const run = await runFetchMeta(c.respond, () => {}, [photoCity]);
+    try {
+      assert.deepEqual(fs.readdirSync(path.join(run.cacheDir, "images")), c.files, c.name);
+      if (c.name !== "found photo") assert.equal(run.requests.length, 5, c.name);
+    } finally {
+      run.cleanup();
+    }
+  }
 });
 
 test("clear_cache.sh removes cached images, weather, pollen, and previews", () => {

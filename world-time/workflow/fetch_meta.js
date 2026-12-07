@@ -128,7 +128,9 @@ function isLikelyPhoto(thumbObj, requireLandscape) {
   return true;
 }
 
-function fetchWikiSiteThumb(host, cityName, countryName, lat, lon, requireLandscape) {
+// search.failed is set when a request fails or returns unparseable JSON, so the
+// caller does not cache a provider failure as a confirmed no-photo result.
+function fetchWikiSiteThumb(host, cityName, countryName, lat, lon, requireLandscape, search) {
   const queries = countryName ? [cityName, `${cityName} ${countryName}`] : [cityName];
   for (let qIdx = 0; qIdx < queries.length; qIdx++) {
     const q = encodeURIComponent(queries[qIdx]);
@@ -137,11 +139,15 @@ function fetchWikiSiteThumb(host, cityName, countryName, lat, lon, requireLandsc
       `&generator=search&gsrsearch=${q}&gsrlimit=6` +
       `&prop=coordinates|pageimages&piprop=thumbnail&pithumbsize=420&pilicense=any`;
     const raw = curlText(url, 8);
-    if (!raw) continue;
+    if (!raw) {
+      search.failed = true;
+      continue;
+    }
     let parsed;
     try {
       parsed = JSON.parse(raw);
     } catch (_) {
+      search.failed = true;
       continue;
     }
     const pages = (parsed.query && parsed.query.pages) || [];
@@ -163,18 +169,22 @@ function fetchWikiSiteThumb(host, cityName, countryName, lat, lon, requireLandsc
   return null;
 }
 
-function fetchNearbyLandmarkThumb(lat, lon) {
+function fetchNearbyLandmarkThumb(lat, lon, search) {
   if (typeof lat !== "number" || typeof lon !== "number") return null;
   const url =
     `https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2` +
     `&generator=geosearch&ggscoord=${lat.toFixed(4)}|${lon.toFixed(4)}&ggsradius=10000&ggslimit=8` +
     `&prop=pageimages&piprop=thumbnail&pithumbsize=420&pilicense=any`;
   const raw = curlText(url, 8);
-  if (!raw) return null;
+  if (!raw) {
+    search.failed = true;
+    return null;
+  }
   let parsed;
   try {
     parsed = JSON.parse(raw);
   } catch (_) {
+    search.failed = true;
     return null;
   }
   const pages = (parsed.query && parsed.query.pages) || [];
@@ -221,13 +231,14 @@ function fetchPhoto(city, imagesDir) {
   if (fileExists(nonePath) && fileAgeMs(nonePath) < NONE_TTL_MS) return;
 
   // Tier 2: English Wikipedia lead photo -> Tier 3: Wikivoyage landscape -> Tier 4: Nearby Wikipedia landmark
+  const search = { failed: false };
   const thumbUrl =
-    fetchWikiSiteThumb("en.wikipedia.org", city.city, city.country, city.lat, city.lon, false) ||
-    fetchWikiSiteThumb("en.wikivoyage.org", city.city, city.country, city.lat, city.lon, true) ||
-    fetchNearbyLandmarkThumb(city.lat, city.lon);
+    fetchWikiSiteThumb("en.wikipedia.org", city.city, city.country, city.lat, city.lon, false, search) ||
+    fetchWikiSiteThumb("en.wikivoyage.org", city.city, city.country, city.lat, city.lon, true, search) ||
+    fetchNearbyLandmarkThumb(city.lat, city.lon, search);
 
   if (!thumbUrl) {
-    writeAtomic(nonePath, "none\n");
+    if (!search.failed) writeAtomic(nonePath, "none\n");
     return;
   }
   curlDownload(thumbUrl, jpgPath, 12);
