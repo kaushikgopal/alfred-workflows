@@ -12,7 +12,6 @@ interface Place {
   countryCode: string;
   countryName: string;
   tz: string;
-  kind: string;
   lat: number | null;
   lon: number | null;
 }
