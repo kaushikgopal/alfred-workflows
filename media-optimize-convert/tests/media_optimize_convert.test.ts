@@ -252,7 +252,7 @@ describe("Media Optimize & Convert workflow", () => {
     assert.equal(parseFormat(" JPEG "), "jpeg");
     assert.equal(parseFormat('{"value":"PDF"}'), "pdf");
     assert.equal(parseFormat('{"name":"PDF"}'), '{"name":"pdf"}');
-    assert.equal(parseFormat("{broken"), "{broken");
+    assert.equal(parseFormat("{broken}"), "{broken}");
   });
 
   it("parses Alfred Convert boolean settings and defaults", () => {
