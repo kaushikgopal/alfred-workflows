@@ -35,7 +35,7 @@ jobs:
       - name: Typecheck and test
         run: |
           npm install --no-audit --no-fund
-          npx --yes -p typescript npm run typecheck
+          npm run typecheck
           npm test
 
       - name: Generate SVG icons (emoji-search)
