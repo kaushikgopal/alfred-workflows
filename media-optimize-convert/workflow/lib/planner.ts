@@ -2,7 +2,7 @@
 
 import path from "node:path";
 import type { MediaInfo, MediaKind } from "./media_model.ts";
-import { checkToolRequirement, type AvailableTools } from "./tools.ts";
+import { checkToolRequirement, missingHint, type AvailableTools } from "./tools.ts";
 export { checkToolRequirement } from "./tools.ts";
 import { FORMAT_EXT, IMAGE_TARGET_FORMATS, PDF_TARGET_FORMATS, VIDEO_TARGET_FORMATS } from "./format_policy.ts";
 export { FORMAT_EXT, IMAGE_TARGET_FORMATS, PDF_TARGET_FORMATS, VIDEO_TARGET_FORMATS } from "./format_policy.ts";
@@ -283,6 +283,10 @@ export function planBatch(
     pdfMaxSizeMb !== null && totalPdfPages > 0
       ? computePdfImageBudgetBytes(pdfMaxSizeMb, totalPdfPages)
       : null;
+  // A max-size target always means re-encoding; otherwise PDF output honors the lossless flag.
+  const pdfLossless = isPdfBatch && Boolean(config.lossless) && pdfMaxSizeMb === null;
+  const needsPdfJoin =
+    isPdfBatch && validPdfInputs.length > 1 && validPdfInputs.some((item) => item.mediaKind === "pdf");
 
   for (const media of items) {
     if (media.error) {
@@ -368,7 +372,10 @@ export function planBatch(
 
     let lossless: boolean;
     let quality: number | null;
-    if (ALWAYS_LOSSLESS.has(effectiveFmt)) {
+    if (isPdfBatch && pdfLossless) {
+      lossless = true;
+      quality = null;
+    } else if (ALWAYS_LOSSLESS.has(effectiveFmt)) {
       lossless = true;
       quality = null;
     } else if (
@@ -388,7 +395,9 @@ export function planBatch(
           ? "PDF · Lossless"
           : "PDF · Best-effort"
         : effectiveFmt === "pdf"
-          ? pdfPerImageBudget !== null
+          ? lossless
+            ? "PDF · Lossless"
+            : pdfPerImageBudget !== null
             ? `PDF · ≤${formatBytes(pdfPerImageBudget)}/${media.mediaKind === "pdf" ? "page" : "img"}`
             : `PDF · q=${quality}`
           : lossless
@@ -416,7 +425,20 @@ export function planBatch(
       tools,
       isOptimize,
     );
-    if (toolWarn) warnings.push(toolWarn);
+    let blockingError = blockingErr;
+    if (isPdfBatch && media.mediaKind === "pdf") {
+      if (lossless) {
+        // Lossless joins copy PDF pages as-is, so page renderers are not required.
+        blockingError = null;
+      } else if (toolWarn) {
+        warnings.push(toolWarn);
+      }
+      if (!blockingError && needsPdfJoin && !tools.qpdf && !tools.pdfunite && !tools.gs) {
+        blockingError = `Combining PDFs requires poppler. ${missingHint("pdfunite")}`;
+      }
+    } else if (toolWarn) {
+      warnings.push(toolWarn);
+    }
     if (media.mediaKind === "image") {
       if (media.hasAlpha && !ALPHA_CAPABLE.has(effectiveFmt)) {
         const targetLabel = FORMAT_LABEL[effectiveFmt] ?? effectiveFmt.toUpperCase();
@@ -440,7 +462,7 @@ export function planBatch(
       lossless,
       modeLabel,
       warnings,
-      blockingError: blockingErr,
+      blockingError,
     });
   }
 

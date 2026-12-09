@@ -18,7 +18,6 @@ import { parseBool, parseFileArgs, parseFormat } from "./convert_args.ts";
 export async function main(argv: readonly string[]): Promise<number> {
   const targetRaw = argv[0] || process.env.target_format || "";
   const targetFmt = parseFormat(targetRaw);
-  const lossless = parseBool(process.env.lossless, false);
   const rawFiles =
     argv.length > 1
       ? argv.slice(1)
@@ -26,6 +25,8 @@ export async function main(argv: readonly string[]): Promise<number> {
         ? [process.env.selected_files]
         : [];
   const paths = parseFileArgs(rawFiles);
+  // Combining 2+ files into one PDF is a lossless join unless told otherwise.
+  const lossless = parseBool(process.env.lossless, targetFmt === "pdf" && paths.length > 1);
 
   if (paths.length === 0) {
     emitAlfredOutput("Convert", "No media files were passed.");
@@ -52,7 +53,7 @@ export async function main(argv: readonly string[]): Promise<number> {
       const pageWord = pdfRes.pageCount === 1 ? "page" : "pages";
       const firstOkPlan = pdfRes.pageResults.find((r) => r.status === "ok")?.plan ?? plans[0];
       const isSinglePdfShrink =
-        plans.length === 1 && firstOkPlan.source.mediaKind === "pdf";
+        plans.length === 1 && firstOkPlan.source.mediaKind === "pdf" && !firstOkPlan.lossless;
       const title = isSinglePdfShrink
         ? `Created Smaller PDF (${pdfRes.pageCount} ${pageWord})`
         : pdfRes.pageCount === 1

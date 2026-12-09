@@ -138,7 +138,7 @@ function controlsUpdate(
 ): Record<string, Record<string, unknown>> {
   const isOptimize = targetFmt === "optimize";
   const isPdf = targetFmt === "pdf";
-  const losslessAllowed = LOSSLESS_CAPABLE.has(targetFmt) || isOptimize;
+  const losslessAllowed = LOSSLESS_CAPABLE.has(targetFmt) || isOptimize || isPdf;
   const alwaysLossless = ALWAYS_LOSSLESS.has(targetFmt);
 
   const effectiveLossless = alwaysLossless ? true : losslessAllowed ? lossless : false;
@@ -146,7 +146,7 @@ function controlsUpdate(
 
   const btnLabel = isOptimize
     ? "Optimize"
-    : isPdf && singlePdfSource
+    : isPdf && singlePdfSource && !effectiveLossless
       ? "Create Smaller PDF"
       : isPdf && itemCount > 1
         ? "Create PDF"
@@ -168,7 +168,7 @@ function controlsUpdate(
     },
     max_size_field: {
       hidden: !isPdf,
-      enabled: isPdf,
+      enabled: isPdf && !effectiveLossless,
     },
     convert_btn: {
       text: btnLabel,
@@ -215,11 +215,12 @@ export async function buildResponse(
       ? String(DEFAULT_QUALITY[targetFmt])
       : qualityRaw;
 
-  const lossless = parseBool(losslessRaw, false);
+  // ⌥↩ on "Combine into PDF" opens advanced mode to tune quality/max MB, so start lossy there.
+  const lossless = action === "init" && requestedFmt === "pdf" ? false : parseBool(losslessRaw, false);
   const keepExif = parseBool(keepExifRaw, true);
   const isOptimize = targetFmt === "optimize";
   const isPdf = targetFmt === "pdf";
-  const maxSizeMb = isPdf ? parseMaxSizeMb(maxSizeMbRaw) : null;
+  const maxSizeMb = isPdf && !lossless ? parseMaxSizeMb(maxSizeMbRaw) : null;
 
   const quality = !isOptimize
     ? parseQuality(effectiveQualityRaw, targetFmt)
@@ -254,7 +255,9 @@ export async function buildResponse(
     const pdfName = validPdfPlans[0].outputFilename;
     const pageWord = totalPdfPages === 1 ? "page" : "pages";
     const unitLabel = validPdfPlans.some((p) => p.source.mediaKind === "pdf") ? "page" : "image";
-    if (maxSizeMb !== null) {
+    if (validPdfPlans.every((p) => p.lossless)) {
+      summary = `${count} ${noun} → ${pdfName} (${totalPdfPages} ${pageWord}) · Lossless join · ${formatBytes(totalIn)} total`;
+    } else if (maxSizeMb !== null) {
       const budget = computePdfImageBudgetBytes(maxSizeMb, totalPdfPages);
       summary = `${count} ${noun} → ${pdfName} (${totalPdfPages} ${pageWord}) · Max ${maxSizeMb} MB (~${formatBytes(budget)}/${unitLabel})`;
     } else {
@@ -265,7 +268,7 @@ export async function buildResponse(
   }
 
   let banner = collectWarnings(plans);
-  if (isPdf && maxSizeMbRaw.trim() !== "" && maxSizeMb === null) {
+  if (isPdf && !lossless && maxSizeMbRaw.trim() !== "" && maxSizeMb === null) {
     const sizeWarn = "Max MB must be a positive number (e.g. 1 or 2.5)";
     banner = banner ? `${banner}  •  ${sizeWarn}` : `⚠ ${sizeWarn}`;
   }

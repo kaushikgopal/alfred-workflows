@@ -5,6 +5,29 @@ import { runCommand } from "./process.ts";
 import type { AvailableTools } from "./tools.ts";
 
 const PDF_RENDER_DPI = 150;
+const MIN_NATIVE_DPI = 72;
+const MAX_NATIVE_DPI = 300;
+
+/** Max embedded-image resolution per 1-based page from `pdfimages -list` output. */
+export function parsePdfImagePpi(listOutput: string): Map<number, number> {
+  const ppiByPage = new Map<number, number>();
+  for (const line of listOutput.split(/\r?\n/)) {
+    const cols = line.trim().split(/\s+/);
+    // page num type width height color comp bpc enc interp object ID x-ppi y-ppi size ratio
+    if (cols.length < 14 || cols[2] !== "image") continue;
+    const page = Number.parseInt(cols[0], 10);
+    const ppi = Math.max(Number(cols[12]), Number(cols[13]));
+    if (!Number.isInteger(page) || page < 1 || !Number.isFinite(ppi) || ppi <= 0) continue;
+    ppiByPage.set(page, Math.max(ppiByPage.get(page) ?? 0, ppi));
+  }
+  return ppiByPage;
+}
+
+/** Render scans at their native resolution so re-encoding never upsamples embedded images. */
+export function choosePageRenderDpi(imagePpi: number | undefined): number {
+  if (imagePpi === undefined) return PDF_RENDER_DPI;
+  return Math.max(MIN_NATIVE_DPI, Math.min(MAX_NATIVE_DPI, Math.round(imagePpi)));
+}
 
 function extractPageIndex(filename: string): number {
   const match = /(\d+)\.png$/i.exec(filename);
@@ -99,4 +122,64 @@ export async function renderPdfPagesToPngs(
   }
 
   return [[], errMsg || "No PDF renderer available (brew install poppler)"];
+}
+
+/**
+ * Render each page at the resolution of its largest embedded image (text-only pages at 150 DPI).
+ * Falls back to a uniform-DPI render when poppler's per-page tools are unavailable.
+ */
+export async function renderPdfPagesAtNativeDpi(
+  pdfPath: string,
+  outDir: string,
+  tools: AvailableTools,
+  pageCount: number | null,
+): Promise<readonly [string[], string | null]> {
+  let ppiByPage = new Map<number, number>();
+  if (tools.pdfimages) {
+    const [code, out] = await runCommand([tools.pdfimages, "-list", pdfPath]);
+    if (code === 0) ppiByPage = parsePdfImagePpi(out);
+  }
+
+  if (!tools.pdftoppm || pageCount === null || pageCount < 1) {
+    const maxPpi = ppiByPage.size > 0 ? Math.max(...ppiByPage.values()) : undefined;
+    return renderPdfPagesToPngs(pdfPath, outDir, tools, choosePageRenderDpi(maxPpi));
+  }
+
+  fs.mkdirSync(outDir, { recursive: true });
+  const runs: Array<{ first: number; last: number; dpi: number }> = [];
+  for (let page = 1; page <= pageCount; page++) {
+    const dpi = choosePageRenderDpi(ppiByPage.get(page));
+    const prev = runs[runs.length - 1];
+    if (prev && prev.dpi === dpi && prev.last === page - 1) {
+      prev.last = page;
+    } else {
+      runs.push({ first: page, last: page, dpi });
+    }
+  }
+
+  const files: string[] = [];
+  for (let i = 0; i < runs.length; i++) {
+    const run = runs[i];
+    const runDir = path.join(outDir, `run-${i}`);
+    fs.mkdirSync(runDir, { recursive: true });
+    const [code] = await runCommand([
+      tools.pdftoppm,
+      "-png",
+      "-r",
+      String(run.dpi),
+      "-f",
+      String(run.first),
+      "-l",
+      String(run.last),
+      pdfPath,
+      path.join(runDir, "page"),
+    ]);
+    const rendered = code === 0 ? collectRenderedPngs(runDir) : [];
+    if (rendered.length !== run.last - run.first + 1) {
+      fs.rmSync(outDir, { recursive: true, force: true });
+      return renderPdfPagesToPngs(pdfPath, outDir, tools);
+    }
+    files.push(...rendered);
+  }
+  return [files, null];
 }

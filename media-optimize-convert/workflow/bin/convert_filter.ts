@@ -52,7 +52,7 @@ const IMAGE_FORMATS: readonly FormatMeta[] = [
   { id: "webp", keywords: "webp web image modern", summary: "Modern web image" },
   { id: "jpeg", keywords: "jpeg jpg photo", summary: "Universal photo format" },
   { id: "png", keywords: "png lossless alpha transparent", summary: "Lossless with alpha" },
-  { id: "pdf", keywords: "pdf document merge combine pages", summary: "Combine into PDF" },
+  { id: "pdf", keywords: "pdf document merge combine join pages lossless", summary: "Combine into PDF" },
   { id: "avif", keywords: "avif modern small", summary: "High-efficiency modern image" },
   { id: "heic", keywords: "heic heif apple", summary: "Apple high-efficiency image" },
   { id: "gif", keywords: "gif animated", summary: "GIF image / animation" },
@@ -67,8 +67,19 @@ const VIDEO_FORMATS: readonly FormatMeta[] = [
   { id: "mov", keywords: "mov quicktime apple video", summary: "QuickTime H.264 + AAC" },
 ];
 
-const PDF_FORMATS: readonly FormatMeta[] = [
-  { id: "pdf", keywords: "pdf smaller compress shrink max mb", summary: "Smaller PDF (re-encode pages)" },
+const COMBINE_PDF_META: FormatMeta = {
+  id: "pdf",
+  keywords: "pdf document merge combine join pages lossless",
+  summary: "Combine into one PDF",
+};
+
+const SMALLER_PDF_META: FormatMeta = {
+  id: "pdf",
+  keywords: "pdf smaller compress shrink max mb",
+  summary: "Smaller PDF (re-encode pages)",
+};
+
+const PDF_PAGE_FORMATS: readonly FormatMeta[] = [
   { id: "png", keywords: "png pages images lossless", summary: "PNG image per page" },
   { id: "jpeg", keywords: "jpeg jpg pages images photo", summary: "JPEG image per page" },
   { id: "webp", keywords: "webp pages images web", summary: "WebP image per page" },
@@ -97,10 +108,14 @@ export function selectCandidateFormats(items: readonly MediaInfo[]): readonly Fo
 
   let candidates: readonly FormatMeta[];
   if (hasPdf && !hasImage && !hasVideo) {
-    candidates = [...PDF_FORMATS, OPTIMIZE_META];
+    candidates = [
+      valid.length > 1 ? COMBINE_PDF_META : SMALLER_PDF_META,
+      ...PDF_PAGE_FORMATS,
+      OPTIMIZE_META,
+    ];
   } else if (hasPdf && hasImage && !hasVideo) {
     candidates = [
-      ...PDF_FORMATS.filter((format) => format.id === "pdf"),
+      COMBINE_PDF_META,
       ...IMAGE_FORMATS.filter((format) => format.id !== "pdf"),
       OPTIMIZE_META,
     ];
@@ -150,11 +165,14 @@ export async function buildFilterItems(
 
   const formatItems = candidates.map((fmt) => {
     const isOptimize = fmt.id === "optimize";
+    const isPdf = fmt.id === "pdf";
+    // Combining 2+ files into one PDF defaults to a lossless join; ⌥↩ opens quality/max-MB tuning.
+    const isLosslessCombine = isPdf && validItems.length > 1;
     const config: OperationConfig = {
       mode: isOptimize ? "optimize" : "convert",
       targetFormat: fmt.id,
       quality: null,
-      lossless: false,
+      lossless: isLosslessCombine,
       keepExif: true,
       skipIfLarger: isOptimize,
     };
@@ -162,19 +180,16 @@ export async function buildFilterItems(
     const firstBlocking = plans.find((p) => p.blockingError)?.blockingError ?? null;
     const firstWarning = plans.find((p) => p.warnings.length > 0)?.warnings[0] ?? null;
 
-    const isPdf = fmt.id === "pdf";
     const extLabel = fmt.id === "optimize" ? "same format" : outputExtensionLabel(fmt.id);
     const title = isOptimize
       ? pdfOnly
         ? "Optimize PDF (Best Effort)"
         : "Optimize (Keep Original Format)"
       : isPdf
-        ? pdfOnly
-          ? plans.length > 1
-            ? "Combine into Smaller PDF (.pdf)"
-            : "Convert to Smaller PDF (.pdf)"
-          : plans.length > 1
-            ? "Combine into PDF (.pdf)"
+        ? isLosslessCombine
+          ? "Combine into PDF (.pdf)"
+          : pdfOnly
+            ? "Convert to Smaller PDF (.pdf)"
             : `Convert to ${FORMAT_LABEL[fmt.id] ?? fmt.id.toUpperCase()} (${extLabel})`
         : pdfOnly
           ? `Convert Pages to ${FORMAT_LABEL[fmt.id] ?? fmt.id.toUpperCase()} (${extLabel})`
@@ -193,7 +208,9 @@ export async function buildFilterItems(
             ? `${plans[0].source.filename} (${plans[0].source.pageCount} ${pageWord}) → ${pdfName}`
             : `${plans[0].source.filename} → ${pdfName}`
           : `${plans.length} ${pdfOnly ? "PDFs" : "files"} (${formatBytes(totalBytes)}) → ${pdfName} (${totalPages} ${pageWord})`;
-      const pdfNote = `q=${DEFAULT_QUALITY.pdf} · ⌥↩ Set max MB size`;
+      const pdfNote = isLosslessCombine
+        ? "Lossless, full resolution · ⌥↩ Quality & max MB"
+        : `q=${DEFAULT_QUALITY.pdf} · ⌥↩ Set max MB size`;
       subtitle = firstWarning ? `${preview} · ⚠ ${firstWarning}` : `${preview} · ${pdfNote}`;
     } else {
       const preview =
@@ -221,7 +238,9 @@ export async function buildFilterItems(
         valid: true,
         arg: `format:${fmt.id}\t${rawJoined}`,
         subtitle: isPdf
-          ? "Open advanced UI for PDF (set max MB size, quality, ⌘P size preview)"
+          ? isLosslessCombine
+            ? `Advanced PDF: set quality (e.g. ${DEFAULT_QUALITY.pdf}) and optional max MB, ⌘P size preview`
+            : "Open advanced UI for PDF (set max MB size, quality, ⌘P size preview)"
           : `Open advanced UI for ${FORMAT_LABEL[fmt.id] ?? fmt.id.toUpperCase()} (quality, metadata, ⌘P size preview)`,
         variables: {
           target_format: fmt.id,
@@ -255,7 +274,7 @@ export async function buildFilterItems(
       valid: !firstBlocking,
       variables: {
         target_format: fmt.id,
-        lossless: "0",
+        lossless: isLosslessCombine ? "1" : "0",
         selected_files: rawJoined,
       },
       mods,

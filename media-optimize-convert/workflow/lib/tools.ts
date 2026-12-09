@@ -37,6 +37,8 @@ export const INSTALL_HINTS: Readonly<Record<string, string>> = {
   qpdf: "brew install qpdf",
   pdftoppm: "brew install poppler",
   pdfinfo: "brew install poppler",
+  pdfimages: "brew install poppler",
+  pdfunite: "brew install poppler",
 };
 
 export interface AvailableTools {
@@ -54,6 +56,8 @@ export interface AvailableTools {
   readonly qpdf: string | null;
   readonly pdftoppm: string | null;
   readonly pdfinfo: string | null;
+  readonly pdfimages: string | null;
+  readonly pdfunite: string | null;
 }
 
 export function missingHint(name: string): string {
@@ -209,5 +213,7 @@ export function detectTools(): AvailableTools {
     qpdf: findExecutable("qpdf"),
     pdftoppm: findExecutable("pdftoppm"),
     pdfinfo: findExecutable("pdfinfo"),
+    pdfimages: findExecutable("pdfimages"),
+    pdfunite: findExecutable("pdfunite"),
   };
 }

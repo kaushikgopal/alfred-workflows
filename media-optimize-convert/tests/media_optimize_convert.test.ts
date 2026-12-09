@@ -9,13 +9,23 @@ import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { buildFfmpegArgs, buildGsOptimizeArgs, executeItem } from "../workflow/lib/engine.ts";
-import { renderPdfPagesToPngs } from "../workflow/lib/pdf_renderer.ts";
+import {
+  choosePageRenderDpi,
+  parsePdfImagePpi,
+  renderPdfPagesToPngs,
+} from "../workflow/lib/pdf_renderer.ts";
 import { atomicMoveNoClobber } from "../workflow/lib/publication.ts";
 import {
+  buildPdfFromImages,
   buildPdfFromJpegs,
   executePdfBatch,
   parseJpegHeader,
+  parseJpegInfo,
+  pdfImageFromJpeg,
+  pdfImageFromPng,
 } from "../workflow/lib/pdf.ts";
+import { orientationMatrix } from "../workflow/lib/pdf_writer.ts";
+import zlib from "node:zlib";
 import {
   computePdfImageBudgetBytes,
   parseMaxSizeMb,
@@ -565,6 +575,8 @@ exit 2`,
       qpdf: null,
       pdftoppm: null,
       pdfinfo: null,
+      pdfimages: null,
+      pdfunite: null,
     };
     const img = await probeImage(fixtures.png, tools);
     const plans = planBatch([img], { mode: "convert", targetFormat: "webp" }, noBrew);
@@ -1888,5 +1900,303 @@ exit 9`,
       assert.equal(initJson.update.ids.convert_btn.text, "Create Smaller PDF");
       assert.match(initJson.update.ids.summary_label.text, /Max 1 MB/);
     });
+  });
+  it("embeds PNG and JPEG pages losslessly with orientation, palette, and alpha", () => {
+    const crcTable = Array.from({ length: 256 }, (_, n) => {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      return c >>> 0;
+    });
+    const crc32 = (buf: Buffer): number => {
+      let c = 0xffffffff;
+      for (const byte of buf) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    };
+    const chunk = (type: string, data: Buffer): Buffer => {
+      const len = Buffer.alloc(4);
+      len.writeUInt32BE(data.length);
+      const typed = Buffer.concat([Buffer.from(type, "latin1"), data]);
+      const crc = Buffer.alloc(4);
+      crc.writeUInt32BE(crc32(typed));
+      return Buffer.concat([len, typed, crc]);
+    };
+    const png = (w: number, h: number, colorType: number, depth: number, rows: Buffer[], extra: Buffer[] = []): Buffer => {
+      const ihdr = Buffer.alloc(13);
+      ihdr.writeUInt32BE(w, 0);
+      ihdr.writeUInt32BE(h, 4);
+      ihdr[8] = depth;
+      ihdr[9] = colorType;
+      const raw = Buffer.concat(rows.map((row) => Buffer.concat([Buffer.from([0]), row])));
+      return Buffer.concat([
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        chunk("IHDR", ihdr),
+        ...extra,
+        chunk("IDAT", zlib.deflateSync(raw)),
+        chunk("IEND", Buffer.alloc(0)),
+      ]);
+    };
+
+    // Opaque RGB reuses the PNG's compressed IDAT stream verbatim.
+    const rgbPng = png(2, 1, 2, 8, [Buffer.from([255, 0, 0, 0, 0, 255])]);
+    const rgb = pdfImageFromPng(rgbPng);
+    assert.ok(rgb);
+    assert.equal(rgb.softMask, null);
+    assert.equal(rgb.image.filter, "FlateDecode");
+    assert.match(rgb.image.decodeParms ?? "", /\/Predictor 15 \/Colors 3 \/BitsPerComponent 8 \/Columns 2/);
+
+    // Palette PNGs keep their palette as an /Indexed color space.
+    const palette = pdfImageFromPng(
+      png(2, 1, 3, 8, [Buffer.from([0, 1])], [chunk("PLTE", Buffer.from([255, 0, 0, 0, 255, 0]))]),
+    );
+    assert.ok(palette);
+    assert.equal(palette.colorSpace.kind, "indexed");
+
+    // RGBA splits into color + soft mask whose decoded bytes match the source exactly.
+    const rgba = pdfImageFromPng(png(2, 1, 6, 8, [Buffer.from([10, 20, 30, 128, 40, 50, 60, 255])]));
+    assert.ok(rgba?.softMask);
+    const unpredict = (data: Buffer, rowBytes: number, bpp: number): number[] => {
+      const inflated = zlib.inflateSync(data);
+      const out: number[] = [];
+      for (let i = 0, y = 0; i < inflated.length; i += rowBytes + 1, y++) {
+        const filter = inflated[i];
+        for (let x = 0; x < rowBytes; x++) {
+          const left = x >= bpp ? out[y * rowBytes + x - bpp] : 0;
+          const up = y > 0 ? out[(y - 1) * rowBytes + x] : 0;
+          const upLeft = y > 0 && x >= bpp ? out[(y - 1) * rowBytes + x - bpp] : 0;
+          const p = left + up - upLeft;
+          const paeth =
+            Math.abs(p - left) <= Math.abs(p - up) && Math.abs(p - left) <= Math.abs(p - upLeft)
+              ? left
+              : Math.abs(p - up) <= Math.abs(p - upLeft) ? up : upLeft;
+          const predictor = [0, left, up, (left + up) >> 1, paeth][filter];
+          out.push((inflated[i + 1 + x] + predictor) & 0xff);
+        }
+      }
+      return out;
+    };
+    assert.deepEqual(unpredict(rgba.image.data, 6, 3), [10, 20, 30, 40, 50, 60]);
+    assert.deepEqual(unpredict(rgba.softMask.data, 2, 1), [128, 255]);
+
+    // Fully opaque alpha drops the soft mask; tRNS and interlaced PNGs need a re-encode first.
+    assert.equal(pdfImageFromPng(png(1, 1, 6, 8, [Buffer.from([1, 2, 3, 255])]))?.softMask, null);
+    assert.equal(
+      pdfImageFromPng(png(1, 1, 2, 8, [Buffer.from([1, 2, 3])], [chunk("tRNS", Buffer.from([0, 1, 0, 2, 0, 3]))])),
+      null,
+    );
+
+    // JPEG passthrough reads EXIF orientation and draws rotated pages upright.
+    const jpgBuf = fs.readFileSync(fixtures.jpg);
+    const info = parseJpegInfo(jpgBuf);
+    assert.ok(info);
+    const jpegPage = pdfImageFromJpeg(jpgBuf);
+    assert.ok(jpegPage);
+    assert.equal(jpegPage.image.data, jpgBuf);
+    assert.equal(jpegPage.orientation, info.orientation);
+    assert.deepEqual(orientationMatrix(6, 180, 320), [0, -320, 180, 0, 0, 320]);
+    const rotatedPdf = buildPdfFromImages([{ ...jpegPage, orientation: 6 }]).toString("latin1");
+    assert.match(rotatedPdf, /\/MediaBox \[0 0 180 320\]/);
+    assert.match(rotatedPdf, /q 0 -320 180 0 0 320 cm \/Im0 Do Q/);
+
+    const mixedPdf = buildPdfFromImages([jpegPage, rgb, palette, rgba]);
+    assert.ok(mixedPdf.includes(jpgBuf), "JPEG bytes must be embedded verbatim");
+    assert.match(mixedPdf.toString("latin1"), /\/Count 4/);
+    assert.match(mixedPdf.toString("latin1"), /\/SMask \d+ 0 R/);
+  });
+
+  it("renders scanned PDF pages at their native image resolution", () => {
+    const listing = [
+      "page   num  type   width height color comp bpc  enc interp  object ID x-ppi y-ppi size ratio",
+      "--------------------------------------------------------------------------------------------",
+      "   1     0 image    1877  2481  rgb     3   8  jpeg   yes        8  0    72    72  352K 2.6%",
+      "   2     1 image     918  1188  icc     3   8  image  no        63  0   142   142  273K 8.6%",
+      "   2     2 smask     918  1188  gray    1   8  image  no        64  0   142   142  2K 0.1%",
+      "   3     3 image    9000  9000  rgb     3   8  jpeg   no        70  0   900   900  9M 1%",
+    ].join("\n");
+    const ppi = parsePdfImagePpi(listing);
+    assert.deepEqual([...ppi.entries()], [[1, 72], [2, 142], [3, 900]]);
+    assert.equal(choosePageRenderDpi(ppi.get(1)), 72);
+    assert.equal(choosePageRenderDpi(ppi.get(2)), 142);
+    assert.equal(choosePageRenderDpi(ppi.get(3)), 300);
+    assert.equal(choosePageRenderDpi(undefined), 150);
+  });
+
+  it("combines PDFs and images losslessly by default and keeps re-encoded PDFs from growing", async (t) => {
+    if (!tools.qpdf && !tools.pdfunite && !tools.gs) {
+      t.skip("No PDF join tool installed");
+      return;
+    }
+    await withTempDir(async (d) => {
+      // Low-quality 72 PPI "scans": the old pipeline rendered them at 150 DPI and re-encoded at q85.
+      const scanJpg = path.join(d, "scan.jpg");
+      execFileSync("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "30", "-Z", "1200", fixtures.jpg, "--out", scanJpg]);
+      const scanBytes = fs.readFileSync(scanJpg);
+      const scanHdr = parseJpegHeader(scanBytes);
+      assert.ok(scanHdr);
+      const scanA = path.join(d, "scan a.pdf");
+      const scanB = path.join(d, "scan b.pdf");
+      fs.writeFileSync(scanA, buildPdfFromJpegs([{ jpegBytes: scanBytes, ...scanHdr }]));
+      fs.writeFileSync(scanB, buildPdfFromJpegs([{ jpegBytes: scanBytes, ...scanHdr }, { jpegBytes: scanBytes, ...scanHdr }]));
+      const inputBytes = fs.statSync(scanA).size + fs.statSync(scanB).size;
+
+      // 1. Two PDFs: Convert lists "Combine into PDF" first, lossless by default, no "Smaller" option.
+      const filterJson = JSON.parse(
+        execFileSync(process.execPath, [path.join(WORKFLOW_DIR, "bin", "convert_filter.ts")], {
+          encoding: "utf8",
+          env: { ...process.env, selected_files: `${scanA}\t${scanB}` },
+        }),
+      ) as {
+        items: Array<{
+          arg: string;
+          title: string;
+          subtitle: string;
+          variables?: Record<string, string>;
+          mods?: { alt?: { arg: string; subtitle: string } };
+        }>;
+      };
+      const combine = filterJson.items[0];
+      assert.equal(combine.arg, "pdf");
+      assert.equal(combine.title, "Combine into PDF (.pdf)");
+      assert.equal(combine.variables?.lossless, "1");
+      assert.match(combine.subtitle, /Lossless, full resolution/);
+      assert.equal(combine.mods?.alt?.arg, `format:pdf\t${scanA}\t${scanB}`);
+      assert.match(combine.mods?.alt?.subtitle ?? "", /quality .* max MB/);
+      assert.ok(!filterJson.items.some((item) => /Smaller/.test(item.title)));
+
+      // 2. ↩︎ joins the PDFs without touching page content.
+      const joinPayload = JSON.parse(
+        execFileSync(process.execPath, [path.join(WORKFLOW_DIR, "bin", "convert_action.ts"), "pdf"], {
+          encoding: "utf8",
+          env: { ...process.env, selected_files: `${scanA}\t${scanB}`, lossless: "1" },
+        }),
+      ) as { alfredworkflow: { arg: string; variables: { notif_title: string } } };
+      assert.match(joinPayload.alfredworkflow.variables.notif_title, /Created PDF \(3 pages\)/);
+      const joined = fs.readFileSync(joinPayload.alfredworkflow.arg);
+      assert.ok(joined.includes(scanBytes), "Joined PDF must keep the original JPEG stream");
+      assert.ok(joined.length <= inputBytes + 4096, `Joined ${joined.length} B vs inputs ${inputBytes} B`);
+
+      // 3. Images + PDF: full-resolution JPEG passthrough plus the original PDF pages, in order.
+      const png = copyFixture("png", d);
+      const jpg = copyFixture("jpg", d);
+      const mixedFilter = JSON.parse(
+        execFileSync(process.execPath, [path.join(WORKFLOW_DIR, "bin", "convert_filter.ts")], {
+          encoding: "utf8",
+          env: { ...process.env, selected_files: `${jpg}\t${scanA}\t${png}` },
+        }),
+      ) as { items: Array<{ arg: string; title: string; variables?: Record<string, string> }> };
+      assert.equal(mixedFilter.items[0].arg, "pdf");
+      assert.equal(mixedFilter.items[0].title, "Combine into PDF (.pdf)");
+      assert.equal(mixedFilter.items[0].variables?.lossless, "1");
+
+      const mixedItems = await Promise.all([jpg, scanA, png].map((file) => probeMedia(file, tools)));
+      const losslessCfg: OperationConfig = { mode: "convert", targetFormat: "pdf", lossless: true, keepExif: true };
+      const mixedPlans = planBatch(mixedItems, losslessCfg, tools);
+      assert.ok(mixedPlans.every((plan) => plan.lossless && plan.modeLabel === "PDF · Lossless"));
+      const mixed = await executePdfBatch(mixedPlans, losslessCfg, tools);
+      assert.equal(mixed.status, "ok", mixed.message);
+      assert.equal(mixed.pageCount, 3);
+      assert.equal(mixed.outputFilename, "combined-3.pdf");
+      assert.deepEqual(mixed.pageResults.map((r) => r.pageNumber), [1, 2, 3]);
+      assert.match(mixed.pageResults[1].message, /kept original \(lossless\)/);
+      const mixedBytes = fs.readFileSync(mixed.outputPath ?? "");
+      assert.ok(mixedBytes.includes(fs.readFileSync(jpg)), "Image JPEG must be embedded verbatim");
+      assert.ok(mixedBytes.includes(scanBytes), "PDF page images must be kept verbatim");
+      if (tools.pdfinfo) {
+        assert.match(execFileSync(tools.pdfinfo, [mixed.outputPath ?? ""], { encoding: "utf8" }), /Pages:\s+3/);
+      }
+
+      // 4. Advanced mode (q85, no cap) must not inflate scans: the old pipeline grew them ~4x.
+      if (tools.pdftoppm || tools.gs) {
+        const items = await Promise.all([scanA, scanB].map((file) => probeMedia(file, tools)));
+        const lossyCfg: OperationConfig = {
+          mode: "convert",
+          targetFormat: "pdf",
+          quality: parseQuality("85", "pdf"),
+          keepExif: false,
+        };
+        const lossy = await executePdfBatch(planBatch(items, lossyCfg, tools), lossyCfg, tools, true);
+        assert.equal(lossy.status, "ok", lossy.message);
+        assert.equal(lossy.pageCount, 3);
+        assert.ok(lossy.outputBytes !== null && lossy.outputBytes <= inputBytes + 4096,
+          `Re-encoded ${lossy.outputBytes} B must not exceed inputs ${inputBytes} B`);
+
+        // A max-MB cap in advanced mode still shrinks below the inputs.
+        const capCfg: OperationConfig = { ...lossyCfg, maxSizeMb: validMaxSizeMb(String((inputBytes * 0.5) / (1024 * 1024))) };
+        const capped = await executePdfBatch(planBatch(items, capCfg, tools), capCfg, tools, true);
+        assert.equal(capped.status, "ok", capped.message);
+        assert.ok(capped.outputBytes !== null && capped.outputBytes <= inputBytes * 0.5,
+          `Capped ${capped.outputBytes} B must fit ${Math.round(inputBytes * 0.5)} B`);
+      }
+
+      // 5. ⌥↩ advanced UI starts lossy so quality and Max MB are editable; Lossless disables Max MB.
+      const bridge = path.join(WORKFLOW_DIR, "convert.alfredui", "scripts", "bridge.sh");
+      interface AdvancedUi {
+        variables: { lossless: string; quality: string };
+        update: {
+          ids: {
+            lossless_check: { enabled: boolean; checked: boolean };
+            quality_field: { enabled: boolean };
+            max_size_field: { hidden: boolean; enabled: boolean };
+            summary_label: { text: string };
+          };
+        };
+      }
+      const advanced = JSON.parse(
+        execFileSync(bridge, ["init", "pdf", "85", "1", "1", "max_size_mb=", `format:pdf\t${scanA}\t${scanB}`], {
+          encoding: "utf8",
+        }),
+      ) as AdvancedUi;
+      assert.equal(advanced.variables.lossless, "0");
+      assert.equal(advanced.variables.quality, "85");
+      assert.equal(advanced.update.ids.lossless_check.enabled, true);
+      assert.equal(advanced.update.ids.quality_field.enabled, true);
+      assert.equal(advanced.update.ids.max_size_field.enabled, true);
+
+      const losslessUi = JSON.parse(
+        execFileSync(bridge, ["refresh", "pdf", "85", "1", "1", "max_size_mb=1", scanA, scanB], { encoding: "utf8" }),
+      ) as AdvancedUi;
+      assert.equal(losslessUi.update.ids.lossless_check.checked, true);
+      assert.equal(losslessUi.update.ids.quality_field.enabled, false);
+      assert.equal(losslessUi.update.ids.max_size_field.enabled, false);
+      assert.match(losslessUi.update.ids.summary_label.text, /Lossless join/);
+    });
+  });
+
+  it("plans lossless PDF joins without page renderers and blocks when no join tool exists", () => {
+    const pdf = (name: string): MediaInfo => ({
+      path: `/tmp/${name}`,
+      filename: name,
+      sizeBytes: 100_000,
+      ext: "pdf",
+      formatName: "pdf",
+      mediaKind: "pdf",
+      width: 612,
+      height: 792,
+      pageCount: 1,
+      durationSec: null,
+      hasAudio: false,
+      hasAlpha: false,
+      isAnimated: false,
+      iccProfile: null,
+      error: null,
+    });
+    const noPdfTools: AvailableTools = {
+      ...tools,
+      gs: null,
+      qpdf: null,
+      pdftoppm: null,
+      pdfunite: null,
+      magick: null,
+    };
+    const cfg: OperationConfig = { mode: "convert", targetFormat: "pdf", lossless: true };
+    const blocked = planBatch([pdf("a.pdf"), pdf("b.pdf")], cfg, noPdfTools, () => false);
+    assert.match(blocked[0].blockingError ?? "", /brew install poppler/);
+
+    const unitedOnly = planBatch([pdf("a.pdf"), pdf("b.pdf")], cfg, { ...noPdfTools, pdfunite: "/opt/homebrew/bin/pdfunite" }, () => false);
+    assert.deepEqual(unitedOnly.map((plan) => plan.blockingError), [null, null]);
+    assert.deepEqual(unitedOnly.map((plan) => plan.modeLabel), ["PDF · Lossless", "PDF · Lossless"]);
+
+    // A max-MB target always re-encodes, even when lossless was requested.
+    const capped = planBatch([pdf("a.pdf")], { ...cfg, maxSizeMb: validMaxSizeMb("1") }, tools, () => false);
+    assert.equal(capped[0].lossless, false);
   });
 });
