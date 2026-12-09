@@ -11,6 +11,13 @@
 //   { kind: "countdown", mode: "until" | "since", target, unit }
 //   { kind: "countdown", mode: "between", from, to, unit }
 //   { kind: "countdown", mode: "left", period, unit }
+//   { kind: "date", dateSpec }
+//   { kind: "help" }
+//
+// dateSpec variants:
+//   { kind: "relative", dayOffset }
+//   { kind: "weekday", weekday }        // next occurrence strictly after today (0 = Sunday)
+//   { kind: "absolute", year | null, month, day }
 
 const MONTHS = {
   jan: 1, january: 1,
@@ -33,6 +40,16 @@ const UNIT_MS = {
   h: 3600000, hr: 3600000, hrs: 3600000, hour: 3600000, hours: 3600000,
   d: 86400000, day: 86400000, days: 86400000,
   w: 604800000, wk: 604800000, wks: 604800000, week: 604800000, weeks: 604800000,
+};
+
+const WEEKDAYS = {
+  sun: 0, sunday: 0,
+  mon: 1, monday: 1,
+  tue: 2, tues: 2, tuesday: 2,
+  wed: 3, weds: 3, wednesday: 3,
+  thu: 4, thur: 4, thurs: 4, thursday: 4,
+  fri: 5, friday: 5,
+  sat: 6, saturday: 6,
 };
 
 function parseDurationMs(text) {
@@ -152,6 +169,19 @@ function parseOffset(text) {
     }
   }
 
+  // 2b. Natural language "<duration> from now [in <place>]" (alias of "in <duration>")
+  const fromNowMatch = text.match(/^(?:in\s+)?(.+?)\s+from\s+now(?:\s+(?:in|at)\s+(.+))?$/i);
+  if (fromNowMatch) {
+    const ms = parseDurationMs(fromNowMatch[1]);
+    if (ms !== null) {
+      return {
+        kind: "offset",
+        deltaMs: ms,
+        placeQuery: fromNowMatch[2] ? fromNowMatch[2].trim() : null,
+      };
+    }
+  }
+
   // 3. Natural language "<duration> ago [in <place>]"
   const agoMatch = text.match(/^(.+?)\s+ago(?:\s+(?:in|at)\s+(.+))?$/i);
   if (agoMatch) {
@@ -234,6 +264,15 @@ function parseLeadingDateSpec(text) {
     return { dateSpec: { kind: "relative", dayOffset }, rest: rel[2].trim() };
   }
 
+  // "next friday" -> next occurrence strictly after today
+  const nextDow = text.match(/^next\s+([a-z]+)\b(.*)$/i);
+  if (nextDow && WEEKDAYS[nextDow[1].toLowerCase()] !== undefined) {
+    return {
+      dateSpec: { kind: "weekday", weekday: WEEKDAYS[nextDow[1].toLowerCase()] },
+      rest: nextDow[2].trim(),
+    };
+  }
+
   // ISO date: YYYY-MM-DD
   const iso = text.match(/^(\d{4})-(\d{2})-(\d{2})\b(.*)$/);
   if (iso) {
@@ -246,6 +285,24 @@ function parseLeadingDateSpec(text) {
       },
       rest: iso[4].trim(),
     };
+  }
+
+  // US slash date: MM/DD[/YYYY or /YY]; DD/MM when the first number cannot be a month
+  const slash = text.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?(?![\d/])(.*)$/);
+  if (slash) {
+    let month = Number(slash[1]);
+    let day = Number(slash[2]);
+    if (month > 12 && day <= 12) {
+      [month, day] = [day, month];
+    }
+    const rawYear = slash[3];
+    const year = rawYear ? (rawYear.length === 2 ? 2000 + Number(rawYear) : Number(rawYear)) : null;
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return {
+        dateSpec: { kind: "absolute", year, month, day },
+        rest: slash[4].trim(),
+      };
+    }
   }
 
   // "Dec 25 [2026]" or "December 25th, 2026"
@@ -304,9 +361,13 @@ function normalizeCountdownUnit(raw) {
 function parseCountdown(text) {
   const cleaned = text.replace(/^how\s+many\s+/i, "").trim();
 
-  // 1. Calendar remainders: "days left in month", "hours left in today", "weeks left in this year"
+  // 1. Calendar remainders: "days left in month", "hours left in today", "weeks left in this year",
+  //    "days left this month", "days remaining in the week"
   const leftMatch = cleaned.match(
-    /^(?:(days?|weeks?|wks?|months?|mos?|hours?|hrs?|time)\s+)?left\s+in\s+(?:this\s+|the\s+)?(today|day|week|month|year)$/i
+    /^(?:(days?|weeks?|wks?|months?|mos?|hours?|hrs?|time)\s+)?(?:left|remaining)\s+(?:in\s+(?:this\s+|the\s+)?|this\s+)(today|day|week|month|year)$/i
+  ) || cleaned.match(
+    // "end of month", "days until end of the month", "days left till end of the month", "time left to end of day"
+    /^(?:(days?|weeks?|wks?|months?|mos?|hours?|hrs?|time)\s+)?(?:(?:left|remaining)\s+)?(?:(?:till|until|til|to|countdown(?:\s+to)?)\s+)?(?:the\s+)?end\s+of\s+(?:the\s+|this\s+)?(today|day|week|month|year)$/i
   );
   if (leftMatch) {
     const rawPeriod = leftMatch[2].toLowerCase();
@@ -451,6 +512,8 @@ function buildConvertFromRest(timeInfo, dateSpec, rest) {
 function parseQuery(rawInput) {
   const text = (rawInput || "").trim().replace(/\s+/g, " ");
   if (!text) return { kind: "pinned" };
+  if (/^(?:\?+|help|tips)$/i.test(text)) return { kind: "help" };
+
 
   const instant = parseIsoOrEpoch(text);
   if (instant) return instant;
@@ -466,6 +529,10 @@ function parseQuery(rawInput) {
 
   const conv = parseConvert(text);
   if (conv) return conv;
+
+  // Standalone date: "12/22/2026", "Dec 22 2026", "22 Dec 2026", "2026-12-22", "next friday", "tomorrow"
+  const dateSpec = parseExactDateSpec(text);
+  if (dateSpec) return { kind: "date", dateSpec };
 
   // Default: current time in a place (strip optional leading "time in", "in", "at")
   const placeQuery = text

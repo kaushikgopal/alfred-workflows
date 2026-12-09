@@ -27,15 +27,12 @@ function resolveDateInZone(dateSpec, nowDate, timeZone, tz) {
   if (!dateSpec) {
     return { year: nowParts.year, month: nowParts.month, day: nowParts.day };
   }
-  if (dateSpec.kind === "relative") {
-    const shifted = new Date(
-      Date.UTC(nowParts.year, nowParts.month - 1, nowParts.day + dateSpec.dayOffset)
-    );
-    return {
-      year: shifted.getUTCFullYear(),
-      month: shifted.getUTCMonth() + 1,
-      day: shifted.getUTCDate(),
-    };
+  if (dateSpec.kind === "relative" || dateSpec.kind === "weekday") {
+    return resolveRelativeDateSpec(dateSpec, {
+      year: nowParts.year,
+      month: nowParts.month,
+      day: nowParts.day,
+    });
   }
   return {
     year: dateSpec.year || nowParts.year,
@@ -288,13 +285,131 @@ function buildConversionHeroItem(date, fromPlace, toPlace, timeFormat, deps) {
   return item;
 }
 
+const TIP_GROUPS = [
+  {
+    title: "🌍 Time zones & places",
+    examples: ["tokyo", "5pm ldn in sf", "diff paris", "tokyo + 4 hours"],
+  },
+  {
+    title: "🧮 Date math & countdowns",
+    examples: ["2 days from now", "until Dec 25", "days left this month", "next friday"],
+  },
+  {
+    title: "📅 Date formats & timestamps",
+    examples: ["12/22/2026", "Dec 22 2026", "2026-03-15T14:30:00Z", "1700000000"],
+  },
+];
+
+const CHEAT_SHEET = [
+  "WORLD TIME · now …",
+  "",
+  "🌍 TIME ZONES & PLACES",
+  "  tokyo · in india · jfk · ist",
+  "  5pm ldn in sf · 14:30 tokyo to chennai",
+  "  5pm tomorrow in tokyo · 9am next friday in ldn",
+  "  diff paris · diff sf to chennai",
+  "",
+  "🧮 DATE MATH & COUNTDOWNS",
+  "  +2h30m · in 4 hours · 3 hours ago",
+  "  2 days from now · 2 weeks from now in tokyo",
+  "  until Dec 25 · since Jan 1 · until next friday",
+  "  days between Jan 1 and Jul 4",
+  "  days left this month · end of year · hours left in today",
+  "",
+  "📅 DATE FORMATS & TIMESTAMPS",
+  "  12/22/2026 · Dec 22 2026 · 22 Dec 2026 · 2026-12-22",
+  "  tomorrow · next friday",
+  "  2026-03-15T14:30:00Z · 1700000000 in tokyo",
+  "",
+  "Type now ? or now help to see this again.",
+].join("\n");
+
+function buildTipRow(title, subtitle, autocomplete) {
+  return {
+    title,
+    subtitle,
+    valid: false,
+    autocomplete,
+    icon: { path: "icon.png" },
+    text: { copy: autocomplete, largetype: CHEAT_SHEET },
+  };
+}
+
+function buildTipGroupItems() {
+  return TIP_GROUPS.map((group) =>
+    buildTipRow(
+      group.title,
+      `${group.examples.join(" · ")} · ⇥ to try · ⌘L cheat sheet`,
+      group.examples[0]
+    )
+  );
+}
+
+function buildHelpItems() {
+  const items = [
+    buildTipRow(
+      "World Time tips",
+      "⌘L for the full cheat sheet · ⇥ on any row fills in a working example",
+      "help"
+    ),
+  ];
+  for (let g = 0; g < TIP_GROUPS.length; g++) {
+    const group = TIP_GROUPS[g];
+    for (let i = 0; i < group.examples.length; i++) {
+      items.push(buildTipRow(group.examples[i], `${group.title} · ⇥ to try`, group.examples[i]));
+    }
+  }
+  return items;
+}
+
 function buildNotFoundItem(query) {
   return {
     title: `No location found for "${query}"`,
-    subtitle: "Try a city (Chennai, Beijing), country (India), airport (JFK), or timezone (IST, PST)",
+    subtitle: "Try a city (Chennai, Beijing), country (India), airport (JFK), or timezone (IST, PST) · ⌘L tips",
     valid: false,
     icon: { path: "icon.png" },
+    text: { copy: query, largetype: CHEAT_SHEET },
   };
+}
+
+function buildNotFoundItems(query) {
+  return [buildNotFoundItem(query), ...buildTipGroupItems()];
+}
+
+// Completions for a partially typed number, e.g. "2" or "2 d" -> "2 days from now".
+function numericSuggestions(query) {
+  const m = query.trim().match(/^(\d{1,3})(?:\s*(.*))?$/);
+  if (!m) return [];
+  const n = Number(m[1]);
+  const partial = (m[2] || "").toLowerCase();
+  const candidates = [`${n} days from now`, `${n} weeks from now`, `${n} hours ago`];
+  if (n >= 1 && n <= 12) candidates.push(`${n}pm in Tokyo`);
+  candidates.push(`in ${n} hours in London`);
+  const typed = `${n} ${partial}`.trim().toLowerCase();
+  const filtered = partial
+    ? candidates.filter((c) => c.toLowerCase().startsWith(typed) || c.toLowerCase().startsWith(`${n}${partial}`))
+    : candidates;
+  return filtered.length > 0 ? filtered : candidates;
+}
+
+function buildSuggestionItems(query, nowDate, config, placeIndex, deps) {
+  const suggestions = numericSuggestions(query);
+  // Preview each suggestion without side effects (no Quick Look files, no nested suggestions)
+  const previewDeps = { tz: deps.tz, sun: deps.sun, parser: deps.parser, noSuggestions: true };
+  return suggestions.map((suggestion) => {
+    let preview = "";
+    try {
+      const res = evaluateQuery(suggestion, nowDate, config, placeIndex, previewDeps);
+      if (res.items.length > 0 && res.items[0].valid !== false) preview = res.items[0].title;
+    } catch (_) {
+      preview = "";
+    }
+    return buildTipRow(
+      suggestion,
+      preview ? `→ ${preview} · ⇥ to use` : "⇥ to use",
+      suggestion
+    );
+  });
 }
 
 function isValidYmd(ymd) {
@@ -359,9 +474,18 @@ function plural(n, singular) {
   return `${n} ${Math.abs(n) === 1 ? singular : singular + "s"}`;
 }
 
+function resolveRelativeDateSpec(dateSpec, refYmd) {
+  if (dateSpec.kind === "weekday") {
+    const dow = new Date(ymdToUtcMs(refYmd)).getUTCDay();
+    const delta = (dateSpec.weekday - dow + 7) % 7 || 7;
+    return shiftYmd(refYmd, delta);
+  }
+  return shiftYmd(refYmd, dateSpec.dayOffset);
+}
+
 function resolveCountdownDateSpec(dateSpec, refYmd, direction) {
-  if (dateSpec.kind === "relative") {
-    return { ok: true, ymd: shiftYmd(refYmd, dateSpec.dayOffset) };
+  if (dateSpec.kind === "relative" || dateSpec.kind === "weekday") {
+    return { ok: true, ymd: resolveRelativeDateSpec(dateSpec, refYmd) };
   }
 
   if (dateSpec.year !== null) {
@@ -730,6 +854,112 @@ function buildCountdownResult(parsed, nowDate, localTz, tz) {
   };
 }
 
+function isoWeek(ymd) {
+  // ISO 8601 week: the week with the year's first Thursday is week 1
+  const d = new Date(ymdToUtcMs(ymd));
+  const dow = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dow);
+  const weekYear = d.getUTCFullYear();
+  const week = Math.ceil(((d.getTime() - Date.UTC(weekYear, 0, 1)) / 86400000 + 1) / 7);
+  return { weekYear, week };
+}
+
+function formatRfc2822(date, timeZone, tz) {
+  const p = tz.getZoneParts(date, timeZone);
+  const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short" }).format(
+    new Date(Date.UTC(p.year, p.month - 1, p.day))
+  );
+  const month = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short" }).format(
+    new Date(Date.UTC(p.year, p.month - 1, 1))
+  );
+  const off = tz.getOffsetMinutes(date, timeZone);
+  const sign = off < 0 ? "-" : "+";
+  const abs = Math.abs(off);
+  return `${weekday}, ${pad2Num(p.day)} ${month} ${p.year} ${pad2Num(p.hour)}:${pad2Num(p.minute)}:${pad2Num(p.second)} ${sign}${pad2Num(Math.floor(abs / 60))}${pad2Num(abs % 60)}`;
+}
+
+function buildFormatRow(value, label, largetype) {
+  return {
+    title: value,
+    subtitle: `${label} · ↩ to copy`,
+    arg: value,
+    valid: true,
+    icon: { path: "icons/convert.png" },
+    text: { copy: value, largetype: largetype || value },
+  };
+}
+
+function buildDateFormatResult(dateSpec, nowDate, localTz, tz) {
+  const nowParts = tz.getZoneParts(nowDate, localTz);
+  const todayYmd = { year: nowParts.year, month: nowParts.month, day: nowParts.day };
+  const resolved = resolveCountdownDateSpec(dateSpec, todayYmd, "exact");
+  if (!resolved.ok) return [buildInvalidDateItem(resolved.label)];
+  const ymd = resolved.ymd;
+
+  const longDate = new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(ymdToUtcMs(ymd)));
+  const iso = formatIsoYmd(ymd);
+  const usShort = `${pad2Num(ymd.month)}/${pad2Num(ymd.day)}/${ymd.year}`;
+  const euShort = `${pad2Num(ymd.day)}/${pad2Num(ymd.month)}/${ymd.year}`;
+  const compact = `${ymd.year}${pad2Num(ymd.month)}${pad2Num(ymd.day)}`;
+
+  const delta = daysBetweenYmd(todayYmd, ymd);
+  let relative;
+  if (delta === 0) relative = "Today";
+  else if (delta === 1) relative = "Tomorrow";
+  else if (delta === -1) relative = "Yesterday";
+  else if (delta > 0) relative = `In ${plural(delta, "day")}`;
+  else relative = `${plural(-delta, "day")} ago`;
+  const absDelta = Math.abs(delta);
+  const relDetail = [];
+  if (absDelta >= 7) relDetail.push(formatWeeksDays(absDelta));
+  if (absDelta >= 31) {
+    relDetail.push(formatCalendarSpan(delta >= 0 ? todayYmd : ymd, delta >= 0 ? ymd : todayYmd));
+  }
+  if (absDelta > 0) relDetail.push(plural(countWeekdays(todayYmd, ymd), "weekday"));
+
+  const { weekYear, week } = isoWeek(ymd);
+  const dayOfYear = daysBetweenYmd({ year: ymd.year, month: 1, day: 1 }, ymd) + 1;
+  const daysInYear = daysBetweenYmd({ year: ymd.year, month: 1, day: 1 }, { year: ymd.year + 1, month: 1, day: 1 });
+  const weekLabel = `Week ${week} · Day ${dayOfYear} of ${daysInYear}`;
+  const isoWeekStr = `${weekYear}-W${pad2Num(week)}-${new Date(ymdToUtcMs(ymd)).getUTCDay() || 7}`;
+
+  const midnight = tz.wallClockToDate(
+    { year: ymd.year, month: ymd.month, day: ymd.day, hour: 0, minute: 0, second: 0 },
+    localTz
+  );
+  const rfc = formatRfc2822(midnight, localTz, tz);
+  const unix = String(Math.floor(midnight.getTime() / 1000));
+
+  const summary = `${longDate}\n${relative}\n${weekLabel}`;
+  const relRow = buildFormatRow(relative, relDetail.length ? relDetail.join(" · ") : "Relative to today", summary);
+  relRow.arg = String(delta);
+  relRow.subtitle = `${relDetail.length ? relDetail.join(" · ") + " · " : ""}↩ copies day count (${delta})`;
+  relRow.text.copy = String(delta);
+
+  const weekRow = buildFormatRow(weekLabel, `ISO week ${isoWeekStr}`, summary);
+  weekRow.arg = isoWeekStr;
+  weekRow.subtitle = `ISO week date ${isoWeekStr} · ↩ to copy`;
+  weekRow.text.copy = isoWeekStr;
+
+  return [
+    buildFormatRow(longDate, "Long date", summary),
+    buildFormatRow(iso, "ISO 8601", summary),
+    buildFormatRow(usShort, "US short (MM/DD/YYYY)", summary),
+    buildFormatRow(euShort, "Day first (DD/MM/YYYY)", summary),
+    buildFormatRow(compact, "Compact (YYYYMMDD)", summary),
+    relRow,
+    weekRow,
+    buildFormatRow(rfc, "RFC 2822 (local midnight)", summary),
+    buildFormatRow(unix, "Unix epoch seconds (local midnight)", summary),
+  ];
+}
+
 const US_STATE_ABBREVS = new Set([
   "al", "ak", "az", "ar", "ca", "co", "ct", "de", "fl", "ga",
   "hi", "id", "il", "in", "ia", "ks", "ky", "la", "me", "md",
@@ -864,12 +1094,23 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
     shouldRerun = true;
     pushLocalAndHome(nowDate);
     pushPinned(nowDate);
+  } else if (parsed.kind === "help") {
+    items.push(...buildHelpItems());
+  } else if (parsed.kind === "date") {
+    items.push(...buildDateFormatResult(parsed.dateSpec, nowDate, localTz, tz));
   } else if (parsed.kind === "place") {
-    shouldRerun = true;
     const matches = placeIndex.searchPlaces(parsed.placeQuery, 8);
     if (matches.length === 0) {
-      items.push(buildNotFoundItem(parsed.placeQuery));
+      const suggestions = deps.noSuggestions
+        ? []
+        : buildSuggestionItems(parsed.placeQuery, nowDate, config, placeIndex, deps);
+      if (suggestions.length > 0) {
+        items.push(...suggestions, ...buildTipGroupItems());
+      } else {
+        items.push(...buildNotFoundItems(parsed.placeQuery));
+      }
     } else {
+      shouldRerun = true;
       for (let i = 0; i < matches.length; i++) {
         items.push(clockItem(nowDate, matches[i]));
       }
@@ -880,7 +1121,7 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
     if (parsed.placeQuery) {
       const matches = placeIndex.searchPlaces(parsed.placeQuery, 6);
       if (matches.length === 0) {
-        items.push(buildNotFoundItem(parsed.placeQuery));
+        items.push(...buildNotFoundItems(parsed.placeQuery));
       } else {
         for (let i = 0; i < matches.length; i++) {
           items.push(clockItem(targetDate, matches[i]));
@@ -904,9 +1145,9 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
     const toPlace = placeIndex.resolvePlace(parsed.toQuery);
 
     if (parsed.fromQuery && !fromPlace) {
-      items.push(buildNotFoundItem(parsed.fromQuery));
+      items.push(...buildNotFoundItems(parsed.fromQuery));
     } else if (!toPlace) {
-      items.push(buildNotFoundItem(parsed.toQuery));
+      items.push(...buildNotFoundItems(parsed.toQuery));
     } else {
       const fromShort = parsed.fromQuery ? makePlaceLabelShort(fromPlace) : localPlace.label;
       const toShort = makePlaceLabelShort(toPlace);
@@ -947,7 +1188,7 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
       ? placeIndex.resolvePlace(parsed.fromQuery)
       : localPlace;
     if (parsed.fromQuery && !fromPlace) {
-      items.push(buildNotFoundItem(parsed.fromQuery));
+      items.push(...buildNotFoundItems(parsed.fromQuery));
     } else {
       const dateYmd = resolveDateInZone(parsed.dateSpec, nowDate, fromPlace.tz, tz);
       const instant = tz.wallClockToDate(
@@ -965,7 +1206,7 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
       if (parsed.toQuery) {
         const targets = placeIndex.searchPlaces(parsed.toQuery, 6);
         if (targets.length === 0) {
-          items.push(buildNotFoundItem(parsed.toQuery));
+          items.push(...buildNotFoundItems(parsed.toQuery));
         } else {
           const primaryTarget = targets[0];
           items.push(
@@ -999,7 +1240,7 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
     if (parsed.toQuery) {
       const targets = placeIndex.searchPlaces(parsed.toQuery, 6);
       if (targets.length === 0) {
-        items.push(buildNotFoundItem(parsed.toQuery));
+        items.push(...buildNotFoundItems(parsed.toQuery));
       } else {
         for (let i = 0; i < targets.length; i++) {
           items.push(clockItem(parsed.date, targets[i]));

@@ -33,6 +33,7 @@ interface AlfredItem {
   title: string;
   subtitle: string;
   arg?: string;
+  autocomplete?: string;
   valid: boolean;
   icon: { path: string };
   quicklookurl?: string;
@@ -372,11 +373,25 @@ test("alfred: 24h_sec time format enables 1-second rerun and 24-hour clock", () 
   assert.equal(res.items[0].title, "04:00:00 (+1d) · Beijing, China");
 });
 
-test("alfred: unknown location returns helpful non-valid fallback item", () => {
+test("alfred: unknown location returns not-found row plus grouped, Tab-completable tip rows", () => {
   const res = alfred.evaluateQuery("in atlantisxyz", WINTER_NOW, baseConfig, placeIndex, deps);
-  assert.equal(res.items.length, 1);
-  assert.equal(res.items[0].valid, false);
-  assert.match(res.items[0].title, /No location found/);
+  assert.equal(res.rerun, undefined);
+  assert.deepEqual(res.items.map((i) => i.title), [
+    'No location found for "atlantisxyz"',
+    "🌍 Time zones & places",
+    "🧮 Date math & countdowns",
+    "📅 Date formats & timestamps",
+  ]);
+  assert.ok(res.items.every((i) => i.valid === false));
+  assert.deepEqual(res.items.slice(1).map((i) => i.autocomplete), ["tokyo", "2 days from now", "12/22/2026"]);
+  for (const item of res.items) {
+    assert.match(item.text?.largetype ?? "", /TIME ZONES & PLACES[\s\S]*DATE MATH & COUNTDOWNS[\s\S]*DATE FORMATS & TIMESTAMPS/);
+  }
+
+  // Unknown places inside other query kinds also get the tip rows
+  const conv = alfred.evaluateQuery("5pm in atlantisxyz", WINTER_NOW, baseConfig, placeIndex, deps);
+  assert.equal(conv.items.length, 4);
+  assert.match(conv.items[0].title, /No location found/);
 });
 
 test("places: includes accurate coordinates for cities and aliases, null for UTC", () => {
@@ -1449,4 +1464,236 @@ test("e2e JXA: countdown query runs via macOS osascript and returns valid Alfred
   assert.equal(parsed.items.length, 1);
   assert.equal(parsed.items[0].title, "364 days between Jan 1, 2026 and Dec 31, 2026");
   assert.equal(parsed.items[0].arg, "364 days");
+});
+
+// Wednesday, Dec 9, 2026 at 09:00 PST
+const DEC9 = new Date("2026-12-09T17:00:00Z");
+
+test("parser: natural date-math aliases, next <weekday>, standalone dates, and help", () => {
+  const day = 86400000;
+  assert.deepEqual(parser.parseQuery("2 days from now"), { kind: "offset", deltaMs: 2 * day, placeQuery: null });
+  assert.deepEqual(parser.parseQuery("30 days from now"), { kind: "offset", deltaMs: 30 * day, placeQuery: null });
+  assert.deepEqual(parser.parseQuery("2 weeks from now in tokyo"), {
+    kind: "offset",
+    deltaMs: 14 * day,
+    placeQuery: "tokyo",
+  });
+  assert.deepEqual(parser.parseQuery("in 3 hours from now"), { kind: "offset", deltaMs: 3 * 3600000, placeQuery: null });
+
+  const monthLeft = { kind: "countdown", mode: "left", period: "month", unit: "days" };
+  for (const q of [
+    "days left till end of the month",
+    "days left until end of month",
+    "days left this month",
+    "days until end of month",
+    "days till the end of this month",
+    "days remaining in the month",
+    "how many days left this month",
+  ]) {
+    assert.deepEqual(parser.parseQuery(q), monthLeft, q);
+  }
+  assert.deepEqual(parser.parseQuery("end of month"), { ...monthLeft, unit: null });
+  assert.deepEqual(parser.parseQuery("end of the year"), { kind: "countdown", mode: "left", period: "year", unit: null });
+  assert.deepEqual(parser.parseQuery("days left this week"), { kind: "countdown", mode: "left", period: "week", unit: "days" });
+  assert.deepEqual(parser.parseQuery("hours until end of day"), { kind: "countdown", mode: "left", period: "today", unit: "hours" });
+  // Existing forms are unchanged
+  assert.deepEqual(parser.parseQuery("days left in month"), monthLeft);
+
+  const friday = { kind: "weekday", weekday: 5 };
+  assert.deepEqual(parser.parseQuery("next friday"), { kind: "date", dateSpec: friday });
+  assert.deepEqual(parser.parseQuery("until next fri"), { kind: "countdown", mode: "until", target: friday, unit: null });
+  assert.deepEqual(parser.parseQuery("9am next friday in ldn"), {
+    kind: "convert",
+    hour: 9,
+    minute: 0,
+    second: 0,
+    dateSpec: friday,
+    fromQuery: null,
+    toQuery: "ldn",
+  });
+  // "next" followed by a non-weekday stays a place query
+  assert.deepEqual(parser.parseQuery("next door"), { kind: "place", placeQuery: "next door" });
+
+  const dec22 = { kind: "date", dateSpec: { kind: "absolute", year: 2026, month: 12, day: 22 } };
+  for (const q of ["12/22/2026", "12/22/26", "2026-12-22", "Dec 22 2026", "December 22nd, 2026", "22 Dec 2026"]) {
+    assert.deepEqual(parser.parseQuery(q), dec22, q);
+  }
+  // Day-first slash dates are accepted only when the first number cannot be a month
+  assert.deepEqual(parser.parseQuery("22/12/2026"), dec22);
+  assert.deepEqual(parser.parseQuery("03/04/2026"), {
+    kind: "date",
+    dateSpec: { kind: "absolute", year: 2026, month: 3, day: 4 },
+  });
+  assert.deepEqual(parser.parseQuery("tomorrow"), { kind: "date", dateSpec: { kind: "relative", dayOffset: 1 } });
+  assert.deepEqual(parser.parseQuery("until 12/25"), {
+    kind: "countdown",
+    mode: "until",
+    target: { kind: "absolute", year: null, month: 12, day: 25 },
+    unit: null,
+  });
+
+  for (const q of ["?", "??", "help", "HELP", "tips"]) {
+    assert.deepEqual(parser.parseQuery(q), { kind: "help" }, q);
+  }
+});
+
+test("alfred: '<dur> from now' and period-end aliases render like their canonical forms", () => {
+  const fromNow = alfred.evaluateQuery("2 days from now", DEC9, baseConfig, placeIndex, deps);
+  const inDur = alfred.evaluateQuery("in 2 days", DEC9, baseConfig, placeIndex, deps);
+  assert.deepEqual(fromNow, inDur);
+  assert.equal(fromNow.items[0].subtitle, "🏠 Local · UTC -8 · Dec 11, 2026");
+
+  const canonical = alfred.evaluateQuery("days left in month", DEC9, baseConfig, placeIndex, deps);
+  assert.equal(canonical.items[0].title, "22 days left in Dec 2026");
+  for (const q of ["days left till end of the month", "days left this month", "days until end of month"]) {
+    assert.deepEqual(alfred.evaluateQuery(q, DEC9, baseConfig, placeIndex, deps), canonical, q);
+  }
+  assert.equal(
+    alfred.evaluateQuery("end of year", DEC9, baseConfig, placeIndex, deps).items[0].title,
+    "22 days left in 2026"
+  );
+  assert.equal(
+    alfred.evaluateQuery("end of week", DEC9, baseConfig, placeIndex, deps).items[0].title,
+    "4 days left in this week"
+  );
+});
+
+test("alfred: 'next <weekday>' resolves to the next occurrence strictly after today", () => {
+  // Today is Wednesday, Dec 9, 2026
+  const fri = alfred.evaluateQuery("until next friday", DEC9, baseConfig, placeIndex, deps);
+  assert.equal(fri.items[0].title, "2 days until Dec 11, 2026");
+  const wed = alfred.evaluateQuery("until next wednesday", DEC9, baseConfig, placeIndex, deps);
+  assert.equal(wed.items[0].title, "7 days until Dec 16, 2026");
+  const conv = alfred.evaluateQuery("5pm next friday in tokyo", DEC9, baseConfig, placeIndex, deps);
+  assert.equal(conv.items[0].title, "5:00 PM Los Angeles → 10:00 AM (+1d) Tokyo");
+  assert.match(conv.items[0].subtitle, /Fri, Dec 11/);
+});
+
+test("alfred: standalone date returns copyable format rows", () => {
+  const expected = [
+    "Tuesday, December 22, 2026",
+    "2026-12-22",
+    "12/22/2026",
+    "22/12/2026",
+    "20261222",
+    "In 13 days",
+    "Week 52 · Day 356 of 365",
+    "Tue, 22 Dec 2026 00:00:00 -0800",
+    String(Date.UTC(2026, 11, 22, 8) / 1000),
+  ];
+  for (const q of ["12/22/2026", "2026-12-22", "Dec 22 2026", "22 Dec 2026"]) {
+    const res = alfred.evaluateQuery(q, DEC9, baseConfig, placeIndex, deps);
+    assert.deepEqual(res.items.map((i) => i.title), expected, q);
+    assert.equal(res.rerun, undefined, q);
+    assert.ok(res.items.every((i) => i.valid && i.arg && i.text?.copy === i.arg), q);
+  }
+
+  const res = alfred.evaluateQuery("12/22/2026", DEC9, baseConfig, placeIndex, deps);
+  const relRow = res.items[5];
+  assert.equal(relRow.arg, "13");
+  assert.equal(relRow.subtitle, "1 week, 6 days · 9 weekdays · ↩ copies day count (13)");
+  assert.equal(res.items[6].arg, "2026-W52-2");
+  assert.equal(res.items[0].text?.largetype, "Tuesday, December 22, 2026\nIn 13 days\nWeek 52 · Day 356 of 365");
+
+  const past = alfred.evaluateQuery("Jan 1 2026", DEC9, baseConfig, placeIndex, deps);
+  assert.equal(past.items[5].title, "342 days ago");
+  assert.equal(past.items[5].arg, "-342");
+  // ISO week-year differs from the calendar year on Jan 1, 2027 (Friday -> 2026-W53)
+  const jan1 = alfred.evaluateQuery("2027-01-01", DEC9, baseConfig, placeIndex, deps);
+  assert.equal(jan1.items[6].arg, "2026-W53-5");
+  assert.equal(
+    alfred.evaluateQuery("tomorrow", DEC9, baseConfig, placeIndex, deps).items[5].title,
+    "Tomorrow"
+  );
+
+  const bad = alfred.evaluateQuery("2/30/2026", DEC9, baseConfig, placeIndex, deps);
+  assert.equal(bad.items.length, 1);
+  assert.match(bad.items[0].title, /Invalid calendar date/);
+});
+
+test("alfred: standalone dates do not shadow existing date queries", () => {
+  assert.equal(
+    alfred.evaluateQuery("until Dec 25", DEC9, baseConfig, placeIndex, deps).items[0].title,
+    "16 days until Dec 25, 2026"
+  );
+  assert.equal(
+    alfred.evaluateQuery("since Jan 1", DEC9, baseConfig, placeIndex, deps).items[0].title,
+    "342 days since Jan 1, 2026"
+  );
+  assert.equal(
+    alfred.evaluateQuery("days between 12/1/2026 and 12/22/2026", DEC9, baseConfig, placeIndex, deps).items[0].title,
+    "21 days between Dec 1, 2026 and Dec 22, 2026"
+  );
+  assert.equal(
+    alfred.evaluateQuery("5pm Dec 22 2026 in tokyo", DEC9, baseConfig, placeIndex, deps).items[0].title,
+    "5:00 PM Los Angeles → 10:00 AM (+1d) Tokyo"
+  );
+  assert.equal(
+    alfred.evaluateQuery("9am 12/22/2026 ldn in sf", DEC9, baseConfig, placeIndex, deps).items[0].title,
+    "9:00 AM London → 1:00 AM San Francisco"
+  );
+  assert.equal(parser.parseQuery("1700000000").kind, "instant");
+});
+
+test("alfred: 'now ?' and 'now help' show grouped tips with autocomplete and cheat sheet", () => {
+  for (const q of ["?", "help"]) {
+    const res = alfred.evaluateQuery(q, DEC9, baseConfig, placeIndex, deps);
+    assert.equal(res.rerun, undefined);
+    assert.equal(res.items[0].title, "World Time tips");
+    assert.ok(res.items.length >= 10);
+    assert.ok(res.items.every((i) => i.valid === false && typeof i.autocomplete === "string" && i.autocomplete));
+    assert.match(res.items[0].text?.largetype ?? "", /^WORLD TIME/);
+    const groups = new Set(res.items.slice(1).map((i) => i.subtitle.split(" · ")[0]));
+    assert.deepEqual([...groups], ["🌍 Time zones & places", "🧮 Date math & countdowns", "📅 Date formats & timestamps"]);
+  }
+
+  // Every tip example must itself be a working query
+  const help = alfred.evaluateQuery("help", DEC9, baseConfig, placeIndex, deps);
+  for (const item of help.items.slice(1)) {
+    const res = alfred.evaluateQuery(item.autocomplete ?? "", DEC9, baseConfig, placeIndex, deps);
+    assert.ok(res.items.length > 0 && res.items[0].valid, `tip example should work: ${item.autocomplete}`);
+  }
+});
+
+test("alfred: partial numeric query 'now 2' suggests working completions instead of a dead end", () => {
+  const res = alfred.evaluateQuery("2", DEC9, baseConfig, placeIndex, deps);
+  const titles = res.items.map((i) => i.title);
+  assert.deepEqual(titles.slice(0, 5), [
+    "2 days from now",
+    "2 weeks from now",
+    "2 hours ago",
+    "2pm in Tokyo",
+    "in 2 hours in London",
+  ]);
+  assert.deepEqual(titles.slice(5), [
+    "🌍 Time zones & places",
+    "🧮 Date math & countdowns",
+    "📅 Date formats & timestamps",
+  ]);
+  assert.ok(!titles.some((t) => /No location found/.test(t)));
+  assert.equal(res.items[0].autocomplete, "2 days from now");
+  assert.equal(res.items[0].subtitle, "→ 9:00 AM · Los Angeles · ⇥ to use");
+  assert.equal(res.items[3].subtitle, "→ 2:00 PM Los Angeles → 7:00 AM (+1d) Tokyo · ⇥ to use");
+  assert.ok(res.items.every((i) => i.valid === false));
+
+  // Suggestions narrow as the user keeps typing
+  const narrowed = alfred.evaluateQuery("2 w", DEC9, baseConfig, placeIndex, deps);
+  assert.equal(narrowed.items[0].title, "2 weeks from now");
+  assert.equal(narrowed.items[1].title, "🌍 Time zones & places");
+
+  // No 13pm suggestion
+  const big = alfred.evaluateQuery("13", DEC9, baseConfig, placeIndex, deps);
+  assert.ok(!big.items.some((i) => /pm in Tokyo/.test(i.title)));
+});
+
+test("e2e JXA: help, standalone date, and partial numeric queries return valid Alfred JSON", () => {
+  for (const q of ["?", "help", "12/22/2026", "2", "days left this month", "2 days from now"]) {
+    const out = execFileSync("./world_time.js", [q], {
+      cwd: workflowDir,
+      encoding: "utf8",
+      env: { ...process.env, fetch_city_extras: "0" },
+    });
+    const parsed = JSON.parse(out) as AlfredResponse;
+    assert.ok(parsed.items.length > 0, q);
+  }
 });

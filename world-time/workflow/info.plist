@@ -92,7 +92,7 @@
 				<key>scriptfile</key>
 				<string>./world_time.js</string>
 				<key>subtext</key>
-				<string>Try: now in chennai · now 5pm ldn in sf · now diff paris · now +4h in tokyo</string>
+				<string>Try: now in chennai · now 5pm ldn in sf · now 2 days from now · now 12/22/2026 · now ?</string>
 				<key>title</key>
 				<string>World Time</string>
 				<key>type</key>
@@ -206,9 +206,12 @@ Instant offline world clock and Raycast-style timezone converter for Alfred. Run
 - `now 5pm in chennai` — Convert local time to Chennai
 - `now 5pm chennai` — Convert Chennai time to your local time
 - `now 5pm tomorrow in tokyo` / `now 9am 2026-07-01 ldn in sf` — Convert on a specific date
-- `now +2h30m` / `now in 4 hours in chennai` / `now tokyo + 4 hours` — Relative offsets
+- `now +2h30m` / `now in 4 hours in chennai` / `now 2 days from now` / `now tokyo + 4 hours` — Relative offsets
+- `now until Dec 25` / `now until next friday` / `now days left this month` / `now end of year` — Countdowns
+- `now 12/22/2026` / `now Dec 22 2026` / `now next friday` — One date in many copyable formats
 - `now diff paris` / `now diff sf to chennai` — Time difference
 - `now 2026-03-15T14:30:00Z` / `now 1700000000 in chennai` — ISO 8601 and Unix timestamps
+- `now ?` / `now help` — Grouped tips (`⇥` fills in an example, `⌘L` shows a cheat sheet)
 
 ### Actions
 
