@@ -117,6 +117,7 @@ const parser = loadCommonJs<{
   parseQuery(rawInput: string): Record<string, unknown>;
 }>(path.join(workflowDir, "lib/parser.js"));
 const alfred = loadCommonJs<{
+  GRAMMAR_LADDER: { shape: string; examples: string[] }[];
   evaluateQuery(
     rawQuery: string,
     nowDate: Date,
@@ -199,41 +200,29 @@ test("parser: parses all query forms cleanly", () => {
   assert.deepEqual(parser.parseQuery("now in beijing"), { kind: "place", placeQuery: "now in beijing" });
   assert.deepEqual(parser.parseQuery("time in india"), { kind: "place", placeQuery: "india" });
 
-  assert.deepEqual(parser.parseQuery("+2h30m"), {
-    kind: "offset",
-    deltaMs: 150 * 60000,
-    placeQuery: null,
+  const H = 3600000;
+  const shift = (days: number, ms: number, count = 1) => ({ months: 0, days, ms, count });
+  const fromNow = (toQuery: string | null, s: object) => ({
+    kind: "moment",
+    dateSpec: null,
+    time: null,
+    fromQuery: null,
+    toQuery,
+    shift: s,
   });
-  assert.deepEqual(parser.parseQuery("in 4 hours in chennai"), {
-    kind: "offset",
-    deltaMs: 4 * 3600000,
-    placeQuery: "chennai",
-  });
-  assert.deepEqual(parser.parseQuery("tokyo + 4 hours"), {
-    kind: "offset",
-    deltaMs: 4 * 3600000,
-    placeQuery: "tokyo",
-  });
-  assert.deepEqual(parser.parseQuery("3 hours ago in london"), {
-    kind: "offset",
-    deltaMs: -3 * 3600000,
-    placeQuery: "london",
-  });
-  assert.deepEqual(parser.parseQuery("in Berlin + 8 hours + 2 days + 50 seconds"), {
-    kind: "offset",
-    deltaMs: 2 * 86400000 + 8 * 3600000 + 50 * 1000,
-    placeQuery: "Berlin",
-  });
-  assert.deepEqual(parser.parseQuery("+ 8 hours - 30 minutes + 50 seconds"), {
-    kind: "offset",
-    deltaMs: 8 * 3600000 - 30 * 60000 + 50 * 1000,
-    placeQuery: null,
-  });
-  assert.deepEqual(parser.parseQuery("+ 2 days + 3h in tokyo"), {
-    kind: "offset",
-    deltaMs: 2 * 86400000 + 3 * 3600000,
-    placeQuery: "tokyo",
-  });
+  assert.deepEqual(parser.parseQuery("+2h30m"), fromNow(null, shift(0, 2.5 * H)));
+  assert.deepEqual(parser.parseQuery("in 4 hours in chennai"), fromNow("chennai", shift(0, 4 * H)));
+  assert.deepEqual(parser.parseQuery("tokyo + 4 hours"), fromNow("tokyo", shift(0, 4 * H)));
+  assert.deepEqual(parser.parseQuery("3 hours ago in london"), fromNow("london", shift(0, -3 * H)));
+  assert.deepEqual(
+    parser.parseQuery("in Berlin + 8 hours + 2 days + 50 seconds"),
+    fromNow("Berlin", shift(2, 8 * H + 50000, 3))
+  );
+  assert.deepEqual(
+    parser.parseQuery("+ 8 hours - 30 minutes + 50 seconds"),
+    fromNow(null, shift(0, 8 * H - 30 * 60000 + 50000, 3))
+  );
+  assert.deepEqual(parser.parseQuery("+ 2 days + 3h in tokyo"), fromNow("tokyo", shift(2, 3 * H, 2)));
 
   assert.deepEqual(parser.parseQuery("diff paris"), {
     kind: "diff",
@@ -246,42 +235,21 @@ test("parser: parses all query forms cleanly", () => {
     toQuery: "sf",
   });
 
-  assert.deepEqual(parser.parseQuery("5pm ldn in sf"), {
-    kind: "convert",
-    hour: 17,
-    minute: 0,
-    second: 0,
-    dateSpec: null,
-    fromQuery: "ldn",
-    toQuery: "sf",
+  const at = (hour: number, minute: number, dateSpec: object | null, fromQuery: string | null, toQuery: string | null) => ({
+    kind: "moment",
+    dateSpec,
+    time: { hour, minute, second: 0 },
+    fromQuery,
+    toQuery,
+    shift: { months: 0, days: 0, ms: 0, count: 0 },
   });
-  assert.deepEqual(parser.parseQuery("5pm in chennai"), {
-    kind: "convert",
-    hour: 17,
-    minute: 0,
-    second: 0,
-    dateSpec: null,
-    fromQuery: null,
-    toQuery: "chennai",
-  });
-  assert.deepEqual(parser.parseQuery("14:30 chennai"), {
-    kind: "convert",
-    hour: 14,
-    minute: 30,
-    second: 0,
-    dateSpec: null,
-    fromQuery: "chennai",
-    toQuery: null,
-  });
-  assert.deepEqual(parser.parseQuery("5pm tomorrow in tokyo"), {
-    kind: "convert",
-    hour: 17,
-    minute: 0,
-    second: 0,
-    dateSpec: { kind: "relative", dayOffset: 1 },
-    fromQuery: null,
-    toQuery: "tokyo",
-  });
+  assert.deepEqual(parser.parseQuery("5pm ldn in sf"), at(17, 0, null, "ldn", "sf"));
+  assert.deepEqual(parser.parseQuery("5pm in chennai"), at(17, 0, null, null, "chennai"));
+  assert.deepEqual(parser.parseQuery("14:30 chennai"), at(14, 30, null, "chennai", null));
+  assert.deepEqual(
+    parser.parseQuery("5pm tomorrow in tokyo"),
+    at(17, 0, { kind: "relative", dayOffset: 1 }, null, "tokyo")
+  );
 
   const iso = parser.parseQuery("2026-03-15T14:30:00Z in chennai");
   assert.equal(iso.kind, "instant");
@@ -373,25 +341,33 @@ test("alfred: 24h_sec time format enables 1-second rerun and 24-hour clock", () 
   assert.equal(res.items[0].title, "04:00:00 (+1d) · Beijing, China");
 });
 
-test("alfred: unknown location returns not-found row plus grouped, Tab-completable tip rows", () => {
+test("alfred: unknown place explains the reading, suggests a fix, and shows the grammar ladder", () => {
   const res = alfred.evaluateQuery("in atlantisxyz", WINTER_NOW, baseConfig, placeIndex, deps);
   assert.equal(res.rerun, undefined);
-  assert.deepEqual(res.items.map((i) => i.title), [
-    'No location found for "atlantisxyz"',
-    "🌍 Time zones & places",
-    "🧮 Date math & countdowns",
-    "📅 Date formats & timestamps",
-  ]);
+  assert.equal(res.items[0].title, 'No place called "atlantisxyz" · did you mean Atlantis?');
+  assert.match(res.items[0].subtitle, /^Read as: atlantisxyz \(place\?\) · ⇥ in Atlantis → /);
+  assert.equal(res.items[0].autocomplete, "in Atlantis");
+  assert.deepEqual(
+    res.items.slice(1).map((i) => i.title),
+    alfred.GRAMMAR_LADDER.map((rung) => rung.shape)
+  );
   assert.ok(res.items.every((i) => i.valid === false));
-  assert.deepEqual(res.items.slice(1).map((i) => i.autocomplete), ["tokyo", "2 days from now", "12/22/2026"]);
   for (const item of res.items) {
-    assert.match(item.text?.largetype ?? "", /TIME ZONES & PLACES[\s\S]*DATE MATH & COUNTDOWNS[\s\S]*DATE FORMATS & TIMESTAMPS/);
+    assert.match(item.text?.largetype ?? "", /^WORLD TIME\n\nnow ‹date› ‹time› ‹place› ± ‹duration› in ‹place›/);
   }
 
-  // Unknown places inside other query kinds also get the tip rows
-  const conv = alfred.evaluateQuery("5pm in atlantisxyz", WINTER_NOW, baseConfig, placeIndex, deps);
-  assert.equal(conv.items.length, 4);
-  assert.match(conv.items[0].title, /No location found/);
+  // The reading names what parsed and which place failed; the fix keeps the rest of the query
+  const conv = alfred.evaluateQuery("jan 1 +20d in londn", WINTER_NOW, baseConfig, placeIndex, deps);
+  assert.equal(conv.items[0].title, 'No place called "londn" · did you mean London?');
+  assert.match(conv.items[0].subtitle, /^Read as: date \+ ± duration ✓ · in londn \(place\?\) · ⇥ jan 1 \+20d in London → /);
+  assert.equal(conv.items[0].autocomplete, "jan 1 +20d in London");
+
+  // No close match: no suggestion, still the ladder
+  const none = alfred.evaluateQuery("5pm zzqx", WINTER_NOW, baseConfig, placeIndex, deps);
+  assert.equal(none.items[0].title, 'No place called "zzqx"');
+  assert.match(none.items[0].subtitle, /^Read as: time ✓ · zzqx \(place\?\) · try a city/);
+  assert.equal(none.items[0].autocomplete, undefined);
+  assert.equal(none.items.length, 1 + alfred.GRAMMAR_LADDER.length);
 });
 
 test("places: includes accurate coordinates for cities and aliases, null for UTC", () => {
@@ -1470,15 +1446,18 @@ test("e2e JXA: countdown query runs via macOS osascript and returns valid Alfred
 const DEC9 = new Date("2026-12-09T17:00:00Z");
 
 test("parser: natural date-math aliases, next <weekday>, standalone dates, and help", () => {
-  const day = 86400000;
-  assert.deepEqual(parser.parseQuery("2 days from now"), { kind: "offset", deltaMs: 2 * day, placeQuery: null });
-  assert.deepEqual(parser.parseQuery("30 days from now"), { kind: "offset", deltaMs: 30 * day, placeQuery: null });
-  assert.deepEqual(parser.parseQuery("2 weeks from now in tokyo"), {
-    kind: "offset",
-    deltaMs: 14 * day,
-    placeQuery: "tokyo",
+  const fromNow = (days: number, ms: number, toQuery: string | null) => ({
+    kind: "moment",
+    dateSpec: null,
+    time: null,
+    fromQuery: null,
+    toQuery,
+    shift: { months: 0, days, ms, count: 1 },
   });
-  assert.deepEqual(parser.parseQuery("in 3 hours from now"), { kind: "offset", deltaMs: 3 * 3600000, placeQuery: null });
+  assert.deepEqual(parser.parseQuery("2 days from now"), fromNow(2, 0, null));
+  assert.deepEqual(parser.parseQuery("30 days from now"), fromNow(30, 0, null));
+  assert.deepEqual(parser.parseQuery("2 weeks from now in tokyo"), fromNow(14, 0, "tokyo"));
+  assert.deepEqual(parser.parseQuery("in 3 hours from now"), fromNow(0, 3 * 3600000, null));
 
   const monthLeft = { kind: "countdown", mode: "left", period: "month", unit: "days" };
   for (const q of [
@@ -1499,17 +1478,16 @@ test("parser: natural date-math aliases, next <weekday>, standalone dates, and h
   // Existing forms are unchanged
   assert.deepEqual(parser.parseQuery("days left in month"), monthLeft);
 
-  const friday = { kind: "weekday", weekday: 5 };
+  const friday = { kind: "weekday", weekday: 5, which: "next" };
   assert.deepEqual(parser.parseQuery("next friday"), { kind: "date", dateSpec: friday });
   assert.deepEqual(parser.parseQuery("until next fri"), { kind: "countdown", mode: "until", target: friday, unit: null });
   assert.deepEqual(parser.parseQuery("9am next friday in ldn"), {
-    kind: "convert",
-    hour: 9,
-    minute: 0,
-    second: 0,
+    kind: "moment",
     dateSpec: friday,
+    time: { hour: 9, minute: 0, second: 0 },
     fromQuery: null,
     toQuery: "ldn",
+    shift: { months: 0, days: 0, ms: 0, count: 0 },
   });
   // "next" followed by a non-weekday stays a place query
   assert.deepEqual(parser.parseQuery("next door"), { kind: "place", placeQuery: "next door" });
@@ -1635,23 +1613,32 @@ test("alfred: standalone dates do not shadow existing date queries", () => {
   assert.equal(parser.parseQuery("1700000000").kind, "instant");
 });
 
-test("alfred: 'now ?' and 'now help' show grouped tips with autocomplete and cheat sheet", () => {
+test("alfred: 'now ?' and 'now help' show the grammar and a ladder of live examples", () => {
   for (const q of ["?", "help"]) {
     const res = alfred.evaluateQuery(q, DEC9, baseConfig, placeIndex, deps);
     assert.equal(res.rerun, undefined);
-    assert.equal(res.items[0].title, "World Time tips");
-    assert.ok(res.items.length >= 10);
+    assert.equal(res.items[0].title, "now ‹date› ‹time› ‹place› ± ‹duration› in ‹place›");
+    assert.deepEqual(
+      res.items.slice(1).map((i) => i.title),
+      alfred.GRAMMAR_LADDER.map((rung) => rung.shape)
+    );
     assert.ok(res.items.every((i) => i.valid === false && typeof i.autocomplete === "string" && i.autocomplete));
     assert.match(res.items[0].text?.largetype ?? "", /^WORLD TIME/);
-    const groups = new Set(res.items.slice(1).map((i) => i.subtitle.split(" · ")[0]));
-    assert.deepEqual([...groups], ["🌍 Time zones & places", "🧮 Date math & countdowns", "📅 Date formats & timestamps"]);
   }
 
-  // Every tip example must itself be a working query
+  // Each rung previews its first example live
   const help = alfred.evaluateQuery("help", DEC9, baseConfig, placeIndex, deps);
-  for (const item of help.items.slice(1)) {
-    const res = alfred.evaluateQuery(item.autocomplete ?? "", DEC9, baseConfig, placeIndex, deps);
-    assert.ok(res.items.length > 0 && res.items[0].valid, `tip example should work: ${item.autocomplete}`);
+  assert.equal(
+    help.items.find((i) => i.autocomplete === "jan 1 +20 days")?.subtitle,
+    "jan 1 +20 days → Wednesday, January 21, 2026 · 20 days after jan 1 · jan 1 +20d in tokyo · ⇥ try"
+  );
+
+  // Every example must itself be a working query
+  for (const rung of alfred.GRAMMAR_LADDER) {
+    for (const example of rung.examples) {
+      const res = alfred.evaluateQuery(example, DEC9, baseConfig, placeIndex, deps);
+      assert.ok(res.items.length > 0 && res.items[0].valid, `example should work: ${example}`);
+    }
   }
 });
 
@@ -1665,21 +1652,17 @@ test("alfred: partial numeric query 'now 2' suggests working completions instead
     "2pm in Tokyo",
     "in 2 hours in London",
   ]);
-  assert.deepEqual(titles.slice(5), [
-    "🌍 Time zones & places",
-    "🧮 Date math & countdowns",
-    "📅 Date formats & timestamps",
-  ]);
-  assert.ok(!titles.some((t) => /No location found/.test(t)));
+  assert.deepEqual(titles.slice(5), ["now ‹date› ‹time› ‹place› ± ‹duration› in ‹place›"]);
+  assert.ok(!titles.some((t) => /No place called/.test(t)));
   assert.equal(res.items[0].autocomplete, "2 days from now");
-  assert.equal(res.items[0].subtitle, "→ 9:00 AM · Los Angeles · ⇥ to use");
+  assert.equal(res.items[0].subtitle, "→ Dec 11, 2026 (Fri) - 9:00 AM · Los Angeles · ⇥ to use");
   assert.equal(res.items[3].subtitle, "→ 2:00 PM Los Angeles → 7:00 AM (+1d) Tokyo · ⇥ to use");
   assert.ok(res.items.every((i) => i.valid === false));
 
-  // Suggestions narrow as the user keeps typing
-  const narrowed = alfred.evaluateQuery("2 w", DEC9, baseConfig, placeIndex, deps);
+  // Suggestions narrow as the user keeps typing ("2 w" is already a full query: 2 weeks from now)
+  const narrowed = alfred.evaluateQuery("2 we", DEC9, baseConfig, placeIndex, deps);
   assert.equal(narrowed.items[0].title, "2 weeks from now");
-  assert.equal(narrowed.items[1].title, "🌍 Time zones & places");
+  assert.equal(narrowed.items[1].title, "now ‹date› ‹time› ‹place› ± ‹duration› in ‹place›");
 
   // No 13pm suggestion
   const big = alfred.evaluateQuery("13", DEC9, baseConfig, placeIndex, deps);

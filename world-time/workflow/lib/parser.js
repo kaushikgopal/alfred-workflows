@@ -1,12 +1,18 @@
 "use strict";
 
 // Pure natural-language query parser for World Time.
+//
+// Grammar:
+//   moment   = [date] [time] [source place] [± duration …] [in|to <target place>]
+//   duration = N s|m|h|d|w|mo|y   (d, w, mo, y move the calendar; s, m, h are exact)
+// Aliases ("in 2 days", "2 days from now", "3h ago", "20 days after jan 1") are rewritten
+// into signed durations before parsing, so they combine with everything else.
+//
 // Returns a closed variant object:
 //   { kind: "pinned" }
 //   { kind: "place", placeQuery }
-//   { kind: "offset", deltaMs, placeQuery }
+//   { kind: "moment", dateSpec, time, fromQuery, toQuery, shift }
 //   { kind: "diff", fromQuery, toQuery }
-//   { kind: "convert", hour, minute, second, dateSpec, fromQuery, toQuery }
 //   { kind: "instant", date, toQuery }
 //   { kind: "countdown", mode: "until" | "since", target, unit }
 //   { kind: "countdown", mode: "between", from, to, unit }
@@ -14,10 +20,14 @@
 //   { kind: "date", dateSpec }
 //   { kind: "help" }
 //
+// time:  { hour, minute, second } | null
+// shift: { months, days, ms, count }   (count = number of signed terms)
+//
 // dateSpec variants:
 //   { kind: "relative", dayOffset }
-//   { kind: "weekday", weekday }        // next occurrence strictly after today (0 = Sunday)
+//   { kind: "weekday", weekday, which }  // which: "this" (today or later), "next" (after today), "last" (before today)
 //   { kind: "absolute", year | null, month, day }
+//   { kind: "shifted", base: dateSpec | null, months, days }  // base null = today
 
 const MONTHS = {
   jan: 1, january: 1,
@@ -34,14 +44,6 @@ const MONTHS = {
   dec: 12, december: 12,
 };
 
-const UNIT_MS = {
-  s: 1000, sec: 1000, secs: 1000, second: 1000, seconds: 1000,
-  m: 60000, min: 60000, mins: 60000, minute: 60000, minutes: 60000,
-  h: 3600000, hr: 3600000, hrs: 3600000, hour: 3600000, hours: 3600000,
-  d: 86400000, day: 86400000, days: 86400000,
-  w: 604800000, wk: 604800000, wks: 604800000, week: 604800000, weeks: 604800000,
-};
-
 const WEEKDAYS = {
   sun: 0, sunday: 0,
   mon: 1, monday: 1,
@@ -52,23 +54,78 @@ const WEEKDAYS = {
   sat: 6, saturday: 6,
 };
 
-function parseDurationMs(text) {
-  const cleaned = text.trim().toLowerCase();
-  if (!cleaned) return null;
-  const tokenRe = /(\d+(?:\.\d+)?)\s*(weeks?|wks?|w|days?|d|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)(?![a-z])/g;
-  let total = 0;
-  let matchedChars = 0;
+// Duration grammar: "20 days", "2h30m", "1 day and 3 hours", "1mo", "2 y".
+// d, w, mo, and y are calendar units; h, m, and s are exact.
+const NUM = String.raw`\d+(?:\.\d+)?`;
+const UNIT = String.raw`(?:years?|yrs?|y|months?|mos?|mo|weeks?|wks?|w|days?|d|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)(?![a-z])`;
+const DUR = String.raw`${NUM}\s*${UNIT}(?:\s*(?:and\s+|,\s*)?${NUM}\s*${UNIT})*`;
+const DUR_TOKEN_RE = new RegExp(String.raw`(${NUM})\s*(${UNIT})`, "gi");
+const DUR_WHOLE_RE = new RegExp(String.raw`^${DUR}$`, "i");
+const SIGNED_DUR_RE = new RegExp(String.raw`(^|[\sa-z])([+-])\s*(${DUR})(?=$|[\s+-])`, "i");
+
+function unitOf(raw) {
+  const u = raw.toLowerCase();
+  if (/^(?:years?|yrs?|y)$/.test(u)) return { months: 12 };
+  if (/^(?:months?|mos?|mo)$/.test(u)) return { months: 1 };
+  if (/^(?:weeks?|wks?|w)$/.test(u)) return { days: 7 };
+  if (/^(?:days?|d)$/.test(u)) return { days: 1 };
+  if (/^(?:hours?|hrs?|h)$/.test(u)) return { ms: 3600000 };
+  if (/^(?:minutes?|mins?|m)$/.test(u)) return { ms: 60000 };
+  return { ms: 1000 };
+}
+
+function emptyShift() {
+  return { months: 0, days: 0, ms: 0, count: 0 };
+}
+
+// Adds sign * <duration text> to shift. Returns false for fractional months or years.
+function addDuration(shift, text, sign) {
+  DUR_TOKEN_RE.lastIndex = 0;
   let match;
-  while ((match = tokenRe.exec(cleaned)) !== null) {
-    const val = parseFloat(match[1]);
-    const unit = UNIT_MS[match[2]];
-    if (!unit || Number.isNaN(val)) return null;
-    total += val * unit;
-    matchedChars += match[0].length;
+  while ((match = DUR_TOKEN_RE.exec(text)) !== null) {
+    const value = parseFloat(match[1]) * sign;
+    const unit = unitOf(match[2]);
+    if (unit.months) {
+      if (!Number.isInteger(value)) return false;
+      shift.months += value * unit.months;
+    } else if (unit.days) {
+      const days = value * unit.days;
+      const whole = Math.trunc(days);
+      shift.days += whole;
+      shift.ms += Math.round((days - whole) * 86400000);
+    } else {
+      shift.ms += Math.round(value * unit.ms);
+    }
   }
-  const leftover = cleaned.replace(tokenRe, "").replace(/\band\b/g, "").trim();
-  if (matchedChars === 0 || leftover.length > 0) return null;
-  return Math.round(total);
+  shift.count++;
+  return true;
+}
+
+// Rewrites friendly phrasings into signed durations:
+//   "in 2 days" / "2 days from now" -> "+2 days", "3 hours ago" -> "-3 hours",
+//   "20 days after jan 1" -> "jan 1 +20 days", "3 days before dec 25" -> "dec 25 -3 days"
+function applyAliases(text) {
+  let out = text
+    .replace(new RegExp(String.raw`(?:\bin\s+)?(${DUR})\s+from\s+now\b`, "gi"), "+$1")
+    .replace(new RegExp(String.raw`\bin\s+(${DUR})(?=\s|$)`, "gi"), "+$1")
+    .replace(new RegExp(String.raw`(${DUR})\s+ago\b`, "gi"), "-$1");
+  const after = out.match(new RegExp(String.raw`^(${DUR})\s+(?:after|from)\s+(.+)$`, "i"));
+  if (after) out = `${after[2]} +${after[1]}`;
+  const before = out.match(new RegExp(String.raw`^(${DUR})\s+before\s+(.+)$`, "i"));
+  if (before) out = `${before[2]} -${before[1]}`;
+  return out;
+}
+
+// Pulls every "+N unit" / "-N unit" term out of text.
+function extractShifts(text) {
+  const shift = emptyShift();
+  let rest = text;
+  let match;
+  while ((match = SIGNED_DUR_RE.exec(rest)) !== null) {
+    if (!addDuration(shift, match[3], match[2] === "-" ? -1 : 1)) return null;
+    rest = `${rest.slice(0, match.index)}${match[1]} ${rest.slice(match.index + match[0].length)}`;
+  }
+  return { rest: rest.replace(/\s+/g, " ").trim(), shift };
 }
 
 function parseIsoOrEpoch(text) {
@@ -115,99 +172,6 @@ function parseDiff(text) {
     fromQuery: null,
     toQuery: body,
   };
-}
-
-function parseSignedDurationExprMs(text) {
-  const trimmed = text.trim();
-  if (!trimmed || (trimmed[0] !== "+" && trimmed[0] !== "-")) return null;
-
-  const termRe = /([+-])\s*([^+-]+)/g;
-  let total = 0;
-  let matchedChars = 0;
-  let match;
-  while ((match = termRe.exec(trimmed)) !== null) {
-    const sign = match[1] === "-" ? -1 : 1;
-    const ms = parseDurationMs(match[2]);
-    if (ms === null) return null;
-    total += sign * ms;
-    matchedChars += match[0].length;
-  }
-  if (matchedChars !== trimmed.length) return null;
-  return total;
-}
-
-function parseOffset(text) {
-  // 1. Signed compact or chained offset: "+2h30m", "-3h", "+1d in tokyo", "+ 8 hours + 2 days in berlin"
-  if (text[0] === "+" || text[0] === "-") {
-    const splitMatch = text.match(/^(.+?)\s+(?:in|to|at)\s+(.+)$/i);
-    if (splitMatch) {
-      const ms = parseSignedDurationExprMs(splitMatch[1]);
-      if (ms !== null) {
-        return { kind: "offset", deltaMs: ms, placeQuery: splitMatch[2].trim() };
-      }
-    }
-    const ms = parseSignedDurationExprMs(text);
-    if (ms !== null) {
-      return { kind: "offset", deltaMs: ms, placeQuery: null };
-    }
-  }
-
-  // 2. Natural language "in <duration> [in <place>]"
-  const inDurMatch = text.match(/^in\s+(\d.+)$/i);
-  if (inDurMatch) {
-    const rest = inDurMatch[1].trim();
-    const splitMatch = rest.match(/^(.+?)\s+(?:in|at)\s+(.+)$/i);
-    if (splitMatch) {
-      const ms = parseDurationMs(splitMatch[1]);
-      if (ms !== null) {
-        return { kind: "offset", deltaMs: ms, placeQuery: splitMatch[2].trim() };
-      }
-    }
-    const ms = parseDurationMs(rest);
-    if (ms !== null) {
-      return { kind: "offset", deltaMs: ms, placeQuery: null };
-    }
-  }
-
-  // 2b. Natural language "<duration> from now [in <place>]" (alias of "in <duration>")
-  const fromNowMatch = text.match(/^(?:in\s+)?(.+?)\s+from\s+now(?:\s+(?:in|at)\s+(.+))?$/i);
-  if (fromNowMatch) {
-    const ms = parseDurationMs(fromNowMatch[1]);
-    if (ms !== null) {
-      return {
-        kind: "offset",
-        deltaMs: ms,
-        placeQuery: fromNowMatch[2] ? fromNowMatch[2].trim() : null,
-      };
-    }
-  }
-
-  // 3. Natural language "<duration> ago [in <place>]"
-  const agoMatch = text.match(/^(.+?)\s+ago(?:\s+(?:in|at)\s+(.+))?$/i);
-  if (agoMatch) {
-    const ms = parseDurationMs(agoMatch[1]);
-    if (ms !== null) {
-      return {
-        kind: "offset",
-        deltaMs: -ms,
-        placeQuery: agoMatch[2] ? agoMatch[2].trim() : null,
-      };
-    }
-  }
-
-  // 4. Place +/- duration(s): "tokyo + 4 hours", "in Berlin + 8 hours + 2 days + 50 seconds", "chennai - 30m"
-  const placeOpMatch = text.match(/^(?:(?:time\s+)?(?:in|at)\s+)?(.+?)\s*([+-]\s*\d.*)$/i);
-  if (placeOpMatch) {
-    const ms = parseSignedDurationExprMs(placeOpMatch[2]);
-    if (ms !== null) {
-      const place = placeOpMatch[1].trim();
-      if (place) {
-        return { kind: "offset", deltaMs: ms, placeQuery: place };
-      }
-    }
-  }
-
-  return null;
 }
 
 function parseLeadingTime(text) {
@@ -264,13 +228,16 @@ function parseLeadingDateSpec(text) {
     return { dateSpec: { kind: "relative", dayOffset }, rest: rel[2].trim() };
   }
 
-  // "next friday" -> next occurrence strictly after today
-  const nextDow = text.match(/^next\s+([a-z]+)\b(.*)$/i);
-  if (nextDow && WEEKDAYS[nextDow[1].toLowerCase()] !== undefined) {
-    return {
-      dateSpec: { kind: "weekday", weekday: WEEKDAYS[nextDow[1].toLowerCase()] },
-      rest: nextDow[2].trim(),
-    };
+  // "friday" / "this fri" -> today or later, "next fri" -> after today, "last fri" -> before today
+  const dow = text.match(/^(?:(this|next|last)\s+([a-z]+)|(sunday|monday|tuesday|wednesday|thursday|friday|saturday))\b(.*)$/i);
+  if (dow) {
+    const name = (dow[2] || dow[3]).toLowerCase();
+    if (WEEKDAYS[name] !== undefined) {
+      return {
+        dateSpec: { kind: "weekday", weekday: WEEKDAYS[name], which: (dow[1] || "this").toLowerCase() },
+        rest: dow[4].trim(),
+      };
+    }
   }
 
   // ISO date: YYYY-MM-DD
@@ -348,6 +315,17 @@ function parseExactDateSpec(text) {
   return dateSpec;
 }
 
+// A calendar date with optional calendar shifts: "jan 1", "jan 1 +20 days", "+90d", "20 days ago".
+function parseDateExpr(text) {
+  const extracted = extractShifts(applyAliases((text || "").trim()));
+  if (!extracted || extracted.shift.ms !== 0) return null;
+  const { rest, shift } = extracted;
+  const base = rest ? parseExactDateSpec(rest) : null;
+  if (rest && !base) return null;
+  if (shift.count === 0) return base;
+  return { kind: "shifted", base, months: shift.months, days: shift.days };
+}
+
 function normalizeCountdownUnit(raw) {
   if (!raw) return null;
   const u = raw.toLowerCase();
@@ -385,8 +363,8 @@ function parseCountdown(text) {
     /^(?:(days?|weeks?|wks?|months?|mos?|hours?|hrs?|time)\s+)?(?:between|from)\s+(.+?)\s+(?:and|to|->|=>)\s+(.+)$/i
   );
   if (betweenMatch) {
-    const from = parseExactDateSpec(betweenMatch[2]);
-    const to = parseExactDateSpec(betweenMatch[3]);
+    const from = parseDateExpr(betweenMatch[2]);
+    const to = parseDateExpr(betweenMatch[3]);
     if (from && to) {
       return {
         kind: "countdown",
@@ -403,7 +381,7 @@ function parseCountdown(text) {
     /^(?:(days?|weeks?|wks?|months?|mos?|hours?|hrs?|time)\s+)?(?:until|till|countdown(?:\s+to)?)\s+(.+)$/i
   );
   if (untilMatch) {
-    const target = parseExactDateSpec(untilMatch[2]);
+    const target = parseDateExpr(untilMatch[2]);
     if (target) {
       return {
         kind: "countdown",
@@ -419,7 +397,7 @@ function parseCountdown(text) {
     /^(?:(days?|weeks?|wks?|months?|mos?|hours?|hrs?|time)\s+)?since\s+(.+)$/i
   );
   if (sinceMatch) {
-    const target = parseExactDateSpec(sinceMatch[2]);
+    const target = parseDateExpr(sinceMatch[2]);
     if (target) {
       return {
         kind: "countdown",
@@ -433,87 +411,86 @@ function parseCountdown(text) {
   return null;
 }
 
-function parseConvert(text) {
-  // Strip optional leading "at "
-  const cleaned = text.replace(/^at\s+/i, "").trim();
-
-  // Case A: time first ("5pm ldn in sf", "5pm tomorrow in tokyo", "14:30 in chennai")
-  const leadTime = parseLeadingTime(cleaned);
-  if (leadTime) {
-    const { dateSpec, rest } = parseLeadingDateSpec(leadTime.rest);
-    return buildConvertFromRest(leadTime, dateSpec, rest);
-  }
-
-  // Case B: date first ("tomorrow 5pm ldn in sf", "2026-07-01 9am london in sf")
-  const leadDate = parseLeadingDateSpec(cleaned);
-  if (leadDate.dateSpec) {
-    const timeAfterDate = parseLeadingTime(leadDate.rest);
-    if (timeAfterDate) {
-      return buildConvertFromRest(timeAfterDate, leadDate.dateSpec, timeAfterDate.rest);
+function parseLeadingDateAndTime(text) {
+  let dateSpec = null;
+  let time = null;
+  let rest = text;
+  for (;;) {
+    if (!time) {
+      const t = parseLeadingTime(rest);
+      if (t) {
+        time = { hour: t.hour, minute: t.minute, second: t.second };
+        rest = t.rest;
+        continue;
+      }
     }
+    if (!dateSpec) {
+      const d = parseLeadingDateSpec(rest);
+      if (d.dateSpec) {
+        dateSpec = d.dateSpec;
+        rest = d.rest;
+        continue;
+      }
+    }
+    return { dateSpec, time, rest };
   }
-
-  return null;
 }
 
-function buildConvertFromRest(timeInfo, dateSpec, rest) {
-  if (!rest) {
+function stripPlacePrefix(text) {
+  return text.replace(/^(?:(?:current\s+)?time\s+)?(?:in|at)\s+/i, "").trim();
+}
+
+// moment = [date] [time] [source place] [± duration …] [in|to <target place>]
+function parseMoment(text) {
+  const extracted = extractShifts(applyAliases(text));
+  if (!extracted) return null;
+  const { shift } = extracted;
+  let rest = extracted.rest.replace(/^(?:current\s+)?time\s+(?=(?:in|at)\s)/i, "");
+
+  const at = rest.match(/^at\s+(.+)$/i);
+  if (at && (parseLeadingTime(at[1]) || parseLeadingDateSpec(at[1]).dateSpec)) rest = at[1];
+
+  let head = rest;
+  let toQuery = null;
+  const lead = rest.match(/^(?:in|at|to)\s+(.+)$/i);
+  const mid = lead ? null : rest.match(/^(.+?)\s+(?:in|to|->|=>)\s+(.+)$/i);
+  if (lead) {
+    head = "";
+    toQuery = lead[1].trim();
+  } else if (mid) {
+    head = mid[1];
+    toQuery = mid[2].trim();
+  }
+
+  // An unsigned duration on its own means from now: "20 days", "2 days in tokyo"
+  if (DUR_WHOLE_RE.test(head)) {
+    addDuration(shift, head, 1);
+    head = "";
+  }
+
+  const { dateSpec, time, rest: placeRest } = parseLeadingDateAndTime(head);
+  const fromQuery = placeRest || null;
+
+  if (!dateSpec && !time) {
+    if (shift.count === 0) return null;
+    const placeQuery = fromQuery && toQuery ? stripPlacePrefix(rest) : toQuery || fromQuery;
+    return { kind: "moment", dateSpec: null, time: null, fromQuery: null, toQuery: placeQuery, shift };
+  }
+
+  if (dateSpec && !time && !fromQuery && !toQuery && shift.ms === 0) {
     return {
-      kind: "convert",
-      hour: timeInfo.hour,
-      minute: timeInfo.minute,
-      second: timeInfo.second,
-      dateSpec,
-      fromQuery: null,
-      toQuery: null,
+      kind: "date",
+      dateSpec: shift.count === 0 ? dateSpec : { kind: "shifted", base: dateSpec, months: shift.months, days: shift.days },
     };
   }
 
-  // Starts with "in <target>" or "to <target>" or "-> <target>" -> source is local
-  const toOnly = rest.match(/^(?:in|to|->|=>)\s+(.+)$/i);
-  if (toOnly) {
-    return {
-      kind: "convert",
-      hour: timeInfo.hour,
-      minute: timeInfo.minute,
-      second: timeInfo.second,
-      dateSpec,
-      fromQuery: null,
-      toQuery: toOnly[1].trim(),
-    };
-  }
-
-  // "<source> in <target>" or "<source> to <target>" or "<source> -> <target>"
-  const fromTo = rest.match(/^(.+?)\s+(?:in|to|->|=>)\s+(.+)$/i);
-  if (fromTo) {
-    return {
-      kind: "convert",
-      hour: timeInfo.hour,
-      minute: timeInfo.minute,
-      second: timeInfo.second,
-      dateSpec,
-      fromQuery: fromTo[1].trim(),
-      toQuery: fromTo[2].trim(),
-    };
-  }
-
-  // "<source>" only -> source is that place, target is local (+ pinned)
-  return {
-    kind: "convert",
-    hour: timeInfo.hour,
-    minute: timeInfo.minute,
-    second: timeInfo.second,
-    dateSpec,
-    fromQuery: rest,
-    toQuery: null,
-  };
+  return { kind: "moment", dateSpec, time, fromQuery, toQuery, shift };
 }
 
 function parseQuery(rawInput) {
   const text = (rawInput || "").trim().replace(/\s+/g, " ");
   if (!text) return { kind: "pinned" };
   if (/^(?:\?+|help|tips)$/i.test(text)) return { kind: "help" };
-
 
   const instant = parseIsoOrEpoch(text);
   if (instant) return instant;
@@ -524,26 +501,15 @@ function parseQuery(rawInput) {
   const diff = parseDiff(text);
   if (diff) return diff;
 
-  const offset = parseOffset(text);
-  if (offset) return offset;
+  const moment = parseMoment(text);
+  if (moment) return moment;
 
-  const conv = parseConvert(text);
-  if (conv) return conv;
-
-  // Standalone date: "12/22/2026", "Dec 22 2026", "22 Dec 2026", "2026-12-22", "next friday", "tomorrow"
-  const dateSpec = parseExactDateSpec(text);
-  if (dateSpec) return { kind: "date", dateSpec };
-
-  // Default: current time in a place (strip optional leading "time in", "in", "at")
-  const placeQuery = text
-    .replace(/^(?:(?:current\s+)?time\s+)?(?:in|at)\s+/i, "")
-    .trim();
-
+  const placeQuery = stripPlacePrefix(text);
   if (!placeQuery) return { kind: "pinned" };
   return { kind: "place", placeQuery };
 }
 
-const parserModule = { parseQuery, parseDurationMs };
+const parserModule = { parseQuery };
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = parserModule;
