@@ -19,6 +19,7 @@ import {
 } from "../lib/format_policy.ts";
 import { probeMediaBatch, type MediaInfo } from "../lib/probe.ts";
 import { detectTools, isMainModule, type AvailableTools } from "../lib/tools.ts";
+import { failureMessage } from "../lib/alfred_output.ts";
 import { parseFileArgs } from "./convert_args.ts";
 
 interface AlfredModItem {
@@ -307,5 +308,9 @@ export async function main(argv: readonly string[]): Promise<number> {
 }
 
 if (isMainModule(import.meta.url)) {
-  process.exitCode = await main(process.argv.slice(2));
+  try {
+    process.exitCode = await main(process.argv.slice(2));
+  } catch (error) {
+    process.stdout.write(JSON.stringify({ items: [{ title: "Convert failed", subtitle: failureMessage(error), valid: false }] }));
+  }
 }

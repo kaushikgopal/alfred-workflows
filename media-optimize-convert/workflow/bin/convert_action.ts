@@ -11,7 +11,7 @@ import {
   parseMaxSizeMb,
   type OperationConfig,
 } from "../lib/planner.ts";
-import { emitAlfredOutput } from "../lib/alfred_output.ts";
+import { emitAlfredOutput, failureMessage } from "../lib/alfred_output.ts";
 import { detectTools, isMainModule } from "../lib/tools.ts";
 import { parseBool, parseFileArgs, parseFormat } from "./convert_args.ts";
 
@@ -127,5 +127,9 @@ export async function main(argv: readonly string[]): Promise<number> {
 }
 
 if (isMainModule(import.meta.url)) {
-  process.exitCode = await main(process.argv.slice(2));
+  try {
+    process.exitCode = await main(process.argv.slice(2));
+  } catch (error) {
+    emitAlfredOutput("Convert failed", failureMessage(error));
+  }
 }

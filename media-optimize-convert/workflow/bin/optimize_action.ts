@@ -12,7 +12,7 @@ import {
 } from "../lib/planner.ts";
 import { probeMediaBatch } from "../lib/probe.ts";
 import { detectTools, isMainModule } from "../lib/tools.ts";
-import { emitAlfredOutput } from "../lib/alfred_output.ts";
+import { emitAlfredOutput, failureMessage } from "../lib/alfred_output.ts";
 
 export async function main(argv: readonly string[]): Promise<number> {
   const paths = argv.filter(Boolean);
@@ -76,5 +76,9 @@ export async function main(argv: readonly string[]): Promise<number> {
 }
 
 if (isMainModule(import.meta.url)) {
-  process.exitCode = await main(process.argv.slice(2));
+  try {
+    process.exitCode = await main(process.argv.slice(2));
+  } catch (error) {
+    emitAlfredOutput("Optimize failed", failureMessage(error));
+  }
 }

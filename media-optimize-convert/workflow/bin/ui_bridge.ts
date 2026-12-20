@@ -23,6 +23,7 @@ import {
 } from "../lib/planner.ts";
 import { isFormatAllowedForSelection } from "../lib/format_policy.ts";
 import { probeMediaBatch, type MediaInfo } from "../lib/probe.ts";
+import { failureMessage } from "../lib/alfred_output.ts";
 import { detectTools, isMainModule } from "../lib/tools.ts";
 import {
   extractRequestedFormat,
@@ -490,5 +491,13 @@ export async function main(argv: readonly string[]): Promise<number> {
 }
 
 if (isMainModule(import.meta.url)) {
-  process.exitCode = await main(process.argv.slice(2));
+  try {
+    process.exitCode = await main(process.argv.slice(2));
+  } catch (error) {
+    const text = `✗ ${failureMessage(error)}`;
+    process.stdout.write(JSON.stringify({ update: { ids: {
+      status_label: { text, colour: "systemRedColor" },
+      run_progress: { hidden: true, progress: 0.0 },
+    } } }));
+  }
 }
