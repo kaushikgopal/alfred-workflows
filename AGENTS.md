@@ -6,7 +6,7 @@ Modern workflows live under `<slug>/workflow/` (with optional `<slug>/tests/`) s
 
 ## Workflow design
 
-Prefer native Alfred features over custom code. Use Script Filter queue settings for debouncing and `rerun` with session variables for progressive results. Keep each workflow independently installable; reuse logic within its `workflow/` directory, not through runtime imports from sibling workflows.
+Prefer native Alfred features over custom code. Show every outcome in Alfred: Alfred hides Run Script errors unless its debugger is open, so catch failures at each entry point and return them as a Script Filter item, an Alfred UI status, or a notification. Use Script Filter queue settings for debouncing and `rerun` with session variables for progressive results. Keep each workflow independently installable; reuse logic within its `workflow/` directory, not through runtime imports from sibling workflows.
 
 ## What to Track vs. Omit
 
@@ -24,7 +24,9 @@ To package any `<slug>/workflow/` directory locally with `./scripts/pack.sh`:
 ./scripts/pack.sh text-transformer
 ```
 
-Double-click the generated `.alfredworkflow` (or `open <file>`) to import or update it in Alfred 6.
+Double-click the generated `.alfredworkflow` (or `open <file>`) for a first import into Alfred 6.
+
+To update installed workflows from this repo, use `./scripts/install.sh` (all workflows) or `./scripts/install.sh <slug>`. It copies files over the installed folder and keeps `prefs.plist`. Opening an archive can fail to replace an existing install on Alfred 6.
 
 ## Validation
 
