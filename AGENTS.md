@@ -26,7 +26,20 @@ To package any `<slug>/workflow/` directory locally with `./scripts/pack.sh`:
 
 Double-click the generated `.alfredworkflow` (or `open <file>`) for a first import into Alfred 6.
 
-To update installed workflows from this repo, use `./scripts/install.sh` (all workflows) or `./scripts/install.sh <slug>`. It copies files over the installed folder and keeps `prefs.plist`. Opening an archive can fail to replace an existing install on Alfred 6.
+## Installing Changes
+
+After changing a workflow and passing validation, update the user's Alfred install yourself; do not hand them `open` commands:
+
+```fish
+./scripts/install.sh <slug>   # one workflow
+./scripts/install.sh          # every workflow
+```
+
+- Bump the workflow's `version` in `info.plist` first, so the installed version shows the change.
+- The script finds the install by bundle ID, mirrors `<slug>/workflow/` into it, and keeps `prefs.plist` (the user's configuration). It removes installed files the repo no longer has.
+- A workflow that is not installed yet is opened for the user to import once.
+- Do not use `open <archive>` to update an existing install: Alfred 6 can fail to replace it.
+- To test the script itself, set `ALFRED_PREFERENCES` to a scratch folder containing `workflows/`.
 
 ## Validation
 
