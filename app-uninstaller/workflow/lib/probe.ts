@@ -286,8 +286,10 @@ export async function listInstalledApps(
       let entries;
       try {
         entries = await fs.readdir(dir, { withFileTypes: true });
-      } catch {
-        return;
+      } catch (error) {
+        // ~/Applications often does not exist. Any other failure must not look like "no apps".
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+        throw new Error(`Could not read ${dir}: ${(error as Error).message}`);
       }
 
       for (const entry of entries) {

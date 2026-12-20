@@ -1006,3 +1006,16 @@ describe("Mole uninstall routing and command formatting", () => {
     }
   });
 });
+
+it("an unreadable applications folder is an error, not an empty list", async (t) => {
+  const { listInstalledApps } = await import("../workflow/lib/probe.ts");
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "apps-unreadable-"));
+  t.after(async () => {
+    await fs.chmod(dir, 0o700);
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+  await fs.chmod(dir, 0o000);
+  await assert.rejects(listInstalledApps([dir]), /Could not read/);
+  // A missing folder (such as ~/Applications) is still skipped quietly.
+  assert.deepEqual(await listInstalledApps([path.join(os.tmpdir(), `apps-missing-${process.pid}`)]), []);
+});

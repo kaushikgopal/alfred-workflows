@@ -41,5 +41,10 @@ export async function main(argv: readonly string[]): Promise<number> {
 }
 
 if (isInvokedDirectly(import.meta.url)) {
-  process.exitCode = await main(process.argv.slice(2));
+  try {
+    process.exitCode = await main(process.argv.slice(2));
+  } catch {
+    // Routing must never strand the user; the built-in UI reports its own errors.
+    process.stdout.write(JSON.stringify({ alfredworkflow: { arg: process.argv[2] ?? "", variables: { route: "builtin" } } }));
+  }
 }

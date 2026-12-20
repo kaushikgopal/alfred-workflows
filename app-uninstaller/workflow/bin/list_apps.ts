@@ -3,7 +3,7 @@
 
 import os from "node:os";
 import path from "node:path";
-import { isInvokedDirectly } from "../lib/entrypoint.ts";
+import { failureMessage, isInvokedDirectly } from "../lib/entrypoint.ts";
 import {
   buildMoleUninstallCommand,
   findMoleBinary,
@@ -83,5 +83,9 @@ export async function main(): Promise<number> {
 }
 
 if (isInvokedDirectly(import.meta.url)) {
-  process.exitCode = await main();
+  try {
+    process.exitCode = await main();
+  } catch (error) {
+    process.stdout.write(JSON.stringify({ items: [{ title: "Could not list applications", subtitle: failureMessage(error), valid: false }] }));
+  }
 }

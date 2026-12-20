@@ -3,7 +3,7 @@
 
 import os from "node:os";
 import path from "node:path";
-import { isInvokedDirectly } from "../lib/entrypoint.ts";
+import { failureMessage, isInvokedDirectly } from "../lib/entrypoint.ts";
 import { executeUninstall, type ExecutionPorts } from "../lib/executor.ts";
 import { buildUninstallPlan } from "../lib/matcher.ts";
 import {
@@ -351,5 +351,9 @@ export async function main(argv: readonly string[]): Promise<number> {
 }
 
 if (isInvokedDirectly(import.meta.url)) {
-  process.exitCode = await main(process.argv.slice(2));
+  try {
+    process.exitCode = await main(process.argv.slice(2));
+  } catch (error) {
+    process.stdout.write(JSON.stringify(errorResponse("Uninstall failed", failureMessage(error))));
+  }
 }

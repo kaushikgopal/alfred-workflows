@@ -402,7 +402,7 @@ Cleanly uninstall macOS applications and their leftover files directly from Alfr
 		</dict>
 	</array>
 	<key>version</key>
-	<string>1.2.0</string>
+	<string>1.2.1</string>
 	<key>webaddress</key>
 	<string>https://github.com/kaushikgopal/alfred-workflows/tree/master/app-uninstaller</string>
 </dict>
