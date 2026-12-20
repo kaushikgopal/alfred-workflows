@@ -1,4 +1,9 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { searchPhrases } from "../workflow/lib/phrase_search.ts";
 import { preview, phraseItem } from "../workflow/lib/phrase_preview.ts";
@@ -172,4 +177,29 @@ test("a failed or malformed exact lookup is not a successful empty search", asyn
     String(input).includes("datamuse.com") ? Response.json([]) : Response.json({ entries: [] }),
   );
   assert.equal(empty.message, "No matching expressions");
+});
+
+test("preview eviction protects current Quick Look files and ignores unrelated files", (t) => {
+  const cache = fs.mkdtempSync(path.join(os.tmpdir(), "phrase-test-"));
+  t.after(() => fs.rmSync(cache, { recursive: true, force: true }));
+  const dir = path.join(cache, "phrases");
+  const cli = fileURLToPath(new URL("../workflow/bin/phrase.ts", import.meta.url));
+  const stub = `globalThis.fetch = async () => Response.json(${JSON.stringify(wiki)})`;
+  function search() {
+    const json = execFileSync(
+      process.execPath,
+      ["--import", `data:text/javascript,${encodeURIComponent(stub)}`, cli, "fire"],
+      { encoding: "utf8", env: { ...process.env, alfred_workflow_cache: cache, phrase_session: "" } },
+    );
+    return JSON.parse(json).items[0].quicklookurl;
+  }
+  const active = search();
+  fs.utimesSync(active, 1, 1);
+  fs.writeFileSync(path.join(dir, "unrelated.html"), "keep");
+  for (let i = 0; i < 205; i++)
+    fs.writeFileSync(path.join(dir, `${i.toString(16).padStart(64, "0")}.html`), "old");
+  assert.equal(search(), active);
+  assert.match(fs.readFileSync(active, "utf8"), /Overwhelmed with emotion/);
+  assert.equal(fs.readFileSync(path.join(dir, "unrelated.html"), "utf8"), "keep");
+  assert.equal(fs.readdirSync(dir).length, 201);
 });

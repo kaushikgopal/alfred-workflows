@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { trimCache } from "./cache.ts";
 
 export interface DatamuseWord {
   readonly word: string;
@@ -40,7 +41,6 @@ type CacheKind = "ok" | "error";
 const CACHE_DIRNAME = "datamuse-cache-v2";
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const ERROR_CACHE_TTL_MS = 30 * 1000;
-const MAX_CACHE_ENTRIES = 200;
 const DEFAULT_TIMEOUT_MS = 450;
 
 /**
@@ -91,16 +91,6 @@ function readEntry(cacheDir: string, key: string, kind: CacheKind): CacheRecord 
   return null;
 }
 
-function trimCache(dir: string): void {
-  const files = fs.readdirSync(dir).filter((name) => name.endsWith(".json"));
-  if (files.length <= MAX_CACHE_ENTRIES) return;
-  const stale = files
-    .map((name) => ({ name, mtime: fs.statSync(path.join(dir, name), { throwIfNoEntry: false })?.mtimeMs ?? 0 }))
-    .sort((a, b) => b.mtime - a.mtime)
-    .slice(MAX_CACHE_ENTRIES);
-  for (const { name } of stale) fs.rmSync(path.join(dir, name), { force: true });
-}
-
 function writeEntry(cacheDir: string, key: string, kind: CacheKind, record: CacheRecord): void {
   try {
     const target = entryPath(cacheDir, key, kind);
@@ -108,7 +98,7 @@ function writeEntry(cacheDir: string, key: string, kind: CacheKind, record: Cach
     const tmpPath = `${target}.${process.pid}.tmp`;
     fs.writeFileSync(tmpPath, JSON.stringify(record), "utf8");
     fs.renameSync(tmpPath, target);
-    trimCache(path.dirname(target));
+    trimCache(path.dirname(target), /\.json$/);
   } catch {
     // Cache write failures are non-fatal.
   }
