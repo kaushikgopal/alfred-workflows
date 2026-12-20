@@ -14,8 +14,11 @@ if [ -d "$cache_dir" ]; then
     set -- "$@" "$cache_dir/$relative_path"
   done
   set +f
-  rm -rf "$@"
+  if ! rm -rf "$@" 2>/dev/null; then
+    printf 'Could not clear World Time cache in %s\n' "$cache_dir"
+    exit 0
+  fi
   # Lock files must retain their inode while a background worker may hold it.
 fi
 
-printf 'Cleared World Time cache\n'
+printf 'Cleared cached photos, weather, and pollen\n'

@@ -969,7 +969,7 @@ test("clear_cache.sh removes cached data but preserves lock files and unrelated 
       encoding: "utf8",
       env: { ...process.env, alfred_workflow_cache: tmpCache },
     });
-    assert.match(out, /Cleared World Time cache/);
+    assert.equal(out, "Cleared cached photos, weather, and pollen\n");
     for (const sub of ["images", "weather", "pollen", "previews"]) {
       assert.equal(fs.existsSync(path.join(tmpCache, sub)), false);
     }
@@ -977,6 +977,27 @@ test("clear_cache.sh removes cached data but preserves lock files and unrelated 
     assert.equal(fs.readFileSync(path.join(tmpCache, ".lock-sample"), "utf8"), "123");
     assert.equal(fs.readFileSync(path.join(tmpCache, "keep.txt"), "utf8"), "keep");
   } finally {
+    fs.rmSync(tmpCache, { recursive: true, force: true });
+  }
+});
+
+test("clear_cache.sh reports a failure instead of claiming success", () => {
+  const tmpCache = fs.mkdtempSync("/tmp/world-time-cache-fail-");
+  const locked = path.join(tmpCache, "weather", "sub");
+  fs.mkdirSync(locked, { recursive: true });
+  fs.writeFileSync(path.join(locked, "f.json"), "{}");
+  fs.chmodSync(locked, 0o500);
+  fs.chmodSync(path.dirname(locked), 0o500);
+  try {
+    const out = execFileSync("./clear_cache.sh", [], {
+      cwd: workflowDir,
+      env: { ...process.env, alfred_workflow_cache: tmpCache },
+      encoding: "utf8",
+    });
+    assert.equal(out, `Could not clear World Time cache in ${tmpCache}\n`);
+  } finally {
+    fs.chmodSync(path.dirname(locked), 0o700);
+    fs.chmodSync(locked, 0o700);
     fs.rmSync(tmpCache, { recursive: true, force: true });
   }
 });

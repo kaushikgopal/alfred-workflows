@@ -180,9 +180,9 @@
 				<key>removeextension</key>
 				<false/>
 				<key>text</key>
-				<string>Cached photos, weather, and pollen were removed.</string>
+				<string>{query}</string>
 				<key>title</key>
-				<string>World Time Cache Cleared</string>
+				<string>World Time</string>
 			</dict>
 			<key>type</key>
 			<string>alfred.workflow.output.notification</string>
@@ -471,7 +471,7 @@ UTC</string>
 		</dict>
 	</array>
 	<key>version</key>
-	<string>1.1.0</string>
+	<string>1.1.1</string>
 	<key>webaddress</key>
 	<string>https://github.com/kaushikgopal/alfred-workflows/tree/master/world-time</string>
 </dict>
