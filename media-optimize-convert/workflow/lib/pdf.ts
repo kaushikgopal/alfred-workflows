@@ -76,6 +76,7 @@ async function encodeJpegVariant(
   maxDim: number | null,
   keepExif: boolean,
   tools: AvailableTools,
+  stripForSize = false,
 ): Promise<readonly [boolean, string]> {
   const src = page.sourcePath;
   const srcFmt = page.sourceFormat;
@@ -100,7 +101,7 @@ async function encodeJpegVariant(
     if (maxDim !== null) {
       cmd.push("-resize", `${maxDim}x${maxDim}>`);
     }
-    if (!keepExif) {
+    if (!keepExif || stripForSize) {
       cmd.push("-strip");
     }
     cmd.push("-sampling-factor", "4:2:0", "-quality", String(quality), dst);
@@ -142,8 +143,9 @@ async function tryEncodeCandidate(
   maxDim: number | null,
   keepExif: boolean,
   tools: AvailableTools,
+  stripForSize = false,
 ): Promise<readonly [EncodedPageCandidate | null, string | null]> {
-  const [ok, err] = await encodeJpegVariant(page, tmpFile, quality, maxDim, keepExif, tools);
+  const [ok, err] = await encodeJpegVariant(page, tmpFile, quality, maxDim, keepExif, tools, stripForSize);
   if (!ok) {
     return [null, err || "Failed to encode JPEG page"];
   }
@@ -165,6 +167,7 @@ async function binarySearchQuality(
   initialBest: EncodedPageCandidate,
   keepExif: boolean,
   tools: AvailableTools,
+  stripForSize: boolean,
   iterations = 5,
 ): Promise<EncodedPageCandidate> {
   let lo = lowQ;
@@ -173,7 +176,7 @@ async function binarySearchQuality(
 
   for (let i = 0; i < iterations && hi - lo > 2; i++) {
     const mid = Math.floor((lo + hi) / 2);
-    const [cand] = await tryEncodeCandidate(page, tmpFile, mid, maxDim, keepExif, tools);
+    const [cand] = await tryEncodeCandidate(page, tmpFile, mid, maxDim, keepExif, tools, stripForSize);
     if (!cand) break;
     if (cand.jpegBytes.length <= budgetBytes) {
       best = cand;
@@ -197,8 +200,10 @@ async function encodeImageToPdfPage(
   const tmpFile = path.join(workDir, `page-${index}.jpg`);
   const maxQuality = page.quality ?? 85;
   const minQuality = Math.min(MIN_PDF_JPEG_QUALITY, maxQuality);
-  // Strip EXIF/XMP bloat when fitting a strict MB cap so camera thumbnails don't eat the budget.
-  const keepExif = perImageBudgetBytes !== null ? false : (config.keepExif ?? false);
+  // Only the user's choice requires guaranteed removal. A Max MB cap strips EXIF/XMP
+  // when ImageMagick is available, but may fall back to sips without failing.
+  const keepExif = config.keepExif ?? false;
+  const stripForSize = perImageBudgetBytes !== null;
 
   // Step 1: Try requested/default quality at full resolution
   const [initial, initErr] = await tryEncodeCandidate(
@@ -208,6 +213,7 @@ async function encodeImageToPdfPage(
     null,
     keepExif,
     tools,
+    stripForSize,
   );
   if (!initial) {
     return [null, initErr];
@@ -226,6 +232,7 @@ async function encodeImageToPdfPage(
       null,
       keepExif,
       tools,
+      stripForSize,
     );
     if (!minCand) {
       return [initial, null];
@@ -243,6 +250,7 @@ async function encodeImageToPdfPage(
         atMinQ,
         keepExif,
         tools,
+        stripForSize,
         5,
       );
       return [best, null];
@@ -271,6 +279,7 @@ async function encodeImageToPdfPage(
       currentMaxDim,
       keepExif,
       tools,
+      stripForSize,
     );
     if (resizedHi && resizedHi.jpegBytes.length <= perImageBudgetBytes) {
       return [resizedHi, null];
@@ -285,6 +294,7 @@ async function encodeImageToPdfPage(
             currentMaxDim,
             keepExif,
             tools,
+            stripForSize,
           )
         : [resizedHi];
     if (!resizedMin) break;
@@ -305,6 +315,7 @@ async function encodeImageToPdfPage(
         resizedMin,
         keepExif,
         tools,
+        stripForSize,
         4,
       );
       return [best, null];

@@ -1623,11 +1623,23 @@ exit 9`,
         mode: "convert",
         targetFormat: "pdf",
         quality: parseQuality("85", "pdf"),
-        keepExif: false,
+        // A size cap alone; metadata removal is covered separately.
+        keepExif: true,
         maxSizeMb,
       };
       const capPlans = planBatch(imgs, capCfg, tools);
       const capRes = await executePdfBatch(capPlans, capCfg, tools, false);
+      // CI has no ImageMagick. Max MB alone must still encode with sips, while an
+      // explicit metadata-removal request must fail instead of falling back.
+      const sipsOnly = { ...tools, magick: null };
+      if (sipsOnly.sips) {
+        const sizeOnly = await executePdfBatch(planBatch(imgs, capCfg, sipsOnly), capCfg, sipsOnly, true);
+        assert.equal(sizeOnly.status, "ok", sizeOnly.message);
+        const privacyCfg = { ...capCfg, keepExif: false };
+        const privacy = await executePdfBatch(planBatch(imgs, privacyCfg, sipsOnly), privacyCfg, sipsOnly, true);
+        assert.equal(privacy.status, "error");
+        assert.match(privacy.message, /Metadata removal requires ImageMagick/);
+      }
       assert.equal(capRes.status, "ok");
       assert.equal(capRes.pageCount, 2);
       assert.ok(capRes.outputPath);
@@ -1962,7 +1974,8 @@ exit 9`,
         mode: "convert",
         targetFormat: "pdf",
         quality: parseQuality("85", "pdf"),
-        keepExif: false,
+        // A size cap alone; metadata removal is covered separately.
+        keepExif: true,
         maxSizeMb,
       };
       const shrinkPlans = planBatch([probed], shrinkCfg, tools);
