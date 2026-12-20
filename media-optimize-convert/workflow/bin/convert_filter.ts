@@ -160,6 +160,7 @@ export async function buildFilterItems(
   const items = await probeMediaBatch(files, tools);
   const validItems = items.filter((item) => !item.error);
   const pdfOnly = validItems.length > 0 && validItems.every((item) => item.mediaKind === "pdf");
+  const hasVideo = validItems.some((item) => item.mediaKind === "video");
   const candidates = selectCandidateFormats(items);
   const totalBytes = validItems.reduce((acc, item) => acc + item.sizeBytes, 0);
 
@@ -223,7 +224,7 @@ export async function buildFilterItems(
         ? pdfOnly
           ? "Best-effort compression (preserves text & vectors)"
           : fmt.summary
-        : ALWAYS_LOSSLESS.has(fmt.id)
+        : !hasVideo && ALWAYS_LOSSLESS.has(fmt.id)
           ? `${fmt.summary} · Lossless`
           : `${fmt.summary} · q=${DEFAULT_QUALITY[fmt.id] ?? 85}`;
       subtitle = firstWarning
@@ -231,7 +232,7 @@ export async function buildFilterItems(
         : `${preview} · ${qualityNote}`;
     }
 
-    const losslessSupported = !firstBlocking && (LOSSLESS_CAPABLE.has(fmt.id) || isOptimize);
+    const losslessSupported = !hasVideo && !firstBlocking && (LOSSLESS_CAPABLE.has(fmt.id) || isOptimize);
     const targetExt = outputExtensionLabel(fmt.id);
     const mods: AlfredFilterItem["mods"] = {
       alt: {

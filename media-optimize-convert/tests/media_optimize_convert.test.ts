@@ -8,6 +8,7 @@ import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { buildFilterItems } from "../workflow/bin/convert_filter.ts";
 import { buildFfmpegArgs, buildGsOptimizeArgs, executeItem } from "../workflow/lib/engine.ts";
 import {
   choosePageRenderDpi,
@@ -270,6 +271,124 @@ describe("Media Optimize & Convert workflow", () => {
     fs.rmSync(baseTmp, { recursive: true, force: true });
   });
 
+  it("rejects requested lossless video and never labels video output lossless", async () => {
+    await withTempDir(async (d) => {
+      const file = path.join(d, "clip.mp4");
+      fs.writeFileSync(file, "video");
+      const video = await probeMedia(file, tools);
+      for (const format of ["mp4", "webm", "mov", "gif", "webp"]) {
+        const requested = planBatch([video], { mode: "convert", targetFormat: format, lossless: true }, tools)[0];
+        assert.match(requested.blockingError ?? "", /lossless video/i, format);
+        const normal = planBatch([video], { mode: "convert", targetFormat: format }, tools)[0];
+        assert.notEqual(normal.modeLabel, "Lossless", format);
+      }
+    });
+  });
+
+  it("does not fall back to metadata-preserving sips when stripping fails or is unavailable", async () => {
+    await withTempDir(async (d) => {
+      const jpg = copyFixture("jpg", d);
+      const image = await probeImage(jpg, tools);
+      const fakeSips = writeExecutable(path.join(d, "sips"), 'while [ "$1" != "--out" ]; do shift; done; shift; printf leaked > "$1"');
+      const failingMagick = writeExecutable(path.join(d, "magick"), 'printf "strip failed" >&2; exit 1');
+      const cfg: OperationConfig = { mode: "convert", targetFormat: "tiff", keepExif: false };
+      for (const magick of [null, failingMagick]) {
+        const testTools = { ...tools, sips: fakeSips, magick };
+        const result = await executeItem(planBatch([image], cfg, testTools)[0], cfg, testTools);
+        assert.equal(result.kind, "failed");
+        assert.equal(fs.existsSync(path.join(d, `${path.parse(jpg).name}.tiff`)), false);
+      }
+    });
+  });
+
+  it("does not embed original metadata in PDF when stripping fails or lossless passthrough is requested", async () => {
+    await withTempDir(async (d) => {
+      const jpg = copyFixture("jpg", d);
+      const image = await probeImage(jpg, tools);
+      const fakeSips = writeExecutable(path.join(d, "pdf-sips"), 'src=""; while [ "$#" -gt 0 ]; do if [ -f "$1" ]; then src="$1"; fi; if [ "$1" = "--out" ]; then shift; cp "$src" "$1"; exit; fi; shift; done');
+      const failingMagick = writeExecutable(path.join(d, "pdf-magick"), 'printf "strip failed" >&2; exit 1');
+      const testTools = { ...tools, sips: fakeSips, magick: failingMagick };
+      for (const lossless of [false, true]) {
+        const cfg: OperationConfig = { mode: "convert", targetFormat: "pdf", keepExif: false, lossless };
+        const result = await executePdfBatch(planBatch([image], cfg, testTools), cfg, testTools);
+        assert.equal(result.status, "error");
+        assert.equal(result.outputPath, null);
+      }
+    });
+  });
+
+  it("does not show video to GIF as lossless in advanced controls", async () => {
+    await withTempDir(async (d) => {
+      const video = path.join(d, "clip.mp4");
+      fs.writeFileSync(video, "video");
+      const response = await buildResponse("init", "gif", "", "0", "1", [video]) as {
+        update: { ids: { lossless_check: { checked: boolean } } };
+      };
+      assert.equal(response.update.ids.lossless_check.checked, false);
+    });
+  });
+
+  it("disables and unchecks lossless controls for video inputs even when requested", async () => {
+    await withTempDir(async (d) => {
+      const video = path.join(d, "clip.mp4");
+      fs.writeFileSync(video, "video");
+      for (const [action, format] of [["init", "webm"], ["init", "optimize"], ["refresh", "mp4"], ["init", "webp"]]) {
+        const response = await buildResponse(action, format, "", "1", "1", [video]) as {
+          variables: { lossless: string };
+          update: { ids: { lossless_check: { enabled: boolean; checked: boolean }; quality_field: { enabled: boolean } } };
+        };
+        assert.equal(response.variables.lossless, "0", format);
+        assert.deepEqual(response.update.ids.lossless_check, { enabled: false, checked: false }, format);
+        assert.equal(response.update.ids.quality_field.enabled, true, format);
+      }
+    });
+  });
+
+  it("offers no lossless quick actions or labels for video selections", async () => {
+    await withTempDir(async (d) => {
+      const video = path.join(d, "clip.mp4");
+      const image = copyFixture("png", d);
+      fs.writeFileSync(video, "video");
+      for (const selection of [[video], [video, image]]) {
+        const items = await buildFilterItems(selection, tools);
+        for (const item of items.filter((i) => i.uid.startsWith("convert-") && i.uid !== "convert-help")) {
+          assert.equal(item.mods?.cmd, undefined, item.uid);
+          assert.equal(item.variables?.lossless ?? "0", "0", item.uid);
+          assert.doesNotMatch(item.subtitle, /Lossless/, item.uid);
+        }
+      }
+    });
+  });
+
+  it("keeps ICC color and removes PNG comments when stripping metadata with ImageMagick", async (t) => {
+    if (!tools.magick) return t.skip("ImageMagick unavailable");
+    await withTempDir(async (d) => {
+      const tagged = path.join(d, "tagged.png");
+      execFileSync(tools.magick as string, [fixtures.png, "-profile", "/System/Library/ColorSync/Profiles/Display P3.icc", "-set", "comment", "SECRET-COMMENT", "-set", "Author", "SECRET-AUTHOR", tagged]);
+      const image = await probeImage(tagged, tools);
+      for (const target of ["png", "tiff", "jpeg"]) {
+        const cfg: OperationConfig = { mode: "convert", targetFormat: target, keepExif: false, lossless: false };
+        const stripTools = { ...tools, oxipng: null, sips: null };
+        const plan = planBatch([image], cfg, stripTools)[0];
+        const result = await executeItem(plan, cfg, stripTools);
+        assert.equal(result.kind, "saved", target);
+        const out = (result as { outputPath: string }).outputPath;
+        assert.equal(fs.readFileSync(out).includes("SECRET-"), false, target);
+        const props = execFileSync(tools.magick as string, ["identify", "-verbose", out], { encoding: "utf8" });
+        assert.doesNotMatch(props, /SECRET-/, target);
+        assert.match(props, /Profile-icc: \d+ bytes/, target);
+      }
+    });
+  });
+
+  it("disables automatic metadata copying for video GIF and WebP", () => {
+    for (const format of ["gif", "webp", "mp4", "webm"]) {
+      const args = buildFfmpegArgs("in.mp4", `out.${format}`, format, null, false, false);
+      assert.ok(args.some((arg, i) => arg === "-map_metadata" && args[i + 1] === "-1"), format);
+      assert.ok(args.some((arg, i) => arg === "-map_metadata:s" && args[i + 1] === "-1"), format);
+    }
+  });
+
   it("parses Alfred Convert selected files across JSON, tab, and fallback inputs", () => {
     const rawArgs = [
       '[" /tmp/a.png ", "", 7, "/tmp/b.png", "/tmp/a.png", "format:PDF"]',
@@ -406,6 +525,50 @@ printf 'ImageMagick fallback page' > "$out_dir/page-0001.png"`,
     });
   });
 
+  it("reports PDF pages saved before a later publication failure", async (t) => {
+    await withTempDir(async (d) => {
+      const source = path.join(d, "document.pdf");
+      fs.writeFileSync(source, "original PDF");
+      const renderer = writeExecutable(
+        path.join(d, "renderer"),
+        `printf 'page one' > "$5-1.png"
+printf 'page two' > "$5-2.png"`,
+      );
+      const pdfTools = { ...tools, pdftoppm: renderer };
+      const config: OperationConfig = { mode: "convert", targetFormat: "png", quality: null };
+      const image = await probeImage(copyFixture("png", d), tools);
+      const pdf = { ...image, path: source, filename: "document.pdf", ext: "pdf", formatName: "pdf", mediaKind: "pdf" as const, pageCount: 2 };
+      const plan = planBatch([pdf], config, pdfTools)[0];
+      const existing = path.join(d, "document-page-01.png");
+      fs.writeFileSync(existing, "existing page");
+      const link = fs.linkSync;
+      let failPage = "document-page-02.png";
+      t.mock.method(fs, "linkSync", (src: fs.PathLike, dst: fs.PathLike) => {
+        if (String(dst).endsWith(failPage)) throw new Error("disk full");
+        return link(src, dst);
+      });
+      const result = await executeItem(plan, config, pdfTools);
+      const saved = path.join(d, "document-page-01-2.png");
+      assert.equal(result.kind, "failed");
+      if (result.kind !== "failed") return;
+      assert.deepEqual(result.savedPagePaths, [saved]);
+      assert.match(result.message, /Partially saved 1 of 2 pages/);
+      assert.ok(result.message.includes(saved));
+      assert.match(result.message, /disk full/);
+      assert.equal(fs.readFileSync(saved, "utf8"), "page one");
+      assert.equal(fs.readFileSync(existing, "utf8"), "existing page");
+      assert.equal(fs.readFileSync(source, "utf8"), "original PDF");
+
+      failPage = "document-page-01-3.png";
+      const firstFailure = await executeItem(plan, config, pdfTools);
+      assert.equal(firstFailure.kind, "failed");
+      if (firstFailure.kind !== "failed") return;
+      assert.equal(firstFailure.savedPagePaths, undefined);
+      assert.equal(firstFailure.message, "Could not save page image: disk full");
+      assert.equal(fs.readFileSync(saved, "utf8"), "page one");
+    });
+  });
+
   it("preserves publication collisions and reports executor save errors while skipping equal-size output", async () => {
     await withTempDir(async (d) => {
       const tempOutput = path.join(d, "encoded.webp");
@@ -466,7 +629,8 @@ done
 exit 2`,
       );
       const pdfTools = { ...tools, sips, magick: null };
-      const pdfConfig: OperationConfig = { mode: "convert", targetFormat: "pdf", quality: parseQuality("85", "pdf"), keepExif: false };
+      // Keep metadata so sips can encode; this case checks save-error reporting.
+      const pdfConfig: OperationConfig = { mode: "convert", targetFormat: "pdf", quality: parseQuality("85", "pdf"), keepExif: true };
       const pdfPlan = planBatch([image], pdfConfig, pdfTools, () => false)[0];
       const badPdfPlan = { ...pdfPlan, outputPath: path.join(d, "missing", "combined.pdf") };
       const pdfResult = await executePdfBatch([badPdfPlan], pdfConfig, pdfTools);
@@ -1350,7 +1514,7 @@ exit 9`,
         mode: "convert",
         targetFormat: "pdf",
         quality: parseQuality("85", "pdf"),
-        keepExif: false,
+        keepExif: true,
       };
       const plan = planBatch([image], config, pdfTools, () => false)[0];
       assert.equal(plan.blockingError, null);
@@ -2115,7 +2279,8 @@ exit 9`,
           mode: "convert",
           targetFormat: "pdf",
           quality: parseQuality("85", "pdf"),
-          keepExif: false,
+          // The UI default. Stripping metadata never reuses originals, so it can grow scans.
+          keepExif: true,
         };
         const lossy = await executePdfBatch(planBatch(items, lossyCfg, tools), lossyCfg, tools, true);
         assert.equal(lossy.status, "ok", lossy.message);

@@ -389,7 +389,7 @@ Requires macOS built-ins (sips), Homebrew webp (cwebp/gif2webp) for WebP images,
 	<key>variablesdontexport</key>
 	<array/>
 	<key>version</key>
-	<string>1.0.0</string>
+	<string>1.1.0</string>
 	<key>webaddress</key>
 	<string>https://github.com/kaushikgopal/alfred-workflows/tree/master/media-optimize-convert</string>
 </dict>

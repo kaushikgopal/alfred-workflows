@@ -108,10 +108,12 @@ async function encodeJpegVariant(
     if (code === 0 && fs.existsSync(dst)) {
       return [true, ""];
     }
-    if (!tools.sips || srcFmt === "svg") {
+    if (!keepExif || !tools.sips || srcFmt === "svg") {
       return [false, err || "magick JPEG encoding failed"];
     }
   }
+
+  if (!keepExif) return [false, "Metadata removal requires ImageMagick for PDF encoding"];
 
   if (tools.sips) {
     const cmd = [tools.sips, "-s", "format", "jpeg", "-s", "formatOptions", String(quality)];
@@ -454,7 +456,11 @@ async function planLossless(
   planIdx: number,
   tools: AvailableTools,
   workDir: string,
+  keepExif: boolean,
 ): Promise<PlanOutcome> {
+  if (!keepExif && (plan.source.mediaKind === "pdf" || plan.source.formatName === "jpeg")) {
+    return { kind: "error", message: "Cannot remove metadata from lossless PDF or JPEG passthrough" };
+  }
   if (plan.source.mediaKind === "pdf") {
     const pageCount = plan.source.pageCount ?? 1;
     const pWord = pageCount === 1 ? "page" : "pages";
@@ -579,7 +585,7 @@ async function planReencoded(
       const pCount = reencodedPages.length;
       const pWord = pCount === 1 ? "page" : "pages";
       // Never let re-encoding inflate a PDF: keep the original when it is already smaller.
-      if (joinable && srcBytes <= reencodedBytes + pCount * PDF_PAGE_OVERHEAD_BYTES) {
+      if (config.keepExif !== false && joinable && srcBytes <= reencodedBytes + pCount * PDF_PAGE_OVERHEAD_BYTES) {
         outcomes[planIdx] = {
           kind: "original-pdf",
           pageCount: pCount,
@@ -604,7 +610,7 @@ async function planReencoded(
     const candidate = candidates[0];
     const reencoded = reencodedPages[0];
     // Keep the full-quality image when the lossless embedding is no larger than the re-encode.
-    if (reencodedBytes >= srcBytes) {
+    if (config.keepExif !== false && reencodedBytes >= srcBytes) {
       const [lossless] = await losslessImagePage(pageInputFor(plan), tools, workDir, 10_000 + planIdx);
       if (lossless && pageStreamBytes(lossless) <= reencodedBytes) {
         const bytes = pageStreamBytes(lossless);
@@ -695,7 +701,7 @@ export async function executePdfBatch(
       outcomes = await mapPool([...plans], workerCount(plans.length), (plan, idx) =>
         plan.blockingError
           ? Promise.resolve<PlanOutcome>({ kind: "error", message: plan.blockingError })
-          : planLossless(plan, idx, tools, tmpDir),
+          : planLossless(plan, idx, tools, tmpDir, config.keepExif !== false),
       );
     } else {
       ({ outcomes, perImageBudgetBytes } = await planReencoded(plans, config, tools, tmpDir));

@@ -49,6 +49,7 @@ export type ExecutionResult =
   | {
       readonly kind: "failed";
       readonly plan: PlannedItem;
+      readonly savedPagePaths?: readonly string[];
       readonly message: string;
     };
 
@@ -91,6 +92,19 @@ export function buildGsOptimizeArgs(
 }
 
 
+// `+profile exif,xmp,iptc` alone leaves PNG text properties (comment, Author, ...) behind, and
+// `-strip` also drops the ICC profile, which changes color. Excluding the zTXt chunk drops iCCP too,
+// so ImageMagick offers no "strip all text, keep ICC" switch: clear the standard text properties by name.
+const MAGICK_TEXT_PROPERTIES = [
+  "comment", "label", "caption", "Author", "Title", "Description", "Copyright", "Software", "Source",
+  "Disclaimer", "Warning", "Comment", "Creation Time",
+];
+export const MAGICK_STRIP_METADATA_KEEP_ICC: readonly string[] = [
+  "+profile", "exif,xmp,iptc",
+  ...MAGICK_TEXT_PROPERTIES.flatMap((name) => ["+set", name]),
+  "-define", "png:exclude-chunk=tEXt,iTXt,eXIf,tIME",
+];
+
 function h264Crf(quality: number): number {
   const clamped = Math.max(1, Math.min(100, quality));
   return Math.round(51 - (clamped / 100) * 35);
@@ -109,7 +123,7 @@ export function buildFfmpegArgs(
   lossless: boolean,
   keepMetadata: boolean,
 ): string[] {
-  const metaArgs = ["-map_metadata", keepMetadata ? "0" : "-1"];
+  const metaArgs = keepMetadata ? ["-map_metadata", "0"] : ["-map_metadata", "-1", "-map_metadata:s", "-1"];
 
   if (dstFmt === "gif") {
     return [
@@ -120,6 +134,7 @@ export function buildFfmpegArgs(
       "fps=15,scale='min(800,iw)':-1:flags=lanczos,split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=5",
       "-loop",
       "0",
+      ...metaArgs,
       dst,
     ];
   }
@@ -139,7 +154,7 @@ export function buildFfmpegArgs(
     if (!lossless) {
       args.push("-q:v", String(quality ?? 86));
     }
-    args.push("-loop", "0", "-an", dst);
+    args.push("-loop", "0", "-an", ...metaArgs, dst);
     return args;
   }
 
@@ -229,6 +244,7 @@ async function encodeToTemp(
 
   // 0a. PDF best-effort optimization -> gs (or qpdf fallback)
   if (plan.source.mediaKind === "pdf" && dstFmt === "pdf") {
+    if (!keepExif) return [null, "Cannot guarantee metadata removal when optimizing a PDF"];
     if (tools.gs) {
       const args = buildGsOptimizeArgs(src, tmpOut, plan.quality, plan.lossless);
       const [code, err] = await runCommand([tools.gs, ...args]);
@@ -279,6 +295,7 @@ async function encodeToTemp(
     }
     if (tools.magick) {
       const cmd = [tools.magick, src];
+      if (!keepExif) cmd.push("-strip");
       if (plan.lossless) {
         cmd.push("-define", "webp:lossless=true");
       } else {
@@ -294,6 +311,7 @@ async function encodeToTemp(
   if (dstFmt === "webp") {
     if (plan.source.isAnimated && tools.magick) {
       const cmd = [tools.magick, src];
+      if (!keepExif) cmd.push("-strip");
       if (plan.lossless) {
         cmd.push("-define", "webp:lossless=true");
       } else {
@@ -367,7 +385,7 @@ async function encodeToTemp(
     if (tools.magick) {
       const cmd = [tools.magick, src];
       if (!keepExif) {
-        cmd.push("-define", "png:exclude-chunk=eXIf,tEXt,zTXt,iTXt");
+        cmd.push(...MAGICK_STRIP_METADATA_KEEP_ICC);
       }
       cmd.push(
         "-define", "png:compression-level=9",
@@ -386,6 +404,7 @@ async function encodeToTemp(
     }
     const cmd = [tools.magick, "-background", dstFmt === "jpeg" ? "white" : "none", src];
     if (dstFmt === "jpeg") cmd.push("-alpha", "remove", "-alpha", "off");
+    if (!keepExif) cmd.push("-strip");
     if (plan.quality !== null && !plan.lossless) {
       cmd.push("-quality", String(plan.quality));
     }
@@ -405,7 +424,7 @@ async function encodeToTemp(
       "-alpha", "off",
       "-quality", String(plan.quality ?? 85),
     ];
-    if (!keepExif) cmd.push("+profile", "exif,xmp,iptc");
+    if (!keepExif) cmd.push(...MAGICK_STRIP_METADATA_KEEP_ICC);
     cmd.push(tmpOut);
     const [code, err] = await runCommand(cmd);
     return code === 0 ? [tmpOut, null] : [null, err || "magick JPEG conversion failed"];
@@ -413,24 +432,27 @@ async function encodeToTemp(
 
   // 6. Animated WebP -> GIF via magick
   if (dstFmt === "gif" && plan.source.isAnimated && tools.magick) {
-    const [code, err] = await runCommand([tools.magick, src, tmpOut]);
+    const [code, err] = await runCommand([tools.magick, src, ...(!keepExif ? ["-strip"] : []), tmpOut]);
     return code === 0 ? [tmpOut, null] : [null, err || "magick GIF conversion failed"];
   }
 
-  // 7. Strip EXIF while keeping ICC profile via magick when requested
+  // 7. Strip profiles and image properties via magick when requested
   if (
     !keepExif &&
     tools.magick &&
     (dstFmt === "jpeg" || dstFmt === "png" || dstFmt === "heic" || dstFmt === "avif" || dstFmt === "tiff")
   ) {
-    const cmd = [tools.magick, src, "-auto-orient", "+profile", "exif,xmp,iptc"];
+    const cmd = [tools.magick, src, "-auto-orient", ...MAGICK_STRIP_METADATA_KEEP_ICC];
     if (plan.quality !== null && !plan.lossless) {
       cmd.push("-quality", String(plan.quality));
     }
     cmd.push(tmpOut);
-    const [code] = await runCommand(cmd);
-    if (code === 0) return [tmpOut, null];
+    const [code, err] = await runCommand(cmd);
+    return code === 0 ? [tmpOut, null] : [null, err || "Metadata removal failed"];
   }
+
+  // sips does not guarantee removal of EXIF and other metadata.
+  if (!keepExif) return [null, "Metadata removal requires ImageMagick for this conversion"];
 
   // 8. Native macOS sips
   if (tools.sips) {
@@ -544,10 +566,14 @@ async function executePdfToImages(
       savedPaths.push(finalPath);
     }
   } catch (exc) {
+    const error = `Could not save page image: ${exc instanceof Error ? exc.message : String(exc)}`;
     return {
       kind: "failed",
       plan,
-      message: `Could not save page image: ${exc instanceof Error ? exc.message : String(exc)}`,
+      ...(savedPaths.length > 0 ? { savedPagePaths: savedPaths } : {}),
+      message: savedPaths.length > 0
+        ? `Partially saved ${savedPaths.length} of ${pageCount} pages: ${savedPaths.join(", ")} · ${error}`
+        : error,
     };
   }
 

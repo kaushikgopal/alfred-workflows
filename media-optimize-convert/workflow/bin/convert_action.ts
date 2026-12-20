@@ -115,7 +115,9 @@ export async function main(argv: readonly string[]): Promise<number> {
     parts.push(`${skippedItems.length} skipped`);
   }
   if (errorItems.length > 0) {
-    parts.push(`${errorItems.length} failed (${errorItems[0].message})`);
+    const partialMessages = errorItems.filter((r) => r.savedPagePaths).map((r) => r.message);
+    const details = partialMessages.length > 0 ? partialMessages : [errorItems[0].message];
+    parts.push(`${errorItems.length} failed (${details.join(" · ")})`);
   }
 
   const baseTitle = isOptimize ? "Optimize" : `Convert to ${fmtLabel}`;

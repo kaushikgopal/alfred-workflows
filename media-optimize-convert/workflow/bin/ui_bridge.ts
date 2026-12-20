@@ -135,11 +135,12 @@ function controlsUpdate(
   lossless: boolean,
   itemCount: number,
   singlePdfSource = false,
+  hasVideo = false,
 ): Record<string, Record<string, unknown>> {
   const isOptimize = targetFmt === "optimize";
   const isPdf = targetFmt === "pdf";
-  const losslessAllowed = LOSSLESS_CAPABLE.has(targetFmt) || isOptimize || isPdf;
-  const alwaysLossless = ALWAYS_LOSSLESS.has(targetFmt);
+  const losslessAllowed = !hasVideo && (LOSSLESS_CAPABLE.has(targetFmt) || isOptimize || isPdf);
+  const alwaysLossless = !hasVideo && ALWAYS_LOSSLESS.has(targetFmt);
 
   const effectiveLossless = alwaysLossless ? true : losslessAllowed ? lossless : false;
   const qualityEnabled = !effectiveLossless && !alwaysLossless;
@@ -216,7 +217,11 @@ export async function buildResponse(
       : qualityRaw;
 
   // ⌥↩ on "Combine into PDF" opens advanced mode to tune quality/max MB, so start lossy there.
-  const lossless = action === "init" && requestedFmt === "pdf" ? false : parseBool(losslessRaw, false);
+  const requestedLossless = action === "init" && requestedFmt === "pdf" ? false : parseBool(losslessRaw, false);
+  const hasVideo = previewItems?.some((item) => !item.error && item.mediaKind === "video") ?? false;
+  const lossless = !isExecutionAction && (hasVideo || !(LOSSLESS_CAPABLE.has(targetFmt) || targetFmt === "optimize" || targetFmt === "pdf"))
+    ? false
+    : requestedLossless;
   const keepExif = parseBool(keepExifRaw, true);
   const isOptimize = targetFmt === "optimize";
   const isPdf = targetFmt === "pdf";
@@ -279,6 +284,7 @@ export async function buildResponse(
     lossless,
     count,
     singlePdfSource,
+    items.some((item) => !item.error && item.mediaKind === "video"),
   );
   idsUpdate.summary_label = { text: summary };
   idsUpdate.warning_label = { text: banner, hidden: !banner };

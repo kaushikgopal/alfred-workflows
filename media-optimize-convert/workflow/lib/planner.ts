@@ -372,7 +372,10 @@ export function planBatch(
 
     let lossless: boolean;
     let quality: number | null;
-    if (isPdfBatch && pdfLossless) {
+    if (media.mediaKind === "video") {
+      lossless = false;
+      quality = clampQuality(config.quality, effectiveFmt);
+    } else if (isPdfBatch && pdfLossless) {
       lossless = true;
       quality = null;
     } else if (ALWAYS_LOSSLESS.has(effectiveFmt)) {
@@ -402,7 +405,7 @@ export function planBatch(
             : `PDF · q=${quality}`
           : lossless
             ? "Lossless"
-            : `Lossy q=${quality}`;
+            : quality === null ? "Lossy" : `Lossy q=${quality}`;
     const targetExt = isOptimize && media.ext ? media.ext : FORMAT_EXT[effectiveFmt];
     const suffix = isOptimize || effectiveFmt === media.formatName ? "-optimized" : "";
     const isPdfToImages = media.mediaKind === "pdf" && !isOptimize && effectiveFmt !== "pdf";
@@ -425,7 +428,9 @@ export function planBatch(
       tools,
       isOptimize,
     );
-    let blockingError = blockingErr;
+    let blockingError = media.mediaKind === "video" && config.lossless
+      ? "Lossless video conversion is not supported; encoding can change pixels or audio."
+      : blockingErr;
     if (isPdfBatch && media.mediaKind === "pdf") {
       if (lossless) {
         // Lossless joins copy PDF pages as-is, so page renderers are not required.
