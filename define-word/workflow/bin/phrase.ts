@@ -24,23 +24,28 @@ function savePreview(html: string): string | undefined {
   }
 }
 
-const result = await searchPhrases(process.argv[2] ?? "", process.env.phrase_session);
-const items = result.phrases.map((p) =>
-  phraseItem(p, p.definitions.length ? savePreview(preview(p)) : undefined),
-);
-if (dir && active.size) {
-  try {
-    trimCache(dir, /^[a-f0-9]{64}\.html$/, active);
-  } catch (error) {
-    if (!(error instanceof Error && "code" in error)) throw error;
-    // A filesystem error during eviction must not hide this search's results.
+try {
+  const result = await searchPhrases(process.argv[2] ?? "", process.env.phrase_session);
+  const items = result.phrases.map((p) =>
+    phraseItem(p, p.definitions.length ? savePreview(preview(p)) : undefined),
+  );
+  if (dir && active.size) {
+    try {
+      trimCache(dir, /^[a-f0-9]{64}\.html$/, active);
+    } catch (error) {
+      if (!(error instanceof Error && "code" in error)) throw error;
+      // A filesystem error during eviction must not hide this search's results.
+    }
   }
+  process.stdout.write(
+    JSON.stringify({
+      skipknowledge: true,
+      variables: { phrase_session: result.session },
+      rerun: result.session ? 0.1 : undefined,
+      items: items.length ? items : [{ title: result.message, valid: false }],
+    }),
+  );
+} catch (error) {
+  const message = error instanceof Error ? error.message : String(error);
+  process.stdout.write(JSON.stringify({ items: [{ title: "Phrase search failed", subtitle: message, valid: false }] }));
 }
-process.stdout.write(
-  JSON.stringify({
-    skipknowledge: true,
-    variables: { phrase_session: result.session },
-    rerun: result.session ? 0.1 : undefined,
-    items: items.length ? items : [{ title: result.message, valid: false }],
-  }),
-);

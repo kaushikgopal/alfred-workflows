@@ -217,6 +217,7 @@ async function main(): Promise<void> {
   process.stdout.write(JSON.stringify(merged));
 }
 
-main().catch(() => {
-  process.stdout.write(JSON.stringify({ items: [] }));
+main().catch((error: unknown) => {
+  const message = error instanceof Error ? error.message : String(error);
+  process.stdout.write(JSON.stringify({ items: [{ title: "Define Word failed", subtitle: message, valid: false }] }));
 });
