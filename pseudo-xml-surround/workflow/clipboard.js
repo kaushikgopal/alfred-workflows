@@ -162,7 +162,20 @@ function restoreClipboard(clipboard, snapshot) {
   }
 }
 
+// Alfred hides Run Script errors. Return them as variables so a notification shows them.
 function run(args) {
+  try {
+    return runAction(args);
+  } catch (error) {
+    const message = error && error.message ? error.message : String(error);
+    return JSON.stringify({ alfredworkflow: { arg: '', variables: {
+      xml_clipboard_saved: 'no',
+      xml_error: (args[0] === 'restore' ? 'Could not restore your clipboard: ' : 'Nothing was pasted: ') + message
+    }}});
+  }
+}
+
+function runAction(args) {
   if (args[0] === 'save') {
     const id = ObjC.unwrap($.NSUUID.UUID.UUIDString);
     reserveClipboard(id);

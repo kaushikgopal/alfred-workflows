@@ -8,8 +8,44 @@
 	<string>Productivity</string>
 	<key>connections</key>
 	<dict>
+		<key>3981F01B-11F8-4E96-B787-6124B69CD76D</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>E7A1C0DE-0B5E-4F4A-9C7E-5D0C1A2B3C4D</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>4C9940E9-E5AA-4721-9181-7EAD330ACBEF</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>E7A1C0DE-0B5E-4F4A-9C7E-5D0C1A2B3C4D</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
 		<key>04FAA6F1-A3F1-4B05-A717-41F0445BEF65</key>
 		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>E7A1C0DE-0B5E-4F4A-9C7E-5D0C1A2B3C4D</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
 			<dict>
 				<key>destinationuid</key>
 				<string>7666419C-F8BE-5C09-8135-985B59C35526</string>
@@ -25,6 +61,16 @@
 		</array>
 		<key>0D0FE54B-AE6D-48BB-95AE-990D82F475DA</key>
 		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>E7A1C0DE-0B5E-4F4A-9C7E-5D0C1A2B3C4D</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
 			<dict>
 				<key>destinationuid</key>
 				<string>F0D35DA1-5D48-5F31-967C-2AD9E55EC973</string>
@@ -182,6 +228,27 @@
 		<dict>
 			<key>config</key>
 			<dict>
+				<key>lastpathcomponent</key>
+				<false/>
+				<key>onlyshowifquerypopulated</key>
+				<true/>
+				<key>removeextension</key>
+				<false/>
+				<key>text</key>
+				<string>{var:xml_error}</string>
+				<key>title</key>
+				<string>Pseudo XML Surround</string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.output.notification</string>
+			<key>uid</key>
+			<string>E7A1C0DE-0B5E-4F4A-9C7E-5D0C1A2B3C4D</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
 				<key>autopaste</key>
 				<true/>
 				<key>clipboardtext</key>
@@ -269,7 +336,7 @@
 				<key>elselabel</key>
 				<string>else</string>
 				<key>hideelse</key>
-				<true/>
+				<false/>
 			</dict>
 			<key>type</key>
 			<string>alfred.workflow.utility.conditional</string>
@@ -402,7 +469,7 @@
 				<key>elselabel</key>
 				<string>else</string>
 				<key>hideelse</key>
-				<true/>
+				<false/>
 			</dict>
 			<key>type</key>
 			<string>alfred.workflow.utility.conditional</string>
@@ -503,6 +570,15 @@
 	<string>Assign xml;; to the upper Snippet Trigger and xmlb;; to the lower Snippet Trigger. Leave shared affixes empty.</string>
 	<key>uidata</key>
 	<dict>
+		<key>E7A1C0DE-0B5E-4F4A-9C7E-5D0C1A2B3C4D</key>
+		<dict>
+			<key>note</key>
+			<string>Show errors</string>
+			<key>xpos</key>
+			<real>1400.0</real>
+			<key>ypos</key>
+			<real>150.0</real>
+		</dict>
 		<key>04FAA6F1-A3F1-4B05-A717-41F0445BEF65</key>
 		<dict>
 			<key>xpos</key>
@@ -637,7 +713,7 @@
 	<key>variablesdontexport</key>
 	<array/>
 	<key>version</key>
-	<string>1.1.0</string>
+	<string>1.1.1</string>
 	<key>webaddress</key>
 	<string>https://github.com/kaushikgopal/alfred-workflows/tree/master/pseudo-xml-surround</string>
 </dict>

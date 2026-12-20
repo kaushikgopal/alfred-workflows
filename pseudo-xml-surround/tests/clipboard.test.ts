@@ -76,9 +76,24 @@ function restore(initial: Clipboard, duringPause?: Clipboard): Representations[]
     NSFileManager: { defaultManager: { fileExistsAtPath: () => true, removeItemAtPathError: () => true } },
     creat: () => 1, flock: () => 0, close: () => 0,
   });
-  runInNewContext(`${source}\nrun(['restore']);`, { $, ObjC: { import() {}, bindFunction() {}, unwrap: (value: any) => value?.js ?? value } });
+  const output = runInNewContext(`${source}\nrun(['restore']);`, { $, ObjC: { import() {}, bindFunction() {}, unwrap: (value: any) => value?.js ?? value } });
+  // A successful restore stays silent: no error notification.
+  assert.equal(output, undefined);
   return current.items;
 }
+
+it("turns a failure into a visible message instead of failing silently", () => {
+  // Alfred hides Run Script errors, so a missing snapshot ID must come back as text.
+  const $ = Object.assign((value: unknown) => value, {
+    NSProcessInfo: { processInfo: { environment: { objectForKey: () => undefined } } },
+    NSTemporaryDirectory: () => "/cache/",
+  });
+  const output = runInNewContext(`${source}\nrun(['restore']);`, { $, ObjC: { import() {}, bindFunction() {}, unwrap: (value: any) => value } });
+  assert.deepEqual(JSON.parse(output), { alfredworkflow: { arg: "", variables: {
+    xml_clipboard_saved: "no",
+    xml_error: "Could not restore your clipboard: Clipboard snapshot ID is missing or invalid.",
+  } } });
+});
 
 describe("Pseudo XML clipboard restore", () => {
   it("restores all saved items and representations after transient paste", () => {
