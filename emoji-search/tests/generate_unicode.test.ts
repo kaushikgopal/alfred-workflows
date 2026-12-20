@@ -167,3 +167,51 @@ test("normal generation rejects an escaping SVG path before Swift or changing Un
     fs.rmSync(fixture.root, { recursive: true, force: true });
   }
 });
+
+test("generation promotes a generated character to a curated row", () => {
+  const curated = { uid: "symbol-0001", arg: "A", icon: { path: "icons/curated.png" } };
+  const generated = { uid: "unicode-0041", arg: "A", icon: { path: "icons/unicode-0041.svg" } };
+  const fixture = createGeneratorFixture({ symbols: [curated], emojis: [], unicode: [generated] });
+  const unicodePath = path.join(fixture.workflow, "data", "unicode.json");
+  const symbolsPath = path.join(fixture.workflow, "data", "symbols.json");
+  try {
+    const before = runGenerator(fixture, ["--check"]);
+    assert.equal(before.status, 2);
+    assert.match(before.stderr, /generated results do not match/);
+    assert.deepEqual(JSON.parse(fs.readFileSync(unicodePath, "utf8")), [generated]);
+
+    const result = runGenerator(fixture, []);
+    assert.equal(result.status, 0, result.stderr);
+    const rows: CatalogItem[] = JSON.parse(fs.readFileSync(unicodePath, "utf8"));
+    assert.equal(rows.some((row) => row.arg === "A"), false);
+    assert.deepEqual(JSON.parse(fs.readFileSync(symbolsPath, "utf8")), [curated]);
+    const check = runGenerator(fixture, ["--check"]);
+    assert.equal(check.status, 0, check.stderr);
+  } finally {
+    fs.rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
+
+test("generation rejects duplicate IDs and duplicates within catalog parts", () => {
+  const item = (uid: string, arg: string): CatalogItem => ({ uid, arg, icon: { path: "icons/curated.png" } });
+  const cases = [
+    { symbols: [item("s1", "A")], emojis: [item("e1", "A")], unicode: [], error: "duplicate arg" },
+    { symbols: [], emojis: [], unicode: [item("u1", "A"), item("u2", "A")], error: "duplicate arg" },
+    { symbols: [item("same", "A")], emojis: [], unicode: [item("same", "B")], error: "duplicate uid" },
+    { symbols: [item("unicode-0042", "A")], emojis: [], unicode: [], error: "duplicate uid" },
+  ];
+  for (const { symbols, emojis, unicode, error } of cases) {
+    const fixture = createGeneratorFixture({ symbols, emojis, unicode });
+    const unicodePath = path.join(fixture.workflow, "data", "unicode.json");
+    const original = fs.readFileSync(unicodePath, "utf8");
+    try {
+      const result = runGenerator(fixture, []);
+      assert.equal(result.status, 2, result.stderr);
+      assert.ok(result.stderr.includes(error), result.stderr);
+      assert.equal(fs.readFileSync(unicodePath, "utf8"), original);
+      assert.equal(fs.existsSync(fixture.marker), false);
+    } finally {
+      fs.rmSync(fixture.root, { recursive: true, force: true });
+    }
+  }
+});

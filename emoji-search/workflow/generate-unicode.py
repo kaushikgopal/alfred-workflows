@@ -196,14 +196,18 @@ def main():
     if unicodedata.unidata_version != "17.0.0":
         parser.error(f"expected Unicode 17.0.0, got {unicodedata.unidata_version}")
 
-    for key in ("uid", "arg"):
-        if len({item[key] for item in items}) != len(items):
-            parser.error(f"duplicate {key} in catalog")
+    if len({item["uid"] for item in items}) != len(items):
+        parser.error("duplicate uid in catalog")
+    for part in (base, unicode_items):
+        if len({item["arg"] for item in part}) != len(part):
+            parser.error("duplicate arg in catalog")
 
     generated = []
     for first, last, block, additions in generate_items({item["arg"] for item in base}):
         print(f"{first:04X}–{last:04X}  {block}: {len(additions)}")
         generated.extend(additions)
+    if len({item["uid"] for item in base + generated}) != len(base) + len(generated):
+        parser.error("duplicate uid in catalog")
     print(f"{len(base)} existing + {len(generated)} generated = {len(base) + len(generated)}")
 
     svg_items = [item for item in base + generated if item["icon"]["path"].endswith(".svg")]

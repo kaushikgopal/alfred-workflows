@@ -112,9 +112,19 @@ function applyCustomTagsToItem(item, customTagsMap) {
 }
 
 function applyCustomTags(items, customTagsMap) {
-  if (!customTagsMap || typeof customTagsMap !== "object") return items;
-  if (Object.keys(customTagsMap).length === 0) return items;
-  return items.map((item) => applyCustomTagsToItem(item, customTagsMap));
+  return items.map((item) => {
+    const merged = applyCustomTagsToItem(item, customTagsMap);
+    const codepoints = Array.from(item.arg, (character) =>
+      character.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")
+    );
+    const terms = [item.arg];
+    for (const codepoint of codepoints) terms.push("U+" + codepoint, codepoint);
+    const match = merged.match || merged.title;
+    const missing = terms.filter((term) => !match.includes(term));
+    return missing.length > 0
+      ? Object.assign({}, merged, { match: match + " " + missing.join(" ") })
+      : merged;
+  });
 }
 
 function setEntry(customTagsMap, glyph, add, remove) {

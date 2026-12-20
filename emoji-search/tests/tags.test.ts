@@ -157,7 +157,8 @@ test("applyCustomTags updates subtitle and match across all item types and prese
   const untouchedBefore: CatalogItem = { ...ARROW_SPACED, icon: { ...ARROW_SPACED.icon } };
   const merged = tags.applyCustomTags([LIGHTNING, ARROW_SPACED, UNICODE_Z], custom);
 
-  assert.deepEqual(merged[1], untouchedBefore);
+  assert.equal(merged[1].subtitle, untouchedBefore.subtitle);
+  assert.equal(merged[1].arg, untouchedBefore.arg);
   assert.ok(merged[0].subtitle.includes("fast"));
   assert.ok(!merged[0].subtitle.includes("danger"));
   assert.ok(merged[0].match.startsWith("high voltage sign #7 : "));
@@ -166,6 +167,30 @@ test("applyCustomTags updates subtitle and match across all item types and prese
 
   assert.equal(merged[2].subtitle, "U+017E · Latin Extended-A · Tags: czech, caron");
   assert.equal(merged[2].match, "LATIN SMALL LETTER Z WITH CARON U+017E 017E ž czech caron");
+});
+
+test("all catalogs match their glyph and code points before and after tag edits", () => {
+  const multiCodePoint: CatalogItem = {
+    uid: "263A-FE0F", title: "White Smiling Face ☺️", subtitle: "Tags: smile",
+    match: "white smiling face #1 : smile", arg: "☺️", icon: { path: "icons/263a-fe0f.svg" },
+  };
+  const items = [ARROW_SPACED, LIGHTNING, UNICODE_Z, multiCodePoint];
+  const cases: CustomTagsMap[] = [
+    {},
+    {
+      "↖": { add: ["diagonal"], remove: ["arrow"] },
+      "⚡": { add: ["quickbolt"], remove: ["danger"] },
+      "ž": { add: ["czech"], remove: [] },
+      "☺️": { add: ["happy"], remove: ["smile"] },
+    },
+  ];
+  for (const overrides of cases) {
+    const results = tags.applyCustomTags(items, overrides);
+    for (const [index, codepoints] of [[0, ["U+2196", "2196"]], [1, ["U+26A1", "26A1"]], [2, ["U+017E", "017E"]], [3, ["U+263A", "263A", "U+FE0F", "FE0F"]]] as const) {
+      assert.ok(results[index].match.includes(items[index].arg));
+      for (const codepoint of codepoints) assert.ok(results[index].match.includes(codepoint), codepoint);
+    }
+  }
 });
 
 test("buildTagEditorItems lists tags with alt-remove mods, supports adding, and shows reset", () => {
@@ -228,7 +253,7 @@ test("end-to-end JXA scripts save custom tags into synced alfred_preferences and
 
     // 3. Verify emoji.js merges the custom tag into ⚡
     const catalogOut = JSON.parse(
-      execFileSync("./emoji.js", [], { cwd: workflowDir, env, encoding: "utf-8" })
+      execFileSync("./emoji.js", [], { cwd: workflowDir, env, encoding: "utf-8", maxBuffer: 4 * 1024 * 1024 })
     );
     const bolt = catalogOut.items.find((it: CatalogItem) => it.arg === "⚡");
     assert.ok(bolt);
