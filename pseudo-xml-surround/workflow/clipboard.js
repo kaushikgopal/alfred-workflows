@@ -1,9 +1,93 @@
 ObjC.import('AppKit');
+ObjC.bindFunction('creat', ['int', ['char *', 'int']]);
+ObjC.bindFunction('chmod', ['int', ['char *', 'int']]);
+ObjC.bindFunction('flock', ['int', ['int', 'int']]);
+ObjC.bindFunction('close', ['int', ['int']]);
 
 const snapshotPrefix = 'local.kaush.alfred.pseudo-xml-prompt.';
 const snapshotCountType = $(snapshotPrefix + 'change-count');
 const alfredClippingType = $('com.runningwithcrayons.alfred.clipping');
 const transientType = $('org.nspasteboard.TransientType');
+
+// The lock file stays in place: removing it would let processes lock different inodes.
+const reservationBase = ObjC.unwrap($.NSTemporaryDirectory()) + 'pseudo-xml-clipboard';
+const lockPath = reservationBase + '.lock';
+const ownerPath = reservationBase + '.owner';
+const leaseMs = 120000;
+const waitMs = 3000;
+
+function openLockFile(path) {
+  // creat is nonvariadic, unlike open with O_CREAT on arm64 JXA.
+  let fd = $.creat(path, 0o600);
+  // Repair lock files created without permissions by the old open binding.
+  if (fd < 0 && $.chmod(path, 0o600) === 0) fd = $.creat(path, 0o600);
+  return fd;
+}
+
+function withClipboardLock(action) {
+  const fd = openLockFile(lockPath);
+  if (fd < 0) throw new Error('Could not open clipboard lock.');
+  const deadline = Date.now() + waitMs;
+  try {
+    while ($.flock(fd, 2 | 4) !== 0) {
+      if (Date.now() >= deadline) throw new Error('Clipboard is busy.');
+      $.NSThread.sleepForTimeInterval(0.05);
+    }
+    try { return action(); } finally { $.flock(fd, 8); }
+  } finally { $.close(fd); }
+}
+
+function clipboardOwner() {
+  const fm = $.NSFileManager.defaultManager;
+  if (!fm.fileExistsAtPath(ownerPath)) return null;
+  const value = $.NSString.stringWithContentsOfFileEncodingError(ownerPath, $.NSUTF8StringEncoding, $());
+  if (!value || value.isNil()) throw new Error('Could not read clipboard reservation.');
+  let owner;
+  try { owner = JSON.parse(ObjC.unwrap(value)); } catch (_) { throw new Error('Invalid clipboard reservation.'); }
+  if (typeof owner.id !== 'string' || !Number.isFinite(owner.expires)) {
+    throw new Error('Invalid clipboard reservation.');
+  }
+  return owner;
+}
+
+function releaseClipboard(id) {
+  const owner = clipboardOwner();
+  if (owner && owner.id === id && !$.NSFileManager.defaultManager.removeItemAtPathError(ownerPath, $())) {
+    throw new Error('Could not release clipboard reservation.');
+  }
+}
+
+function reserveClipboard(id) {
+  const deadline = Date.now() + waitMs;
+  while (true) {
+    const reserved = withClipboardLock(() => {
+      const owner = clipboardOwner();
+      if (owner && owner.expires > Date.now()) return false;
+      if (owner) {
+        // A crashed invocation may have left its transient paste on the clipboard.
+        // Recover its snapshot before allowing another invocation to save.
+        const clipboard = $.NSPasteboard.generalPasteboard;
+        const snapshot = $.NSPasteboard.pasteboardWithName($(snapshotPrefix + owner.id));
+        if (clipboard.types.containsObject(alfredClippingType) && clipboard.types.containsObject(transientType)) {
+          const count = Number(clipboard.changeCount);
+          restoreClipboard(clipboard, snapshot);
+          if (Number(clipboard.changeCount) === count) {
+            throw new Error('Could not recover the previous clipboard.');
+          }
+        }
+        snapshot.releaseGlobally;
+      }
+      const value = JSON.stringify({ id, expires: Date.now() + leaseMs });
+      if (!$(value).writeToFileAtomicallyEncodingError(ownerPath, true, $.NSUTF8StringEncoding, $())) {
+        throw new Error('Could not reserve clipboard.');
+      }
+      return true;
+    });
+    if (reserved) return;
+    if (Date.now() >= deadline) throw new Error('Clipboard is busy.');
+    $.NSThread.sleepForTimeInterval(0.05);
+  }
+}
 
 function copyItems(items, start = 0) {
   if (items.isNil()) throw new Error('Could not read the clipboard.');
@@ -81,11 +165,16 @@ function restoreClipboard(clipboard, snapshot) {
 function run(args) {
   if (args[0] === 'save') {
     const id = ObjC.unwrap($.NSUUID.UUID.UUIDString);
+    reserveClipboard(id);
     const snapshot = $.NSPasteboard.pasteboardWithName($(snapshotPrefix + id));
     try {
-      snapshotClipboard($.NSPasteboard.generalPasteboard, snapshot);
+      withClipboardLock(() => {
+        if (clipboardOwner()?.id !== id) throw new Error('Clipboard reservation expired.');
+        snapshotClipboard($.NSPasteboard.generalPasteboard, snapshot);
+      });
     } catch (error) {
       snapshot.releaseGlobally;
+      withClipboardLock(() => releaseClipboard(id));
       throw error;
     }
     return JSON.stringify({ alfredworkflow: {
@@ -100,7 +189,14 @@ function run(args) {
     }
     const snapshot = $.NSPasteboard.pasteboardWithName($(snapshotPrefix + id));
     try {
-      restoreClipboard($.NSPasteboard.generalPasteboard, snapshot);
+      withClipboardLock(() => {
+        if (clipboardOwner()?.id !== id) return;
+        try {
+          restoreClipboard($.NSPasteboard.generalPasteboard, snapshot);
+        } finally {
+          releaseClipboard(id);
+        }
+      });
     } finally {
       snapshot.releaseGlobally;
     }
