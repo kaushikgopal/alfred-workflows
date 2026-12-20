@@ -115,3 +115,23 @@ test("HTML escapes remote data, while paste uses plain text and Return opens the
   assert.equal(item.mods?.cmd.arg, "fire & ice");
   assert.equal(item.arg, "https://en.wiktionary.org/wiki/fire_%26_ice#English");
 });
+
+test("one title search matches separated words in either order, including on rerun", async () => {
+  const first = await searchPhrases("Fire HOT", "", async (url) => {
+    const search = new URL(String(url)).searchParams.get("gsrsearch");
+    return Response.json(
+      search?.startsWith('intitle:"fire" intitle:"hot" ') ? wiki : { batchcomplete: true },
+    );
+  });
+  assert.deepEqual(
+    first.phrases.map((p) => p.title),
+    ["hot as fire"],
+  );
+  const second = await searchPhrases("fire hot", first.session, respond(extra));
+  assert.deepEqual(second.phrases, first.phrases);
+});
+
+test("repeated words must occur more than once", async () => {
+  const result = await searchPhrases("fire fire", "", respond(wiki));
+  assert.deepEqual(result.phrases, []);
+});

@@ -657,7 +657,7 @@ fi
 				<key>argumenttype</key>
 				<integer>0</integer>
 				<key>keyword</key>
-				<string>synd</string>
+				<string>syn</string>
 				<key>subtext</key>
 				<string></string>
 				<key>text</key>
@@ -895,7 +895,7 @@ In the configuration, specify the dictionaries you want to use (cf. __Dictionary
 
 Find dictionary entries via the `def` keyword or [Hotkey](https://www.alfredapp.com/help/workflows/triggers/hotkey/) trigger.
 
-Alternatively, select a specific dictionary for lookups via the `sd` keyword, or find synonyms by using the `synd` keyword.
+Alternatively, select a specific dictionary for lookups via the `sd` keyword, or find synonyms by using the `syn` keyword.
 The internal configuration can be accessed through `def :`.
 
 ![Define Word Workflow Keyword](images/keyword.png)
@@ -1397,7 +1397,7 @@ Duden-Wissensnetz deutsche Sprache</string>
 		<string>allowed</string>
 	</array>
 	<key>version</key>
-	<string>1.4.0</string>
+	<string>1.4.1</string>
 	<key>webaddress</key>
 	<string>https://github.com/kaushikgopal/alfred-workflows</string>
 </dict>

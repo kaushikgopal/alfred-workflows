@@ -1,6 +1,6 @@
 # Define Word (with Phonetic "Sounds Like" Search)
 
-A fork of [Patrick Sy's Define Word](https://github.com/zeitlings/alfred-workflows#15-define-word---a-better-dictionary) (MIT) that keeps the exact `def` experience—macOS local dictionaries, QuickLook previews with Dark Mode, `sd` dictionary picker, `synd` thesaurus—while adding **phonetic "sounds like" search** with both online API and offline fallback.
+A fork of [Patrick Sy's Define Word](https://github.com/zeitlings/alfred-workflows#15-define-word---a-better-dictionary) (MIT) that keeps the exact `def` experience—macOS local dictionaries, QuickLook previews with Dark Mode, `sd` dictionary picker, `syn` thesaurus—while adding **phonetic "sounds like" search** with both online API and offline fallback.
 
 ## What's Added
 

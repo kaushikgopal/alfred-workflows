@@ -17,13 +17,17 @@ async function request(url: URL, fetchImpl: typeof fetch): Promise<unknown> {
 
 function searchWiki(query: string, fetchImpl: typeof fetch) {
   const url = new URL("https://en.wiktionary.org/w/api.php");
+  const titleTerms = query
+    .split(" ")
+    .map((word) => `intitle:"${word}"`)
+    .join(" ");
   url.search = new URLSearchParams({
     action: "query",
     format: "json",
     formatversion: "2",
     generator: "search",
     gsrlimit: "20",
-    gsrsearch: `intitle:"${query}" incategory:English_idioms|English_similes|English_proverbs`,
+    gsrsearch: `${titleTerms} incategory:English_idioms|English_similes|English_proverbs`,
     prop: "revisions",
     rvprop: "content",
     rvslots: "main",

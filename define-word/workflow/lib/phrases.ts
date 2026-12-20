@@ -21,14 +21,18 @@ function normalize(text: string): string {
 }
 
 export function selectPhrases(query: string, phrases: readonly Phrase[]): Phrase[] {
-  const words = normalize(query)
-    .match(/[\p{L}\p{M}]+/gu)
-    ?.join(" ");
+  const words = normalize(query).match(/[\p{L}\p{M}]+/gu) ?? [];
   const seen = new Set<string>();
   return phrases.filter(({ title }) => {
     const key = normalize(title);
-    const tokens = key.match(/[\p{L}\p{M}]+/gu) ?? [];
-    if (tokens.length < 2 || !` ${tokens.join(" ")} `.includes(` ${words} `) || seen.has(key)) return false;
+    const tokens: string[] = key.match(/[\p{L}\p{M}]+/gu) ?? [];
+    if (tokens.length < 2 || seen.has(key)) return false;
+    // Consume each match so “fire fire” requires two occurrences, in any positions.
+    for (const word of words) {
+      const index = tokens.indexOf(word);
+      if (index < 0) return false;
+      tokens.splice(index, 1);
+    }
     seen.add(key);
     return true;
   });
