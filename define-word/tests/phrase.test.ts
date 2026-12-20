@@ -32,7 +32,7 @@ const respond =
   async () =>
     Response.json(data);
 const offline: typeof fetch = async () => {
-  throw new Error("offline");
+  throw new TypeError("fetch failed");
 };
 
 test("second pass appends only new figurative matches, preserving search order and selection", async () => {
@@ -134,4 +134,42 @@ test("one title search matches separated words in either order, including on rer
 test("repeated words must occur more than once", async () => {
   const result = await searchPhrases("fire fire", "", respond(wiki));
   assert.deepEqual(result.phrases, []);
+});
+
+test("Datamuse discovers separated words in either order when Wiktionary is offline", async () => {
+  for (const query of ["ice break", "break ice"]) {
+    const first = await searchPhrases(query, "", offline);
+    const second = await searchPhrases(query, first.session, async (input) => {
+      const url = new URL(String(input));
+      if (url.hostname === "freedictionaryapi.com") return Response.json({ entries: [] });
+      const needle = url.searchParams.get("sp")?.replaceAll("*", "") ?? "";
+      const matches = ["break the ice", "break a leg", "break the icebox"].filter((word) =>
+        word.includes(needle),
+      );
+      return Response.json(matches.map((word) => ({ word, defs: ["v\t(idiomatic) Start talking."] })));
+    });
+    assert.deepEqual(
+      second.phrases.map((p) => p.title),
+      ["break the ice"],
+    );
+  }
+});
+
+test("a failed or malformed exact lookup is not a successful empty search", async () => {
+  const first = await searchPhrases("ice break", "", respond({ batchcomplete: true }));
+  for (const response of [
+    new Response(null, { status: 503 }),
+    new Response("{"),
+    Response.json({}),
+    Response.json({ entries: [{ senses: [{ tags: ["idiomatic"] }] }] }),
+  ]) {
+    const second = await searchPhrases("ice break", first.session, async (input) =>
+      String(input).includes("datamuse.com") ? Response.json([]) : response,
+    );
+    assert.equal(second.message, "Search incomplete. Try again.");
+  }
+  const empty = await searchPhrases("ice break", first.session, async (input) =>
+    String(input).includes("datamuse.com") ? Response.json([]) : Response.json({ entries: [] }),
+  );
+  assert.equal(empty.message, "No matching expressions");
 });

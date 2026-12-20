@@ -79,9 +79,10 @@ function wikiPhrase(title: string, content: string): Phrase {
   };
 }
 
-export function wiktionaryPhrases(data: unknown): Phrase[] {
-  if (!data || typeof data !== "object" || "error" in data) throw new Error("Wiktionary search failed");
-  if (!("query" in data) && "batchcomplete" in data) return [];
+// null means the source could not answer; [] means a successful search with no matches.
+export function wiktionaryPhrases(data: unknown): Phrase[] | null {
+  if (!data || typeof data !== "object" || "error" in data) return null;
+  if (!("query" in data) && "batchcomplete" in data && data.batchcomplete === true) return [];
   if (
     !("query" in data) ||
     !data.query ||
@@ -89,19 +90,23 @@ export function wiktionaryPhrases(data: unknown): Phrase[] {
     !("pages" in data.query) ||
     !Array.isArray(data.query.pages)
   )
-    throw new Error("Invalid search response");
-  return data.query.pages
-    .slice()
-    .sort((a, b) => a.index - b.index)
-    .flatMap((page) => {
-      const raw = page.revisions?.[0]?.slots?.main?.content;
-      return typeof page.title === "string" && typeof raw === "string" ? [wikiPhrase(page.title, raw)] : [];
-    });
+    return null;
+  const results = [];
+  for (const page of data.query.pages) {
+    const raw = page?.revisions?.[0]?.slots?.main?.content;
+    if (typeof page?.title !== "string" || typeof raw !== "string" || typeof page.index !== "number")
+      continue;
+    results.push({ index: page.index, phrase: wikiPhrase(page.title, raw) });
+  }
+  if (data.query.pages.length && !results.length) return null;
+  return results.sort((a, b) => a.index - b.index).map((row) => row.phrase);
 }
 
-export function datamusePhrases(data: unknown): Phrase[] {
-  if (!Array.isArray(data)) throw new Error("Invalid Datamuse response");
-  return parseDatamusePayload(data).flatMap(({ word, defs }) => {
+export function datamusePhrases(data: unknown): Phrase[] | null {
+  if (!Array.isArray(data)) return null;
+  const words = parseDatamusePayload(data);
+  if (data.length && !words.length) return null;
+  return words.flatMap(({ word, defs }) => {
     const senses = defs.flatMap((def) => {
       const match = def.match(/^(?:\([^)]*\.\) )?\(([^)]+)\)\s*(.+)$/);
       const kind = match && kindOf(match[1]);
@@ -120,12 +125,20 @@ export function datamusePhrases(data: unknown): Phrase[] {
   });
 }
 
-export function dictionaryPhrase(title: string, data: unknown): Phrase[] {
-  if (!data || typeof data !== "object" || !("entries" in data) || !Array.isArray(data.entries)) return [];
+export function dictionaryPhrase(title: string, data: unknown): Phrase[] | null {
+  if (!data || typeof data !== "object" || !("entries" in data) || !Array.isArray(data.entries)) return null;
   for (const entry of data.entries) {
-    for (const sense of entry.senses ?? []) {
+    if (!Array.isArray(entry?.senses)) return null;
+    for (const sense of entry.senses) {
+      if (
+        typeof sense?.definition !== "string" ||
+        !sense.definition.trim() ||
+        (sense.tags !== undefined &&
+          (!Array.isArray(sense.tags) || sense.tags.some((t: unknown) => typeof t !== "string")))
+      )
+        return null;
       const kind = kindOf([entry.partOfSpeech, ...(sense.tags ?? [])].join(" "));
-      if (kind && typeof sense.definition === "string") {
+      if (kind) {
         const example = sense.examples?.[0];
         return [
           {

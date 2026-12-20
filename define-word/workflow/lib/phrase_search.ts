@@ -7,12 +7,19 @@ import {
 } from "./phrases.ts";
 
 async function request(url: URL, fetchImpl: typeof fetch): Promise<unknown> {
-  const response = await fetchImpl(url, {
-    headers: { "User-Agent": "DefineWord/1.4 (https://github.com/kaushikgopal/alfred-workflows)" },
-    signal: AbortSignal.timeout(1800),
-  });
-  if (!response.ok) throw new Error(`${url.hostname}: HTTP ${response.status}`);
-  return response.json();
+  try {
+    const response = await fetchImpl(url, {
+      headers: { "User-Agent": "DefineWord/1.4 (https://github.com/kaushikgopal/alfred-workflows)" },
+      signal: AbortSignal.timeout(1800),
+    });
+    if (!response.ok) return null;
+    return await response.json();
+  } catch (error) {
+    // Native fetch rejects with TypeError on network failures and DOMException on timeout.
+    if (error instanceof TypeError || error instanceof DOMException || error instanceof SyntaxError)
+      return null;
+    throw error;
+  }
 }
 
 function searchWiki(query: string, fetchImpl: typeof fetch) {
@@ -37,7 +44,9 @@ function searchWiki(query: string, fetchImpl: typeof fetch) {
 
 function searchMore(query: string, fetchImpl: typeof fetch) {
   const url = new URL("https://api.datamuse.com/words");
-  url.search = new URLSearchParams({ sp: `*${query}*`, md: "d", max: "500" }).toString();
+  // Use one selective wildcard, then check all words locally. Break ties consistently.
+  const [anchor] = query.split(" ").sort((a, b) => b.length - a.length || b.localeCompare(a));
+  url.search = new URLSearchParams({ sp: `*${anchor}*`, md: "d", max: "500" }).toString();
   return request(url, fetchImpl).then(datamusePhrases);
 }
 
@@ -53,6 +62,7 @@ function previousResults(query: string, session: string): { phrases: Phrase[]; f
     const state = JSON.parse(session);
     if (
       state?.query === query &&
+      typeof state.failed === "boolean" &&
       Array.isArray(state.phrases) &&
       state.phrases.every(
         (p: Phrase) =>
@@ -77,13 +87,12 @@ export async function searchPhrases(input: string, session = "", fetchImpl = fet
   }
   const state = previousResults(query, session);
   if (!state) {
-    const phrases = await searchWiki(query, fetchImpl)
-      .then((rows) => selectPhrases(query, rows))
-      .catch(() => null);
+    const rows = await searchWiki(query, fetchImpl);
+    const phrases = selectPhrases(query, rows ?? []);
     return {
-      phrases: phrases ?? [],
+      phrases,
       message: "Looking for more expressions…",
-      session: JSON.stringify({ query, phrases: phrases ?? [], failed: !phrases }),
+      session: JSON.stringify({ query, phrases, failed: rows === null }),
     };
   }
 
@@ -93,12 +102,12 @@ export async function searchPhrases(input: string, session = "", fetchImpl = fet
     previous.find((p) => !p.definitions.length)?.title ??
     (query.includes(" ") && !previous.some((p) => p.title.toLowerCase() === query) ? query : undefined);
   const [extra, exact] = await Promise.all([
-    searchMore(query, fetchImpl).catch(() => null),
-    missing ? lookup(missing, fetchImpl).catch(() => []) : [],
+    searchMore(query, fetchImpl),
+    missing ? lookup(missing, fetchImpl) : [],
   ]);
-  const primary = previous.map((p) => (p.title === missing && exact.length ? exact[0] : p));
-  const phrases = selectPhrases(query, [...primary, ...exact, ...(extra ?? [])]).slice(0, 32);
-  const unavailable = !extra || state.failed;
+  const primary = previous.map((p) => (p.title === missing && exact?.length ? exact[0] : p));
+  const phrases = selectPhrases(query, [...primary, ...(exact ?? []), ...(extra ?? [])]).slice(0, 32);
+  const unavailable = extra === null || exact === null || state.failed;
   return {
     phrases,
     session: "",
