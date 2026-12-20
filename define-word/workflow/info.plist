@@ -98,13 +98,23 @@
 		<array>
 			<dict>
 				<key>destinationuid</key>
-				<string>697C52DD-EC8E-4B57-9F12-0A642C60CAC3</string>
+				<string>650562F6-FF15-432D-B3BC-4FDC0853EBF6</string>
+				<key>modifiers</key>
+				<integer>1048576</integer>
+				<key>modifiersubtext</key>
+				<string>Paste to frontmost Application</string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>8DD34BA5-9E52-4691-81DE-1EF554B7B895</string>
 				<key>modifiers</key>
 				<integer>0</integer>
 				<key>modifiersubtext</key>
 				<string></string>
 				<key>vitoclose</key>
-				<true/>
+				<false/>
 			</dict>
 		</array>
 		<key>309DE6AE-9CA5-4E24-A3D6-A281B8887FE2</key>
@@ -125,19 +135,6 @@
 			<dict>
 				<key>destinationuid</key>
 				<string>331207BF-EF6E-4741-86A1-6EC56C18A4E9</string>
-				<key>modifiers</key>
-				<integer>0</integer>
-				<key>modifiersubtext</key>
-				<string></string>
-				<key>vitoclose</key>
-				<false/>
-			</dict>
-		</array>
-		<key>697C52DD-EC8E-4B57-9F12-0A642C60CAC3</key>
-		<array>
-			<dict>
-				<key>destinationuid</key>
-				<string>6F76CB93-B797-4A4E-B913-EC3AA3BF373B</string>
 				<key>modifiers</key>
 				<integer>0</integer>
 				<key>modifiersubtext</key>
@@ -654,23 +651,64 @@ fi
 		<dict>
 			<key>config</key>
 			<dict>
+				<key>alfredfiltersresults</key>
+				<false/>
+				<key>alfredfiltersresultsmatchmode</key>
+				<integer>0</integer>
+				<key>argumenttreatemptyqueryasnil</key>
+				<true/>
+				<key>argumenttrimmode</key>
+				<integer>0</integer>
 				<key>argumenttype</key>
 				<integer>0</integer>
+				<key>escaping</key>
+				<integer>102</integer>
 				<key>keyword</key>
 				<string>syn</string>
+				<key>queuedelaycustom</key>
+				<integer>3</integer>
+				<key>queuedelayimmediatelyinitially</key>
+				<true/>
+				<key>queuedelaymode</key>
+				<integer>0</integer>
+				<key>queuemode</key>
+				<integer>2</integer>
+				<key>runningsubtext</key>
+				<string>Looking up synonyms…</string>
+				<key>script</key>
+				<string>if [[ "${allowed}" -eq 1 ]]; then
+	export checkAll=0
+	export dict="Oxford Thesaurus of English"
+	export dicts="Oxford Thesaurus of English, Oxford American Writer’s Thesaurus"
+	exec ./DefineWord "$1"
+else
+	open -b "com.runningwithcrayons.Alfred" "alfred://runtrigger/$alfred_workflow_bundleid/polite"
+fi
+</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
 				<key>subtext</key>
 				<string></string>
-				<key>text</key>
+				<key>title</key>
 				<string>Thesaurus</string>
+				<key>type</key>
+				<integer>5</integer>
 				<key>withspace</key>
 				<true/>
 			</dict>
+			<key>inboundconfig</key>
+			<dict>
+				<key>inputmode</key>
+				<integer>1</integer>
+			</dict>
 			<key>type</key>
-			<string>alfred.workflow.input.keyword</string>
+			<string>alfred.workflow.input.scriptfilter</string>
 			<key>uid</key>
 			<string>2DF0CA09-0227-423F-89A5-039601E4C3C8</string>
 			<key>version</key>
-			<integer>1</integer>
+			<integer>3</integer>
 		</dict>
 		<dict>
 			<key>config</key>
@@ -738,30 +776,6 @@ exit 1</string>
 			<string>EB19C18C-F030-4494-8F23-6A91758253E6</string>
 			<key>version</key>
 			<integer>2</integer>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>argument</key>
-				<string>{query}</string>
-				<key>passthroughargument</key>
-				<true/>
-				<key>variables</key>
-				<dict>
-					<key>checkAll</key>
-					<string>0</string>
-					<key>dict</key>
-					<string>Oxford Thesaurus of English</string>
-					<key>dicts</key>
-					<string>Oxford Thesaurus of English, Oxford American Writer’s Thesaurus</string>
-				</dict>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.utility.argument</string>
-			<key>uid</key>
-			<string>697C52DD-EC8E-4B57-9F12-0A642C60CAC3</string>
-			<key>version</key>
-			<integer>1</integer>
 		</dict>
 		<dict>
 			<key>config</key>
@@ -1031,15 +1045,6 @@ The internal configuration can be accessed through `def :`.
 			<real>665</real>
 			<key>ypos</key>
 			<real>170</real>
-		</dict>
-		<key>697C52DD-EC8E-4B57-9F12-0A642C60CAC3</key>
-		<dict>
-			<key>colorindex</key>
-			<integer>6</integer>
-			<key>xpos</key>
-			<real>195</real>
-			<key>ypos</key>
-			<real>390</real>
 		</dict>
 		<key>6C2BC75B-9D36-48BF-9891-0CC825919D6B</key>
 		<dict>
@@ -1397,7 +1402,7 @@ Duden-Wissensnetz deutsche Sprache</string>
 		<string>allowed</string>
 	</array>
 	<key>version</key>
-	<string>1.4.1</string>
+	<string>1.4.2</string>
 	<key>webaddress</key>
 	<string>https://github.com/kaushikgopal/alfred-workflows</string>
 </dict>
