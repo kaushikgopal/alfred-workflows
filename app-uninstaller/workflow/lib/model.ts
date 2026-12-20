@@ -98,6 +98,34 @@ export function stripTrailingSlashes(filePath: string): string {
   return filePath.replace(/\/+$/, "");
 }
 
+export function parseAppPath(rawArgs: readonly string[]): string | null {
+  for (const item of rawArgs) {
+    if (!item) continue;
+    const stripped = item.trim();
+    if (!stripped) continue;
+    if (stripped.startsWith("[") && stripped.endsWith("]")) {
+      try {
+        const parsed: unknown = JSON.parse(stripped);
+        if (Array.isArray(parsed)) {
+          for (const p of parsed) {
+            if (typeof p === "string" && p.trim()) {
+              return p.trim();
+            }
+          }
+        }
+      } catch {
+        // fall through
+      }
+    }
+    if (stripped.includes("\t")) {
+      const first = stripped.split("\t").find((p) => p.trim());
+      if (first) return first.trim();
+    }
+    return stripped;
+  }
+  return null;
+}
+
 export function classifyAppProtection(
   appPath: string,
   bundleId: string | null,

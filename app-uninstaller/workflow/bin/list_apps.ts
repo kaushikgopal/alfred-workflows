@@ -4,18 +4,34 @@
 import os from "node:os";
 import path from "node:path";
 import { isInvokedDirectly } from "../lib/entrypoint.ts";
+import {
+  buildMoleUninstallCommand,
+  findMoleBinary,
+  isMoleDiscoverableAppPath,
+  parseUninstallEngine,
+} from "../lib/mole.ts";
 import { shortenHome } from "../lib/model.ts";
 import { listInstalledApps } from "../lib/probe.ts";
 
 export async function main(): Promise<number> {
-  const apps = await listInstalledApps();
+  const engine = parseUninstallEngine(process.env.uninstall_engine);
+  const [apps, moBinary] = await Promise.all([
+    listInstalledApps(),
+    engine === "auto" ? findMoleBinary() : Promise.resolve(null),
+  ]);
   const home = os.homedir();
 
   const items = apps.map((app) => {
+    const usesMole =
+      moBinary !== null &&
+      isMoleDiscoverableAppPath(app.path, home) &&
+      buildMoleUninstallCommand(moBinary, app.path, "default") !== null;
+
     const metaParts: string[] = [];
     if (app.version) metaParts.push(`v${app.version}`);
     if (app.bundleId) metaParts.push(app.bundleId);
     metaParts.push(shortenHome(app.path, home));
+    if (usesMole) metaParts.push("via Mole");
 
     const basename = path.basename(app.path, ".app");
     const matchTerms = [app.name, basename, app.bundleId ?? ""].filter(Boolean).join(" ");
@@ -35,6 +51,17 @@ export async function main(): Promise<number> {
         copy: app.path,
         largetype: `${app.name}\n${app.bundleId ?? ""}\n${app.path}`,
       },
+      ...(usesMole
+        ? {
+            mods: {
+              alt: {
+                valid: true,
+                arg: app.path,
+                subtitle: "Review leftovers in built-in Alfred UI",
+              },
+            },
+          }
+        : {}),
     };
   });
 

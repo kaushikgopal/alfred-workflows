@@ -276,7 +276,7 @@ async function caskMetadataContainsApp(metaRoot: string, appBasename: string): P
   return false;
 }
 
-async function inspectAppProtection(appPath: string, bundleId: string | null): Promise<AppProtection> {
+export async function inspectAppProtection(appPath: string, bundleId: string | null): Promise<AppProtection> {
   const protection = classifyAppProtection(appPath, bundleId);
   if (protection.kind !== "none") return protection;
 

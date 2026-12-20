@@ -9,6 +9,7 @@ import { buildUninstallPlan } from "../lib/matcher.ts";
 import {
   ARTIFACT_CATEGORIES,
   formatBytes,
+  parseAppPath,
   shortenHome,
   type DiscoveredArtifact,
   type ItemOutcome,
@@ -17,38 +18,12 @@ import {
 import { inspectAppBundle } from "../lib/probe.ts";
 import { scanLeftovers } from "../lib/scanner.ts";
 
+export { parseAppPath };
+
 export function parseBool(val: string | null | undefined, defaultVal = false): boolean {
   if (val === null || val === undefined || val === "") return defaultVal;
   const s = String(val).trim().toLowerCase();
   return s === "1" || s === "true" || s === "yes" || s === "on";
-}
-
-export function parseAppPath(rawArgs: readonly string[]): string | null {
-  for (const item of rawArgs) {
-    if (!item) continue;
-    const stripped = item.trim();
-    if (!stripped) continue;
-    if (stripped.startsWith("[") && stripped.endsWith("]")) {
-      try {
-        const parsed: unknown = JSON.parse(stripped);
-        if (Array.isArray(parsed)) {
-          for (const p of parsed) {
-            if (typeof p === "string" && p.trim()) {
-              return p.trim();
-            }
-          }
-        }
-      } catch {
-        // fall through
-      }
-    }
-    if (stripped.includes("\t")) {
-      const first = stripped.split("\t").find((p) => p.trim());
-      if (first) return first.trim();
-    }
-    return stripped;
-  }
-  return null;
 }
 
 interface UiRow {

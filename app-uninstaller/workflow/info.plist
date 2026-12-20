@@ -12,7 +12,7 @@
 		<array>
 			<dict>
 				<key>destinationuid</key>
-				<string>C3333333-3333-4333-8333-333333333333</string>
+				<string>C4444444-4444-4444-8444-444444444444</string>
 				<key>modifiers</key>
 				<integer>0</integer>
 				<key>modifiersubtext</key>
@@ -23,6 +23,54 @@
 		</array>
 		<key>C2222222-2222-4222-8222-222222222222</key>
 		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>C4444444-4444-4444-8444-444444444444</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>C3333333-3333-4333-8333-333333333333</string>
+				<key>modifiers</key>
+				<integer>524288</integer>
+				<key>modifiersubtext</key>
+				<string>Review leftovers in built-in Alfred UI</string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>C4444444-4444-4444-8444-444444444444</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>C5555555-5555-4555-8555-555555555555</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>C5555555-5555-4555-8555-555555555555</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>C6666666-6666-4666-8666-666666666666</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>sourceoutputuid</key>
+				<string>C5555555-5555-4555-8555-555555555556</string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
 			<dict>
 				<key>destinationuid</key>
 				<string>C3333333-3333-4333-8333-333333333333</string>
@@ -130,23 +178,92 @@
 			<key>version</key>
 			<integer>1</integer>
 		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>concurrently</key>
+				<false/>
+				<key>escaping</key>
+				<integer>102</integer>
+				<key>script</key>
+				<string>exec /bin/sh ./bin/run_node.sh ./bin/route_uninstall.ts "$@"</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>type</key>
+				<integer>11</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>C4444444-4444-4444-8444-444444444444</string>
+			<key>version</key>
+			<integer>2</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>conditions</key>
+				<array>
+					<dict>
+						<key>inputstring</key>
+						<string>{var:route}</string>
+						<key>matchcasesensitive</key>
+						<false/>
+						<key>matchmode</key>
+						<integer>0</integer>
+						<key>matchstring</key>
+						<string>mole</string>
+						<key>outputlabel</key>
+						<string>Mole (Terminal)</string>
+						<key>uid</key>
+						<string>C5555555-5555-4555-8555-555555555556</string>
+					</dict>
+				</array>
+				<key>elselabel</key>
+				<string>Built-in UI</string>
+				<key>hideelse</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.utility.conditional</string>
+			<key>uid</key>
+			<string>C5555555-5555-4555-8555-555555555555</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>command</key>
+				<string>{query}</string>
+				<key>escaping</key>
+				<integer>0</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.terminalcommand</string>
+			<key>uid</key>
+			<string>C6666666-6666-4666-8666-666666666666</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
 	</array>
 	<key>readme</key>
 	<string>## App Uninstaller
 
-Cleanly uninstall macOS applications and their leftover files (preferences, caches, application support, containers, group containers, saved state, logs, launch agents, and extensions) directly from Alfred 6—no third-party uninstaller app required.
+Cleanly uninstall macOS applications and their leftover files directly from Alfred 6. Uses Mole (`mo uninstall`) in your configured Terminal when available, or falls back to the built-in native Alfred 6 review window.
 
 ### Usage
 
-- **Keyword:** Type `uninstall` (configurable) to search installed applications and press `↩` to review leftovers.
+- **Keyword:** Type `uninstall` (configurable) to search installed applications. Press `↩` to uninstall (uses Mole in Terminal when installed), or `⌥↩` to open the built-in Alfred UI preview.
 - **Universal Action:** Select any `.app` in Alfred or Finder, open Universal Actions, and choose **Uninstall Application**.
 
 ### Safety
 
-- Always shows a full preview of matched paths and total size before removing anything.
-- Moves items to the macOS **Trash** via Finder (reversible, with Touch ID/password prompt for `/Library` items).
+- Both engines preview matched paths and move items to the macOS **Trash** by default.
 - Blocks SIP-protected system apps and Alfred itself.
-- Optionally quits running apps first and unlinks Homebrew Cask metadata.</string>
+- Built-in UI optionally quits running apps first and unlinks Homebrew Cask metadata.</string>
 	<key>uidata</key>
 	<dict>
 		<key>C1111111-1111-4111-8111-111111111111</key>
@@ -161,7 +278,7 @@ Cleanly uninstall macOS applications and their leftover files (preferences, cach
 		<key>C2222222-2222-4222-8222-222222222222</key>
 		<dict>
 			<key>note</key>
-			<string>Search installed apps by keyword</string>
+			<string>Search installed apps by keyword (⌥↩ for built-in UI)</string>
 			<key>xpos</key>
 			<real>60</real>
 			<key>ypos</key>
@@ -170,11 +287,38 @@ Cleanly uninstall macOS applications and their leftover files (preferences, cach
 		<key>C3333333-3333-4333-8333-333333333333</key>
 		<dict>
 			<key>note</key>
-			<string>Preview leftovers and move to Trash</string>
+			<string>Preview leftovers and move to Trash (built-in UI)</string>
 			<key>xpos</key>
-			<real>340</real>
+			<real>740</real>
+			<key>ypos</key>
+			<real>210</real>
+		</dict>
+		<key>C4444444-4444-4444-8444-444444444444</key>
+		<dict>
+			<key>note</key>
+			<string>Route to Mole when installed, else built-in UI</string>
+			<key>xpos</key>
+			<real>300</real>
+			<key>ypos</key>
+			<real>120</real>
+		</dict>
+		<key>C5555555-5555-4555-8555-555555555555</key>
+		<dict>
+			<key>note</key>
+			<string>Dispatch Mole vs built-in UI</string>
+			<key>xpos</key>
+			<real>520</real>
 			<key>ypos</key>
 			<real>135</real>
+		</dict>
+		<key>C6666666-6666-4666-8666-666666666666</key>
+		<dict>
+			<key>note</key>
+			<string>Run mo uninstall in Alfred's configured Terminal</string>
+			<key>xpos</key>
+			<real>740</real>
+			<key>ypos</key>
+			<real>60</real>
 		</dict>
 	</dict>
 	<key>userconfigurationconfig</key>
@@ -200,9 +344,65 @@ Cleanly uninstall macOS applications and their leftover files (preferences, cach
 			<key>variable</key>
 			<string>keyword</string>
 		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string>auto</string>
+				<key>pairs</key>
+				<array>
+					<array>
+						<string>Auto (use Mole when installed, else built-in UI)</string>
+						<string>auto</string>
+					</array>
+					<array>
+						<string>Built-in Alfred UI only</string>
+						<string>builtin</string>
+					</array>
+				</array>
+			</dict>
+			<key>description</key>
+			<string>When Mole (mo) is installed, Auto hands off to mo uninstall in your configured Terminal. Hold ⌥↩ on any app to open the built-in UI instead.</string>
+			<key>label</key>
+			<string>Uninstall Engine</string>
+			<key>type</key>
+			<string>popupbutton</string>
+			<key>variable</key>
+			<string>uninstall_engine</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string>default</string>
+				<key>pairs</key>
+				<array>
+					<array>
+						<string>Mole default (own app data; press D to choose)</string>
+						<string>default</string>
+					</array>
+					<array>
+						<string>Include all personal data (--with-data)</string>
+						<string>with_data</string>
+					</array>
+					<array>
+						<string>Keep personal data (--keep-data)</string>
+						<string>keep_data</string>
+					</array>
+				</array>
+			</dict>
+			<key>description</key>
+			<string>Personal-data flag passed to mo uninstall when using Mole.</string>
+			<key>label</key>
+			<string>Mole Data Mode</string>
+			<key>type</key>
+			<string>popupbutton</string>
+			<key>variable</key>
+			<string>mole_data_mode</string>
+		</dict>
 	</array>
 	<key>version</key>
-	<string>1.0.0</string>
+	<string>1.1.0</string>
 	<key>webaddress</key>
 	<string>https://github.com/kaushikgopal/alfred-workflows/tree/master/app-uninstaller</string>
 </dict>

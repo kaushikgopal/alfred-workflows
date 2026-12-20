@@ -8,6 +8,7 @@ import { after, before, describe, it } from "node:test";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
+import { buildRoutePayload } from "../workflow/bin/route_uninstall.ts";
 import { buildResponse, parseAppPath, parseBool } from "../workflow/bin/ui_bridge.ts";
 import { executeUninstall, type ExecutionPorts } from "../workflow/lib/executor.ts";
 import {
@@ -16,6 +17,15 @@ import {
   deduplicateArtifacts,
   matchEntryName,
 } from "../workflow/lib/matcher.ts";
+import {
+  buildMoleUninstallCommand,
+  decideUninstallRoute,
+  findMoleBinary,
+  isMoleDiscoverableAppPath,
+  parseMoleDataMode,
+  parseUninstallEngine,
+  resolveUninstallRoute,
+} from "../workflow/lib/mole.ts";
 import {
   classifyAppProtection,
   formatBytes,
@@ -765,8 +775,8 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     assert.deepEqual(second.update.ids.uninstall_btn, { text: "Retry Failed", enabled: true });
   });
 
-  it("imports both App Uninstaller entrypoints without printing a response", async () => {
-    const code = 'await import("./bin/list_apps.ts"); await import("./bin/ui_bridge.ts");';
+  it("imports all App Uninstaller entrypoints without printing a response", async () => {
+    const code = 'await import("./bin/list_apps.ts"); await import("./bin/route_uninstall.ts"); await import("./bin/ui_bridge.ts");';
     const cwd = "app-uninstaller/workflow";
     for (const args of [[], ["info.plist"]]) {
       const { stdout } = await execFileAsync(
@@ -791,13 +801,18 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
       "/usr/bin/plutil",
       ["-extract", "objects", "json", "-o", "-", path.join(symlinkWorkflow, "info.plist")],
     );
-    const objects = JSON.parse(objectsJson) as { type: string; config: { script?: string } }[];
+    const objects = JSON.parse(objectsJson) as { type: string; config: { script?: string; command?: string; escaping?: number } }[];
     const listScript = objects.find((o) => o.type === "alfred.workflow.input.scriptfilter")?.config.script;
+    const routeScript = objects.find((o) => o.type === "alfred.workflow.action.script")?.config.script;
+    const terminalAction = objects.find((o) => o.type === "alfred.workflow.action.terminalcommand")?.config;
     assert.ok(listScript);
+    assert.ok(routeScript);
+    assert.deepEqual(terminalAction, { command: "{query}", escaping: 0 });
+
     const { stdout: listOut } = await execFileAsync(
       "/bin/sh",
       ["-c", listScript],
-      { cwd: symlinkWorkflow, env: { ...process.env, HOME: homeDir }, timeout: 10_000 },
+      { cwd: symlinkWorkflow, env: { ...process.env, HOME: homeDir, uninstall_engine: "builtin" }, timeout: 10_000 },
     );
     const listJson = JSON.parse(listOut) as {
       items?: { uid: string; title: string; type: string; arg: string }[];
@@ -806,6 +821,15 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     assert.ok(item);
     const { title, type, arg } = item;
     assert.deepEqual({ title, type, arg }, { title: "Acme Widget", type: "file", arg: listedApp });
+
+    const { stdout: routeBuiltinOut } = await execFileAsync(
+      "/bin/sh",
+      ["-c", `${routeScript}`, "_", listedApp],
+      { cwd: symlinkWorkflow, env: { ...process.env, HOME: homeDir, uninstall_engine: "builtin" }, timeout: 10_000 },
+    );
+    assert.deepEqual(JSON.parse(routeBuiltinOut), {
+      alfredworkflow: { arg: listedApp, variables: { route: "builtin" } },
+    });
 
     const { stdout: bridgeOut } = await execFileAsync(
       "/bin/sh",
@@ -816,5 +840,172 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
       update?: { ids?: { header_label?: { text?: string } } };
     };
     assert.equal(bridgeJson.update?.ids?.header_label?.text, "Uninstall Acme Widget (v1.2.3)");
+  });
+});
+
+describe("Mole uninstall routing and command formatting", () => {
+  it("parses workflow engine and Mole data mode options", () => {
+    assert.equal(parseUninstallEngine(undefined), "auto");
+    assert.equal(parseUninstallEngine("auto"), "auto");
+    assert.equal(parseUninstallEngine("BUILTIN"), "builtin");
+    assert.equal(parseMoleDataMode(undefined), "default");
+    assert.equal(parseMoleDataMode("with_data"), "with_data");
+    assert.equal(parseMoleDataMode("with-data"), "with_data");
+    assert.equal(parseMoleDataMode("keep_data"), "keep_data");
+    assert.equal(parseMoleDataMode("keep-data"), "keep_data");
+  });
+
+  it("checks whether an app path falls inside Mole's scanned roots", () => {
+    const home = "/Users/kg";
+    assert.equal(isMoleDiscoverableAppPath("/Applications/Slack.app", home), true);
+    assert.equal(isMoleDiscoverableAppPath("/Applications/Utilities/Tool.app", home), true);
+    assert.equal(isMoleDiscoverableAppPath("/Applications/Vendor/Suite/App.app", home), true);
+    assert.equal(isMoleDiscoverableAppPath("/Users/kg/Applications/Custom.app", home), true);
+    assert.equal(isMoleDiscoverableAppPath("/Library/Input Methods/IME.app", home), true);
+    assert.equal(isMoleDiscoverableAppPath("/Users/kg/Library/Input Methods/IME.app", home), true);
+    assert.equal(isMoleDiscoverableAppPath("/Volumes/External/Applications/Game.app", home), true);
+
+    assert.equal(isMoleDiscoverableAppPath("/Users/kg/Downloads/Preview.app", home), false);
+    assert.equal(isMoleDiscoverableAppPath("/Applications/.staging/App.app", home), false);
+    assert.equal(isMoleDiscoverableAppPath("/Applications/A/B/C/TooDeep.app", home), false);
+    assert.equal(isMoleDiscoverableAppPath("/Applications/NotAnApp", home), false);
+  });
+
+  it("formats cross-shell-safe mo uninstall commands and rejects ambiguous quoting", () => {
+    assert.equal(
+      buildMoleUninstallCommand("/opt/homebrew/bin/mo", "/Applications/Slack.app", "default"),
+      "/opt/homebrew/bin/mo uninstall -- Slack",
+    );
+    assert.equal(
+      buildMoleUninstallCommand("/opt/homebrew/bin/mo", "/Applications/CleanShot X.app", "with_data"),
+      "/opt/homebrew/bin/mo uninstall --with-data -- 'CleanShot X'",
+    );
+    assert.equal(
+      buildMoleUninstallCommand("/opt/homebrew/bin/mo", "/Applications/T3 Code (Beta).app", "keep_data"),
+      "/opt/homebrew/bin/mo uninstall --keep-data -- 'T3 Code (Beta)'",
+    );
+    assert.equal(
+      buildMoleUninstallCommand("/opt/homebrew/bin/mo", "/Applications/-FlagLike.app", "default"),
+      "/opt/homebrew/bin/mo uninstall -- '-FlagLike'",
+    );
+    assert.equal(
+      buildMoleUninstallCommand("/Users/kg/My Tools/mo", "/Applications/Slack.app", "default"),
+      "'/Users/kg/My Tools/mo' uninstall -- Slack",
+    );
+
+    // Apostrophes, backslashes, and control characters differ between fish and POSIX shells.
+    assert.equal(buildMoleUninstallCommand("/opt/homebrew/bin/mo", "/Applications/O'Reilly.app", "default"), null);
+    assert.equal(buildMoleUninstallCommand("/opt/homebrew/bin/mo", "/Applications/Back\\Slash.app", "default"), null);
+    assert.equal(buildMoleUninstallCommand("/opt/homebrew/bin/mo", "/Applications/Bad\nName.app", "default"), null);
+  });
+
+  it("routes to Mole only when enabled, available, unprotected, and discoverable", () => {
+    const base = {
+      appPath: "/Applications/CleanShot X.app",
+      rawArg: "/Applications/CleanShot X.app",
+      engine: "auto" as const,
+      dataMode: "default" as const,
+      moBinary: "/opt/homebrew/bin/mo",
+      appExists: true,
+      protection: { kind: "none" } as const,
+      homeDir: "/Users/kg",
+    };
+
+    assert.deepEqual(decideUninstallRoute(base), {
+      kind: "mole",
+      command: "/opt/homebrew/bin/mo uninstall -- 'CleanShot X'",
+    });
+    assert.deepEqual(decideUninstallRoute({ ...base, engine: "builtin" }), {
+      kind: "builtin",
+      appPath: base.appPath,
+    });
+    assert.deepEqual(decideUninstallRoute({ ...base, moBinary: null }), {
+      kind: "builtin",
+      appPath: base.appPath,
+    });
+    assert.deepEqual(decideUninstallRoute({ ...base, appExists: false }), {
+      kind: "builtin",
+      appPath: base.appPath,
+    });
+    assert.deepEqual(
+      decideUninstallRoute({ ...base, protection: { kind: "self", reason: "Cannot uninstall Alfred" } }),
+      { kind: "builtin", appPath: base.appPath },
+    );
+    assert.deepEqual(decideUninstallRoute({ ...base, appPath: "/Users/kg/Downloads/Temp.app" }), {
+      kind: "builtin",
+      appPath: "/Users/kg/Downloads/Temp.app",
+    });
+    assert.deepEqual(decideUninstallRoute({ ...base, appPath: "/Applications/O'Reilly.app" }), {
+      kind: "builtin",
+      appPath: "/Applications/O'Reilly.app",
+    });
+  });
+
+  it("discovers an executable mo binary and resolves routes against fixture apps", async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "app-uninstaller-mole-test-"));
+    try {
+      const emptyDir = path.join(root, "empty");
+      const badDir = path.join(root, "nonexec");
+      const goodDir = path.join(root, "bin");
+      const home = path.join(root, "home");
+      const homeApps = path.join(home, "Applications");
+      const downloads = path.join(home, "Downloads");
+
+      await fs.mkdir(emptyDir, { recursive: true });
+      await fs.mkdir(path.join(badDir, "mo"), { recursive: true }); // directory named "mo" must be skipped
+      await fs.mkdir(goodDir, { recursive: true });
+      await fs.mkdir(homeApps, { recursive: true });
+      await fs.mkdir(downloads, { recursive: true });
+
+      const fakeMo = path.join(goodDir, "mo");
+      await fs.writeFile(fakeMo, "#!/bin/sh\nexit 0\n");
+      await fs.chmod(fakeMo, 0o644);
+      assert.equal(await findMoleBinary([emptyDir, badDir, goodDir]), null);
+
+      await fs.chmod(fakeMo, 0o755);
+      assert.equal(await findMoleBinary([emptyDir, badDir, goodDir]), fakeMo);
+
+      const userApp = await createFakeApp(homeApps, "CleanShot X.app", {
+        CFBundleIdentifier: "pl.maketheweb.cleanshotx",
+      });
+      const alfredApp = await createFakeApp(homeApps, "Alfred 6.app", {
+        CFBundleIdentifier: "com.runningwithcrayons.Alfred",
+      });
+      const downloadApp = await createFakeApp(downloads, "Unpacked.app", {
+        CFBundleIdentifier: "com.example.unpacked",
+      });
+
+      assert.deepEqual(
+        await buildRoutePayload([userApp], { searchDirs: [goodDir], homeDir: home, dataMode: "with_data" }),
+        {
+          alfredworkflow: {
+            arg: `${fakeMo} uninstall --with-data -- 'CleanShot X'`,
+            variables: { route: "mole" },
+          },
+        },
+      );
+
+      assert.deepEqual(
+        await resolveUninstallRoute([alfredApp], { searchDirs: [goodDir], homeDir: home }),
+        { kind: "builtin", appPath: alfredApp },
+      );
+
+      assert.deepEqual(
+        await resolveUninstallRoute([downloadApp], { searchDirs: [goodDir], homeDir: home }),
+        { kind: "builtin", appPath: downloadApp },
+      );
+
+      assert.deepEqual(
+        await buildRoutePayload([userApp], { searchDirs: [emptyDir], homeDir: home }),
+        {
+          alfredworkflow: {
+            arg: userApp,
+            variables: { route: "builtin" },
+          },
+        },
+      );
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
   });
 });
