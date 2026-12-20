@@ -25,8 +25,18 @@ function run() {
 
   const items = io.loadCatalog(workflowDir);
   const customTagsPath = io.resolveCustomTagsPath(io.getEnvMap(), workflowDir);
-  const customTags = io.loadCustomTags(customTagsPath);
+  let customTags = {};
+  let warning = null;
+  try {
+    customTags = io.loadCustomTags(customTagsPath);
+  } catch (error) {
+    warning = {
+      title: "Custom tags could not be loaded",
+      subtitle: error.message + " · " + customTagsPath,
+      valid: false,
+    };
+  }
   const merged = tags.applyCustomTags(items, customTags);
 
-  return JSON.stringify({ items: merged });
+  return JSON.stringify({ items: warning ? [warning, ...merged] : merged });
 }

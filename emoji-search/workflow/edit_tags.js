@@ -30,7 +30,16 @@ function run(argv) {
   const catalog = io.loadCatalog(workflowDir);
   const item = io.findCatalogItem(catalog, targetGlyph);
   const customTagsPath = io.resolveCustomTagsPath(env, workflowDir);
-  const customTags = io.loadCustomTags(customTagsPath);
-
-  return JSON.stringify(tags.buildTagEditorItems(item, customTags, query));
+  let result;
+  try {
+    result = tags.buildTagEditorItems(item, io.loadCustomTags(customTagsPath), query);
+  } catch (error) {
+    result = { items: [] };
+    env.tag_error = env.tag_error || error.message;
+  }
+  // save_tags.js passes its failure here, because Alfred hides Run Script errors.
+  if (env.tag_error) {
+    result.items.unshift({ title: "Could not save tags", subtitle: env.tag_error, valid: false });
+  }
+  return JSON.stringify(result);
 }

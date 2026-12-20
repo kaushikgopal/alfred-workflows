@@ -301,21 +301,22 @@ test("tag entry points ignore a selected glyph missing from the catalog", () => 
       env,
       encoding: "utf-8",
     });
-    assert.equal(output.trim(), "");
+    assert.deepEqual(JSON.parse(output), { alfredworkflow: { arg: "", variables: { tag_error: "" } } });
     assert.equal(fs.existsSync(savedPath), false);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
-function captureSaveTagsFailure(env: NodeJS.ProcessEnv): { status?: number; stderr: string } | null {
+// Alfred hides Run Script errors, so save_tags.js reports failures to the editor instead.
+function saveTagsError(env: NodeJS.ProcessEnv): string {
   const result = spawnSync("./save_tags.js", ["add:quickbolt"], {
     cwd: workflowDir,
     env,
     encoding: "utf-8",
   });
-  if (result.status === 0) return null;
-  return { status: result.status ?? undefined, stderr: result.stderr };
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout).alfredworkflow.variables.tag_error;
 }
 
 test("save_tags.js refuses malformed or unsupported saved data without changing its bytes", () => {
@@ -339,10 +340,7 @@ test("save_tags.js refuses malformed or unsupported saved data without changing 
     };
 
     try {
-      const failure = captureSaveTagsFailure(env);
-      assert.ok(failure, "saving must fail for invalid saved data");
-      assert.notEqual(failure.status, 0, "save_tags.js must return a failure status");
-      assert.match(failure.stderr, /Invalid custom tags file/);
+      assert.equal(saveTagsError(env), "Invalid custom tags file");
       assert.equal(fs.readFileSync(savedPath, "utf-8"), original);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -363,10 +361,7 @@ test("save_tags.js refuses unreadable saved data without replacing it", () => {
   };
 
   try {
-    const failure = captureSaveTagsFailure(env);
-    assert.ok(failure, "saving must fail when saved tags cannot be read");
-    assert.notEqual(failure.status, 0, "save_tags.js must return a failure status");
-    assert.match(failure.stderr, /Could not read custom tags file/);
+    assert.equal(saveTagsError(env), "Could not read custom tags file");
   } finally {
     fs.chmodSync(savedPath, 0o600);
   }
@@ -497,6 +492,31 @@ test("render-symbol-icons writes valid symbol and Unicode PNGs to the requested 
     const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
     assert.deepEqual(fs.readFileSync(path.join(outputDir, "symbol-2196.png")).subarray(0, 8), pngSignature);
     assert.deepEqual(fs.readFileSync(path.join(outputDir, "unicode-017E.png")).subarray(0, 8), pngSignature);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a broken custom tags file is shown in Alfred instead of failing silently", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "emoji-search-broken-tags-"));
+  const savedPath = path.join(dir, "custom-tags.json");
+  fs.writeFileSync(savedPath, "{ not json");
+  const env = { ...process.env, EMOJI_SEARCH_CUSTOM_TAGS_PATH: savedPath, target_glyph: "⚡" };
+  const run = (script: string, args: string[], extra = {}) =>
+    execFileSync(script, args, { cwd: workflowDir, env: { ...env, ...extra }, encoding: "utf-8", maxBuffer: 4 * 1024 * 1024 });
+  try {
+    // Search still lists every emoji, with the problem at the top.
+    const search = JSON.parse(run("./emoji.js", []));
+    assert.equal(search.items[0].title, "Custom tags could not be loaded");
+    assert.equal(search.items[0].valid, false);
+    assert.ok(search.items.some((item: CatalogItem) => item.arg === "⚡"));
+
+    // A failed save reports its reason, and the editor shows it.
+    const saved = JSON.parse(run("./save_tags.js", ["add:quickbolt"]));
+    assert.equal(saved.alfredworkflow.variables.tag_error, "Invalid custom tags file");
+    const editor = JSON.parse(run("./edit_tags.js", [""], { tag_error: saved.alfredworkflow.variables.tag_error }));
+    assert.deepEqual(editor.items[0], { title: "Could not save tags", subtitle: "Invalid custom tags file", valid: false });
+    assert.equal(fs.readFileSync(savedPath, "utf-8"), "{ not json");
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

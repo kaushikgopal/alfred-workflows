@@ -16,6 +16,7 @@ function getEnvMap() {
     alfred_workflow_data: getEnv("alfred_workflow_data", ""),
     alfred_workflow_bundleid: getEnv("alfred_workflow_bundleid", ""),
     target_glyph: getEnv("target_glyph", ""),
+    tag_error: getEnv("tag_error", ""),
   };
 }
 

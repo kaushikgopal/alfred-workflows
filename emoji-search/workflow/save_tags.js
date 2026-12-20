@@ -19,6 +19,17 @@ function loadCommonJs(filePath) {
 }
 
 function run(argv) {
+  // The editor reopens after every save; this variable is how a failure reaches it.
+  const reply = (error) => JSON.stringify({ alfredworkflow: { arg: "", variables: { tag_error: error } } });
+  try {
+    save(argv);
+    return reply("");
+  } catch (error) {
+    return reply(error.message);
+  }
+}
+
+function save(argv) {
   const workflowDir = $.NSFileManager.defaultManager.currentDirectoryPath.js;
   const io = loadCommonJs(workflowDir + "/lib/jxa_io.js");
   const tags = loadCommonJs(workflowDir + "/lib/tags.js");
@@ -26,17 +37,17 @@ function run(argv) {
   const env = io.getEnvMap();
   const targetGlyph = env.target_glyph || "";
   const action = argv && argv.length > 0 ? String(argv[0]).trim() : "";
-  if (!targetGlyph || !action) return "";
+  if (!targetGlyph || !action) return;
 
   const catalog = io.loadCatalog(workflowDir);
   const item = io.findCatalogItem(catalog, targetGlyph);
-  if (!item) return "";
+  if (!item) return;
 
   const customTagsPath = io.resolveCustomTagsPath(env, workflowDir);
   const customTags = io.loadCustomTags(customTagsPath);
 
   const command = tags.decodeTagAction(action);
-  if (!command) return "";
+  if (!command) return;
 
   let nextMap = customTags;
   if (command.type === "add") {
@@ -48,5 +59,4 @@ function run(argv) {
   }
 
   io.saveCustomTags(customTagsPath, nextMap);
-  return "";
 }

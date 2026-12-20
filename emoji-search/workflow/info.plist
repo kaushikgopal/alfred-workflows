@@ -619,7 +619,7 @@ Configure the Hotkey for faster triggering.
 	<key>variablesdontexport</key>
 	<array/>
 	<key>version</key>
-	<string>26.2</string>
+	<string>26.3</string>
 	<key>webaddress</key>
 	<string>https://github.com/kaushikgopal/alfred-workflows/tree/master/emoji-search</string>
 </dict>
