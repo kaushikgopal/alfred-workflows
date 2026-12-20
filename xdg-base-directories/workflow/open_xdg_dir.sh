@@ -58,7 +58,15 @@ if [ -e "$TARGET" ] && [ ! -d "$TARGET" ]; then
 fi
 
 if [ ! -d "$TARGET" ]; then
-  mkdir -p "$TARGET"
+  if [ "${VAR_INPUT#\$}" = XDG_RUNTIME_DIR ]; then
+    umask 077
+  fi
+  if ! mkdir -p "$TARGET"; then
+    printf 'Cannot create %s at %s. Check the path and permissions.\n' "$VAR_INPUT" "$TARGET"
+    exit 0
+  fi
 fi
 
-"$OPEN_BIN" "$TARGET"
+if ! "$OPEN_BIN" "$TARGET"; then
+  printf 'Cannot open %s at %s in Finder.\n' "$VAR_INPUT" "$TARGET"
+fi

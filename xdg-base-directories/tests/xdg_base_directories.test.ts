@@ -177,11 +177,23 @@ describe("XDG Base Directories workflow", () => {
         XDG_OPEN_BIN: openStub,
       });
       assert.equal(setRes.stdout.trim(), "");
-      assert.ok((await fs.stat(runtimeDir)).isDirectory());
+      assert.equal((await fs.stat(runtimeDir)).mode & 0o777, 0o700);
       assert.equal((await fs.readFile(logFile, "utf8")).trim(), runtimeDir);
     } finally {
       await fs.rm(dir, { recursive: true, force: true });
     }
+  });
+
+  it("notifies Alfred when directory creation or opening fails", async (t) => {
+    const { dir, home, openStub, logFile } = await makeTempEnv();
+    t.after(() => fs.rm(dir, { recursive: true, force: true }));
+    const blocked = await runOpen("$XDG_CACHE_HOME", {
+      HOME: home, XDG_CACHE_HOME: path.join(openStub, "cache"), XDG_OPEN_BIN: openStub,
+    });
+    assert.match(blocked.stdout, /Cannot create .*XDG_CACHE_HOME/);
+    await assert.rejects(fs.access(logFile));
+    const failed = await runOpen("$XDG_CONFIG_HOME", { HOME: home, XDG_OPEN_BIN: "/usr/bin/false" });
+    assert.match(failed.stdout, /Cannot open .*XDG_CONFIG_HOME/);
   });
 
   it("refuses to overwrite an existing regular file at the target path", async () => {
