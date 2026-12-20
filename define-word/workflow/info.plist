@@ -6,6 +6,29 @@
 	<string>com.kaushikgopal.define-word</string>
 	<key>connections</key>
 	<dict>
+		<key>ACD510AE-5B74-4B3F-B5F4-3543D94E393A</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>331207BF-EF6E-4741-86A1-6EC56C18A4E9</string>
+				<key>modifiers</key>
+				<integer>1048576</integer>
+				<key>modifiersubtext</key>
+				<string>Paste to frontmost Application</string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>8DD34BA5-9E52-4691-81DE-1EF554B7B895</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
 		<key>0C733F1E-31C9-4A60-A9CF-98BCD35AF3CA</key>
 		<array>
 			<dict>
@@ -273,6 +296,66 @@
 	<string>Define Word</string>
 	<key>objects</key>
 	<array>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>alfredfiltersresults</key>
+				<false/>
+				<key>alfredfiltersresultsmatchmode</key>
+				<integer>0</integer>
+				<key>argumenttreatemptyqueryasnil</key>
+				<true/>
+				<key>argumenttrimmode</key>
+				<integer>0</integer>
+				<key>argumenttype</key>
+				<integer>0</integer>
+				<key>escaping</key>
+				<integer>102</integer>
+				<key>keyword</key>
+				<string>phrase</string>
+				<key>queuedelaycustom</key>
+				<integer>3</integer>
+				<key>queuedelayimmediatelyinitially</key>
+				<false/>
+				<key>queuedelaymode</key>
+				<integer>0</integer>
+				<key>queuemode</key>
+				<integer>2</integer>
+				<key>runningsubtext</key>
+				<string>Searching for expressions…</string>
+				<key>script</key>
+				<string>export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+if command -v node &gt;/dev/null 2&gt;&amp;1; then
+    exec node ./bin/phrase.ts "$1"
+else
+    echo '{"items":[{"title":"Install Node.js 22.18 or later to search phrases","valid":false}]}'
+fi
+</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>subtext</key>
+				<string>Search idioms, similes and proverbs by word</string>
+				<key>title</key>
+				<string>Find an expression…</string>
+				<key>type</key>
+				<integer>5</integer>
+				<key>withspace</key>
+				<true/>
+			</dict>
+			<key>inboundconfig</key>
+			<dict>
+				<key>inputmode</key>
+				<integer>1</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.scriptfilter</string>
+			<key>uid</key>
+			<string>ACD510AE-5B74-4B3F-B5F4-3543D94E393A</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
 		<dict>
 			<key>config</key>
 			<dict>
@@ -889,6 +972,13 @@ The internal configuration can be accessed through `def :`.
 - `汉语成语词典`</string>
 	<key>uidata</key>
 	<dict>
+		<key>ACD510AE-5B74-4B3F-B5F4-3543D94E393A</key>
+		<dict>
+			<key>xpos</key>
+			<real>405.0</real>
+			<key>ypos</key>
+			<real>695.0</real>
+		</dict>
 		<key>0C733F1E-31C9-4A60-A9CF-98BCD35AF3CA</key>
 		<dict>
 			<key>xpos</key>
@@ -1307,7 +1397,7 @@ Duden-Wissensnetz deutsche Sprache</string>
 		<string>allowed</string>
 	</array>
 	<key>version</key>
-	<string>1.3.0</string>
+	<string>1.4.0</string>
 	<key>webaddress</key>
 	<string>https://github.com/kaushikgopal/alfred-workflows</string>
 </dict>
