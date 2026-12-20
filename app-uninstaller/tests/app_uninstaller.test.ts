@@ -307,7 +307,7 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
     await fs.mkdir(path.join(homeDir, "Library", "Saved Application State", "com.acme.widget.savedState"), { recursive: true });
     await fs.mkdir(path.join(homeDir, "Library", "LaunchAgents"), { recursive: true });
     await fs.mkdir(path.join(sysLibDir, "LaunchDaemons"), { recursive: true });
-    await fs.mkdir(path.join(caskroomDir, "acme-widget", ".metadata", "1.0", "20260101", "Casks"), { recursive: true });
+    await fs.mkdir(path.join(caskroomDir, "acme-widget", "1.0"), { recursive: true });
 
     fakeAppPath = await createFakeApp(
       appsDir,
@@ -338,10 +338,7 @@ describe("disposable-fixture inspection, scanning, and execution", () => {
       path.join(homeDir, "Library", "Application Support", "Acme", "Widget", "db.sqlite"),
       "sqlite-data",
     );
-    await fs.writeFile(
-      path.join(caskroomDir, "acme-widget", ".metadata", "1.0", "20260101", "Casks", "acme-widget.json"),
-      JSON.stringify({ token: "acme-widget", artifacts: [{ app: ["Acme Widget.app"] }] }),
-    );
+    await fs.symlink(fakeAppPath, path.join(caskroomDir, "acme-widget", "1.0", "Acme Widget.app"));
   });
 
   after(async () => {

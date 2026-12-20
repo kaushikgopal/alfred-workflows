@@ -176,8 +176,6 @@ export async function detectHomebrewCask(
   appPath: ResolvedAppPath,
   caskroomDirs: readonly string[] = DEFAULT_CASKROOM_DIRS,
 ): Promise<CaskToken | null> {
-  const appBasename = path.basename(appPath);
-
   for (const caskroom of caskroomDirs) {
     let tokens;
     try {
@@ -191,12 +189,7 @@ export async function detectHomebrewCask(
       const tokenDir = path.join(caskroom, tokenEntry.name);
 
       // Modern Homebrew Cask places a symlink <caskroom>/<token>/<version>/<App.app> -> /Applications/<App.app>
-      if (await caskVersionDirLinksApp(tokenDir, appBasename, appPath)) {
-        return tokenEntry.name as CaskToken;
-      }
-
-      const metaRoot = path.join(tokenDir, ".metadata");
-      if (await caskMetadataContainsApp(metaRoot, appBasename)) {
+      if (await caskVersionDirLinksApp(tokenDir, appPath)) {
         return tokenEntry.name as CaskToken;
       }
     }
@@ -206,7 +199,6 @@ export async function detectHomebrewCask(
 
 async function caskVersionDirLinksApp(
   tokenDir: string,
-  appBasename: string,
   resolvedApp: ResolvedAppPath,
 ): Promise<boolean> {
   let entries;
@@ -218,59 +210,13 @@ async function caskVersionDirLinksApp(
 
   for (const entry of entries) {
     if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
-    const candidate = path.join(tokenDir, entry.name, appBasename);
-    try {
-      const stat = await fs.lstat(candidate);
-      if (stat.isSymbolicLink()) {
-        const target = await fs.readlink(candidate);
-        if (path.resolve(path.dirname(candidate), target) === resolvedApp) {
-          return true;
-        }
-      }
-    } catch {
-      // not present in this version dir
-    }
-  }
-  return false;
-}
-
-async function caskMetadataContainsApp(metaRoot: string, appBasename: string): Promise<boolean> {
-  let versionDirs;
-  try {
-    versionDirs = await fs.readdir(metaRoot, { withFileTypes: true });
-  } catch {
-    return false;
-  }
-
-  for (const verEntry of versionDirs) {
-    if (!verEntry.isDirectory()) continue;
-    const verPath = path.join(metaRoot, verEntry.name);
-    let tsDirs;
-    try {
-      tsDirs = await fs.readdir(verPath, { withFileTypes: true });
-    } catch {
-      continue;
-    }
-    for (const tsEntry of tsDirs) {
-      if (!tsEntry.isDirectory()) continue;
-      const casksDir = path.join(verPath, tsEntry.name, "Casks");
-      let caskFiles;
-      try {
-        caskFiles = await fs.readdir(casksDir);
-      } catch {
-        continue;
-      }
-      for (const file of caskFiles) {
-        if (!file.endsWith(".json") && !file.endsWith(".rb")) continue;
-        try {
-          const text = await fs.readFile(path.join(casksDir, file), "utf8");
-          if (text.includes(`"${appBasename}"`) || text.includes(`'${appBasename}'`)) {
-            return true;
-          }
-        } catch {
-          // ignore unreadable metadata file
-        }
-      }
+    const versionDir = path.join(tokenDir, entry.name);
+    const links = await fs.readdir(versionDir, { withFileTypes: true }).catch(() => []);
+    for (const link of links) {
+      if (!link.isSymbolicLink() || !link.name.endsWith(".app")) continue;
+      const candidate = path.join(versionDir, link.name);
+      const target = await fs.readlink(candidate).catch(() => null);
+      if (target !== null && path.resolve(versionDir, target) === resolvedApp) return true;
     }
   }
   return false;

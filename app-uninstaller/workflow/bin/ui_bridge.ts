@@ -4,7 +4,7 @@
 import os from "node:os";
 import path from "node:path";
 import { isInvokedDirectly } from "../lib/entrypoint.ts";
-import { executeUninstall } from "../lib/executor.ts";
+import { executeUninstall, type ExecutionPorts } from "../lib/executor.ts";
 import { buildUninstallPlan } from "../lib/matcher.ts";
 import {
   ARTIFACT_CATEGORIES,
@@ -15,8 +15,9 @@ import {
   type ItemOutcome,
   type UninstallConfig,
 } from "../lib/model.ts";
-import { inspectAppBundle } from "../lib/probe.ts";
-import { scanLeftovers } from "../lib/scanner.ts";
+import { inspectAppBundle, type InspectOptions } from "../lib/probe.ts";
+import { scanLeftovers, type ScanOptions } from "../lib/scanner.ts";
+import { claimRetry, fileIdentity, missing, readRetry, saveRetry } from "../lib/retry.ts";
 
 export { parseAppPath };
 
@@ -93,6 +94,7 @@ function parseReviewedPaths(raw: string): ReadonlySet<string> {
   return new Set();
 }
 
+
 function errorResponse(title: string, detail: string): Record<string, unknown> {
   const ids: ComponentUpdates = {
     header_label: { text: title },
@@ -117,13 +119,20 @@ export async function buildResponse(
   unlinkBrewRaw: string,
   appArgs: readonly string[],
   reviewedPathsRaw = "[]",
+  options: InspectOptions & ScanOptions & { readonly ports?: ExecutionPorts } = {},
 ): Promise<Record<string, unknown>> {
   const appPath = parseAppPath(appArgs);
   if (!appPath) {
     return errorResponse("App Uninstaller", "No application bundle (.app) was passed.");
   }
 
-  const app = await inspectAppBundle(appPath);
+  const homeDir = options.homeDir ?? os.homedir();
+  const retryDir = path.join(homeDir, "Library/Caches/kau.sh.alfred.appuninstaller/retries");
+  const reviewedPaths = parseReviewedPaths(reviewedPathsRaw);
+  const token = action !== "init" && [...reviewedPaths].find((p) => p.startsWith("retry:"));
+  const retry = token ? await readRetry(retryDir, token, appPath) : null;
+  if (token && !retry) return errorResponse("Retry unavailable", "The app changed or the retry expired.");
+  const app = retry?.app ?? await inspectAppBundle(appPath, options);
   if (!app) {
     return errorResponse(
       "Application Not Found",
@@ -133,13 +142,17 @@ export async function buildResponse(
 
   const config: UninstallConfig = {
     includeLeftovers: parseBool(includeLeftoversRaw, true),
-    quitIfRunning: parseBool(quitIfRunningRaw, true),
-    unlinkHomebrewCask: parseBool(unlinkBrewRaw, true),
+    quitIfRunning: !retry && parseBool(quitIfRunningRaw, true),
+    unlinkHomebrewCask: !retry && parseBool(unlinkBrewRaw, true),
   };
 
-  const leftovers = await scanLeftovers(app);
-  const plan = buildUninstallPlan(app, leftovers, config);
-  const homeDir = os.homedir();
+  const leftovers = await scanLeftovers(app, options);
+  const scanned = buildUninstallPlan(app, leftovers, config);
+  const failed = new Map(retry?.failed);
+  const plan = retry ? {
+    ...scanned,
+    artifacts: scanned.artifacts.filter((a) => failed.has(a.path) && reviewedPaths.has(a.path)),
+  } : scanned;
 
   const headerText = app.version ? `Uninstall ${app.name} (v${app.version})` : `Uninstall ${app.name}`;
   const itemNoun = plan.artifacts.length === 1 ? "item" : "items";
@@ -175,21 +188,22 @@ export async function buildResponse(
       checked: config.unlinkHomebrewCask,
       enabled: Boolean(app.homebrewCask),
       hidden: !app.homebrewCask,
-      text: app.homebrewCask ? `Unlink Homebrew Cask (${app.homebrewCask})` : "Unlink Homebrew Cask",
+      text: app.homebrewCask ? `Also run brew uninstall --cask --force ${app.homebrewCask}` : "Also uninstall Homebrew Cask",
     },
     uninstall_btn: {
       enabled: !plan.blockingError,
-      text: `Move ${plan.artifacts.length} ${itemNoun} to Trash`,
+      text: retry ? "Retry Failed" : `Move ${plan.artifacts.length} ${itemNoun} to Trash`,
     },
   };
 
   const selectedPaths = plan.artifacts.map((artifact) => artifact.path);
-  // Send the snapshot with the rows it describes. Alfred captures script args
-  // at trigger time, even for async actions (alfredapp.com/help/alfredui/actions/#property-args).
-  const reviewVariables = { reviewed_paths: JSON.stringify(selectedPaths) };
-  const reviewedPaths = parseReviewedPaths(reviewedPathsRaw);
+  // Alfred captures script args at trigger time, including for async actions.
+  // Review both the listed paths and any separate Homebrew uninstall.
+  const brewAction = config.unlinkHomebrewCask && app.homebrewCask ? `brew:${app.homebrewCask}` : null;
+  const reviewItems = brewAction ? [...selectedPaths, brewAction] : selectedPaths;
+  const reviewVariables = { reviewed_paths: retry ? reviewedPathsRaw : JSON.stringify(reviewItems) };
   const needsReview = action === "uninstall" && !plan.blockingError
-    && selectedPaths.some((p) => !reviewedPaths.has(p));
+    && reviewItems.some((p) => !reviewedPaths.has(p));
   if (action === "init" || action === "refresh" || needsReview) {
     const rows = plan.artifacts.map((a) => rowFromArtifact(a, homeDir));
     const ids: ComponentUpdates = {
@@ -200,8 +214,12 @@ export async function buildResponse(
         text: plan.blockingError
           ? "Protected application — uninstall disabled"
           : needsReview
-            ? "Review the updated list before pressing ↩︎ to uninstall."
-            : "Moves items safely to Trash (reversible) · Press ↩︎ to uninstall · ⌘R to rescan",
+            ? brewAction
+              ? "Review the updated list and Homebrew action; it may remove files outside this list."
+              : "Review the updated list before pressing ↩︎ to uninstall."
+            : brewAction
+              ? "Homebrew uninstall may remove files outside this list · Press ↩︎ to uninstall"
+              : "Moves items safely to Trash (reversible) · Press ↩︎ to uninstall · ⌘R to rescan",
         colour: plan.blockingError ? "systemRedColor" : "secondaryLabelColor",
       },
     };
@@ -218,7 +236,22 @@ export async function buildResponse(
   }
 
   if (action === "uninstall") {
-    const result = await executeUninstall(plan, config);
+    const identities = new Map(await Promise.all(plan.artifacts.map(async (a) =>
+      [a.path, await fileIdentity(a.path)] as const,
+    )));
+    if (retry && (plan.artifacts.length !== failed.size
+      || (!failed.has(app.path) && !(await missing(app.path)))
+      || plan.artifacts.some((a) => identities.get(a.path) !== failed.get(a.path)))) {
+      const response = errorResponse("Retry not ready", "Check the selected options and items, then retry. Nothing was removed.");
+      return { ...response, variables: { reviewed_paths: reviewedPathsRaw },
+        update: { relayout: true, ids: { ...baseIds,
+          status_label: { text: "Check the selected options and items, then retry. Nothing was removed.", colour: "systemRedColor" },
+          uninstall_btn: { enabled: true, text: "Retry Failed" } } } };
+    }
+    if (retry && token && !(await claimRetry(retryDir, token))) {
+      return errorResponse("Retry unavailable", "The retry was already claimed.");
+    }
+    const result = await executeUninstall(plan, config, options.ports);
     const outcomeByPath = new Map<string, ItemOutcome>();
     for (const o of result.outcomes) {
       outcomeByPath.set(o.path, o);
@@ -239,9 +272,9 @@ export async function buildResponse(
       statusParts.push(`✓ Moved ${trashedCount} ${trashedCount === 1 ? "item" : "items"} to Trash (${formatBytes(trashedBytes)})`);
     }
     if (result.brewUnlinked && app.homebrewCask) {
-      statusParts.push(`Homebrew Cask '${app.homebrewCask}' unlinked`);
+      statusParts.push(`Homebrew Cask '${app.homebrewCask}' uninstalled`);
     } else if (result.brewError) {
-      statusParts.push(`Homebrew unlink failed: ${result.brewError}`);
+      statusParts.push(`Homebrew uninstall failed: ${result.brewError}`);
     }
     if (errorCount > 0) {
       statusParts.push(`${errorCount} failed`);
@@ -254,6 +287,30 @@ export async function buildResponse(
           ? "systemGreenColor"
           : "systemOrangeColor";
 
+    let nextReview = reviewVariables.reviewed_paths;
+    let canRetry = errorCount > 0 && !plan.blockingError;
+    if (canRetry) {
+      const failedItems: [string, string][] = [];
+      for (const item of result.outcomes) {
+        const identity = identities.get(item.path);
+        if (item.status === "error" && identity) failedItems.push([item.path, identity]);
+      }
+      const failedAppIdentity = failedItems.find(([file]) => file === app.path)?.[1];
+      canRetry = failedItems.length === errorCount && (failedAppIdentity
+        ? await fileIdentity(app.path) === failedAppIdentity
+        : await missing(app.path));
+      if (canRetry) {
+        try {
+          nextReview = await saveRetry(retryDir, {
+            app: { ...app, isRunning: false, homebrewCask: null }, failed: failedItems,
+          });
+        } catch {
+          canRetry = false;
+        }
+      }
+      if (!canRetry) statusParts.push("Could not verify a safe retry");
+    }
+
     const ids: ComponentUpdates = {
       ...baseIds,
       artifact_list: artifactList(rows),
@@ -263,12 +320,12 @@ export async function buildResponse(
         colour: statusColour,
       },
       uninstall_btn: {
-        enabled: errorCount > 0,
-        text: errorCount > 0 ? "Retry Failed" : "Moved to Trash",
+        enabled: canRetry,
+        text: canRetry ? "Retry Failed" : errorCount ? "Retry unavailable" : "Moved to Trash",
       },
     };
 
-    return { variables: reviewVariables, update: { relayout: true, ids } };
+    return { variables: { reviewed_paths: nextReview }, update: { relayout: true, ids } };
   }
 
   return {};
@@ -280,7 +337,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     return 0;
   }
   const [action, includeLeftoversRaw, quitIfRunningRaw, unlinkBrewRaw, ...appArgs] = argv;
-  const hasReviewArg = action === "uninstall" && appArgs.at(-2) === "--reviewed-paths";
+  const hasReviewArg = appArgs.at(-2) === "--reviewed-paths";
   const resp = await buildResponse(
     action,
     includeLeftoversRaw,

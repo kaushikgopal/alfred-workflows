@@ -355,9 +355,17 @@ export function buildUninstallPlan(
     requiresAdmin: false,
   };
 
+  // App groups can be shared by other apps, even when their names match this app.
+  const shared = discoveredLeftovers.filter(
+    (item) => item.category === "group_containers" || item.matchReason === "App Group",
+  );
   const selected = config.includeLeftovers
-    ? deduplicateArtifacts([appArtifact, ...discoveredLeftovers])
+    ? deduplicateArtifacts([appArtifact, ...discoveredLeftovers.filter((item) => !shared.includes(item))])
     : [appArtifact];
+
+  if (config.includeLeftovers && shared.length > 0) {
+    warnings.push("Shared app group data was kept because other apps may use it.");
+  }
 
   if (app.isRunning && !config.quitIfRunning) {
     warnings.push("App is currently running — enable 'Quit if running' or quit it manually first.");
