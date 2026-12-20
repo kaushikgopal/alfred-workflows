@@ -74,6 +74,12 @@ const CASES: Case[] = [
   ["tokyo + 4 hours", "2026-12-10T06:00:00+09:00"],
   ["+2 days in tokyo", "2026-12-12T02:00:00+09:00"],
 
+  // DST gaps have no instant; folds choose the earlier occurrence.
+  ["2026-03-08 2:30am sf in london", "✗ Nonexistent local time (2026-03-08 02:30:00 America/Los_Angeles)"],
+  ["2026-03-07 2:30am sf +1 day in london", "✗ Nonexistent local time (2026-03-08 02:30:00 America/Los_Angeles)"],
+  ["2026-11-01 1:30am sf in london", "2026-11-01T08:30:00Z"],
+  ["2026-10-25 1:30am london in sf", "2026-10-24T17:30:00-07:00"],
+
   // Calendar units keep the wall-clock time
   ["+100 days", "2027-03-19T09:00:00-07:00"],
   ["+1 month", "2027-01-09T09:00:00-08:00"],
@@ -199,3 +205,14 @@ for (const [query, expected, flags] of CASES) {
     assert.equal(answer(query), expected);
   });
 }
+
+test("DST gaps and half-hour folds", () => {
+  // Historical offsets with seconds (LMT) are valid local times, not gaps.
+  assert.equal(tz.resolveWallClock({ year: 1900, month: 1, day: 1, hour: 12, minute: 0 }, "Europe/Paris")?.toISOString(), "1900-01-01T11:50:39.000Z");
+  assert.equal(tz.resolveWallClock({ year: 1900, month: 1, day: 1, hour: 12, minute: 0 }, "Asia/Kolkata")?.toISOString(), "1900-01-01T06:38:50.000Z");
+  assert.equal(tz.resolveWallClock({ year: 2026, month: 10, day: 4, hour: 2, minute: 15 }, "Australia/Lord_Howe"), null);
+  assert.equal(
+    tz.resolveWallClock({ year: 2026, month: 4, day: 5, hour: 1, minute: 45 }, "Australia/Lord_Howe").toISOString(),
+    "2026-04-04T14:45:00.000Z",
+  );
+});

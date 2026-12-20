@@ -39,7 +39,11 @@ function resolveMomentInstant(parsed, nowDate, timeZone, tz) {
   }
   ymd = shiftYmd(addMonthsClamped(ymd, shift.months), shift.days);
   const time = parsed.time || { hour: nowParts.hour, minute: nowParts.minute, second: nowParts.second };
-  const wall = tz.wallClockToDate({ ...ymd, hour: time.hour, minute: time.minute, second: time.second }, timeZone);
+  const wall = tz.resolveWallClock({ ...ymd, hour: time.hour, minute: time.minute, second: time.second }, timeZone);
+  if (!wall) {
+    const label = `${formatIsoYmd(ymd)} ${pad2Num(time.hour)}:${pad2Num(time.minute)}:${pad2Num(time.second)} ${timeZone}`;
+    return { ok: false, gap: true, label };
+  }
   return { ok: true, date: new Date(wall.getTime() + shift.ms) };
 }
 
@@ -1248,7 +1252,12 @@ function evaluateQuery(rawQuery, nowDate, config, placeIndex, deps) {
     if (!fromPlace) {
       items.push(...notFound(parsed.fromQuery));
     } else if (!resolved.ok) {
-      items.push(buildInvalidDateItem(resolved.label));
+      items.push(resolved.gap ? {
+        title: `Nonexistent local time (${resolved.label})`,
+        subtitle: "Clocks skip this time. Choose a different local time.",
+        valid: false,
+        icon: { path: "icon.png" },
+      } : buildInvalidDateItem(resolved.label));
     } else if (!parsed.dateSpec && !parsed.time) {
       // Shift from now: "+2h", "tokyo + 4 hours", "2 days from now in tokyo"
       shouldRerun = true;

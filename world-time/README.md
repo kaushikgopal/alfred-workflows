@@ -67,6 +67,7 @@ Every part is optional, and anything you leave out means now, here.
 - **Places.** A place before the math is the clock you read from (`5pm tokyo` is 5 PM in Tokyo). A place after `in` or `to` is where you see the result.
 - **Durations.** `+20d`, `+20days`, `+ 20 days`, `in 20 days`, `20 days from now`, and plain `20 days` all mean the same thing. `ago` and `before` subtract.
 - **Calendar units.** `d`, `w`, `mo`, and `y` move the calendar and keep the clock time, even across daylight saving changes. `jan 31 +1mo` is Feb 28. `s`, `m`, and `h` are exact.
+- **Clock changes.** A local time skipped by a clock change is rejected; choose another time. If a local time occurs twice, the earlier occurrence is used.
 - **Result.** A date with no time and no place shows date formats. Anything else shows clocks.
 - **Dates.** A date without a year means this year; `until` rolls forward and `since` rolls back. `friday` means today or later, `next friday` means after today, and `last friday` means before today.
 - **Slash dates** read as `MM/DD/YYYY`. A slash date reads as day-first only when the first number cannot be a month (`22/12/2026`).

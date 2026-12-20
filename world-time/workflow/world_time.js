@@ -93,14 +93,6 @@ function makePreviewWriter(cacheBase, contract) {
   };
 }
 
-function slugifyPreviewKey(label, timeZone) {
-  return `${label}-${timeZone}`
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
-}
-
 function spawnBackgroundFetch(cwd, cacheBase, pendingCities) {
   if (!pendingCities || pendingCities.length === 0) return;
   try {
@@ -295,7 +287,7 @@ function run(argv) {
   }
 
   function renderPreviewUrl(model) {
-    const slug = slugifyPreviewKey(model.place.label, model.place.tz);
+    const slug = places.placeCacheKey(model.place);
     const meta = getCityMeta(slug, model.place);
     if (meta) {
       if (meta.photoUrl) model.photoUrl = meta.photoUrl;

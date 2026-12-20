@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFile, execFileSync } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import https from "node:https";
 import path from "node:path";
@@ -112,6 +112,7 @@ const weather = loadCommonJs<{
 }>(path.join(workflowDir, "lib/weather.js"));
 const places = loadCommonJs<{
   createPlaceIndex(raw: unknown): PlaceIndex;
+  placeCacheKey(place: Place): string;
 }>(path.join(workflowDir, "lib/places.js"));
 const parser = loadCommonJs<{
   parseQuery(rawInput: string): Record<string, unknown>;
@@ -575,7 +576,7 @@ test("alfred: homeLocation replaces local when in same timezone, and shows both 
 // host to it, so the worker's real curl calls never reach the network.
 async function runFetchMeta(
   respond: (url: string) => { status: number; body: string | Buffer },
-  seed: (cacheDir: string) => void,
+  seed: (cacheDir: string) => void | Promise<void>,
   cities: Array<Record<string, unknown>>,
   googlePollenApiKey = ""
 ): Promise<{ cacheDir: string; requests: string[]; cleanup: () => void }> {
@@ -600,7 +601,7 @@ async function runFetchMeta(
   fs.writeFileSync(path.join(tmp, ".curlrc"), `insecure\nconnect-to = "::127.0.0.1:${port}"\n`);
   const cacheDir = path.join(tmp, "cache");
   fs.mkdirSync(path.join(cacheDir, "images"), { recursive: true });
-  seed(cacheDir);
+  await seed(cacheDir);
   let workerFailure: unknown = null;
   try {
     await promisify(execFile)(
@@ -756,6 +757,74 @@ test("fetch_meta: a recent city lock skips a duplicate batch", async () => {
   }
 });
 
+test("fetch_meta: an active lock remains exclusive after its old TTL", async () => {
+  let holder: ReturnType<typeof spawn> | undefined;
+  const run = await runFetchMeta(
+    () => ({ status: 200, body: '{"batchcomplete":true}' }),
+    async (cacheDir) => {
+      const lockPath = path.join(cacheDir, ".lock-testville");
+      fs.writeFileSync(lockPath, "");
+      fs.utimesSync(lockPath, new Date(0), new Date(0));
+      holder = spawn("/usr/bin/python3", ["-c",
+        "import fcntl,sys; f=open(sys.argv[1], 'r+'); fcntl.flock(f, fcntl.LOCK_EX); print('locked', flush=True); sys.stdin.read()",
+        lockPath]);
+      await new Promise<void>((resolve, reject) => {
+        holder!.stdout!.once("data", () => resolve());
+        holder!.once("error", reject);
+        holder!.once("exit", () => reject(new Error("lock holder exited")));
+      });
+    },
+    [photoCity]
+  );
+  try {
+    assert.deepEqual(run.requests, []);
+    assert.equal(fs.readFileSync(path.join(run.cacheDir, ".lock-testville"), "utf8"), "");
+  } finally {
+    holder?.stdin?.end();
+    run.cleanup();
+  }
+});
+
+test("fetch_meta: an expired legacy lock does not prevent a new fetch", async () => {
+  const run = await runFetchMeta(
+    () => ({ status: 200, body: '{"batchcomplete":true}' }),
+    (cacheDir) => {
+      const lockPath = path.join(cacheDir, ".lock-testville");
+      fs.writeFileSync(lockPath, "123");
+      fs.utimesSync(lockPath, new Date(0), new Date(0));
+    },
+    [photoCity]
+  );
+  try {
+    assert.equal(run.requests.length, 5);
+    assert.equal(fs.readFileSync(path.join(run.cacheDir, "images", "testville.none"), "utf8"), "none\n");
+  } finally {
+    run.cleanup();
+  }
+});
+
+test("fetch_meta: a worker never removes a replacement lock", async () => {
+  let lockPath = "";
+  let replaced = false;
+  const run = await runFetchMeta(
+    () => {
+      if (!replaced) {
+        fs.unlinkSync(lockPath);
+        fs.writeFileSync(lockPath, "replacement");
+        replaced = true;
+      }
+      return { status: 200, body: '{"batchcomplete":true}' };
+    },
+    (cacheDir) => { lockPath = path.join(cacheDir, ".lock-testville"); },
+    [photoCity]
+  );
+  try {
+    assert.equal(fs.readFileSync(lockPath, "utf8"), "replacement");
+  } finally {
+    run.cleanup();
+  }
+});
+
 test("fetch_meta: recent weather, pollen, and no-photo cache entries skip requests", async () => {
   const city = { ...photoCity, needPhoto: true, needWeather: true, needGooglePollen: true };
   const run = await runFetchMeta(
@@ -885,7 +954,7 @@ test("fetch_meta: failed Google Pollen requests cache nothing; answered response
 
 
 
-test("clear_cache.sh removes contract paths and locks, but preserves unrelated files", () => {
+test("clear_cache.sh removes cached data but preserves lock files and unrelated files", () => {
   const tmpCache = fs.mkdtempSync("/tmp/world-time-cache-test-");
   try {
     for (const sub of ["images", "weather", "pollen", "previews"]) {
@@ -905,7 +974,7 @@ test("clear_cache.sh removes contract paths and locks, but preserves unrelated f
       assert.equal(fs.existsSync(path.join(tmpCache, sub)), false);
     }
     assert.equal(fs.existsSync(path.join(tmpCache, ".schema_version")), false);
-    assert.equal(fs.existsSync(path.join(tmpCache, ".lock-sample")), false);
+    assert.equal(fs.readFileSync(path.join(tmpCache, ".lock-sample"), "utf8"), "123");
     assert.equal(fs.readFileSync(path.join(tmpCache, "keep.txt"), "utf8"), "keep");
   } finally {
     fs.rmSync(tmpCache, { recursive: true, force: true });
@@ -1042,6 +1111,51 @@ for (const scenario of travelingHomeCases) {
   });
 }
 
+test("place cache keys preserve full identity, including coordinates and long labels", () => {
+  const place: Place = { label: "Ōtsu, Japan", countryCode: "JP", countryName: "Japan", tz: "Asia/Tokyo", lat: 35, lon: 135 };
+  const variants = [
+    { ...place, label: "Tsu, Japan" },
+    { ...place, lat: 36 },
+    { ...place, lon: 136 },
+    { ...place, countryCode: "XX" },
+    { ...place, countryName: "Other" },
+    { ...place, tz: "Asia/Seoul" },
+    { ...place, label: "a".repeat(100) + "1" },
+    { ...place, label: "a".repeat(100) + "2" },
+  ];
+  const keys = [place, ...variants].map(places.placeCacheKey);
+  assert.equal(new Set(keys).size, keys.length);
+  assert.ok(keys.every((key) => /^[a-z0-9-]{1,80}$/.test(key)));
+  assert.equal(places.placeCacheKey(place), keys[0]);
+});
+
+test("e2e JXA: colliding city names keep separate previews and cached metadata", () => {
+  const cacheDir = fs.mkdtempSync("/tmp/world-time-city-identity-");
+  try {
+    const env = { ...process.env, fetch_city_extras: "0", temp_unit: "F", alfred_workflow_cache: cacheDir };
+    const run = (query: string) => JSON.parse(execFileSync("./world_time.js", [query], { cwd: workflowDir, encoding: "utf8", env })) as AlfredResponse;
+    const otsu = run("in otsu").items.find((item) => item.title.includes("Ōtsu"));
+    const tsu = run("in tsu").items.find((item) => item.title.includes("Tsu"));
+    assert.ok(otsu?.quicklookurl && tsu?.quicklookurl);
+    assert.notEqual(otsu.quicklookurl, tsu.quicklookurl);
+    assert.match(fs.readFileSync(fileURLToPath(otsu.quicklookurl), "utf8"), /Ōtsu/);
+    assert.match(fs.readFileSync(fileURLToPath(tsu.quicklookurl), "utf8"), /Tsu/);
+    const weatherDir = path.join(cacheDir, "weather");
+    fs.mkdirSync(weatherDir, { recursive: true });
+    for (const [url, tempC] of [[otsu.quicklookurl, 11], [tsu.quicklookurl, 29]] as const) {
+      const slug = path.basename(fileURLToPath(url), ".html");
+      fs.writeFileSync(path.join(weatherDir, `${slug}.json`), JSON.stringify({ tempC, weatherCode: 0 }));
+    }
+    const otsuAgain = run("in otsu").items.find((item) => item.title.includes("Ōtsu"));
+    const tsuAgain = run("in tsu").items.find((item) => item.title.includes("Tsu"));
+    assert.ok(otsuAgain?.quicklookurl && tsuAgain?.quicklookurl);
+    assert.match(fs.readFileSync(fileURLToPath(otsuAgain.quicklookurl), "utf8"), /52°F/);
+    assert.match(fs.readFileSync(fileURLToPath(tsuAgain.quicklookurl), "utf8"), /84°F/);
+  } finally {
+    fs.rmSync(cacheDir, { recursive: true, force: true });
+  }
+});
+
 
 test("e2e JXA: ./world_time.js runs via macOS osascript and returns valid Alfred JSON", () => {
   const queries = ["", "in chennai", "in india", "in beijing", "5pm ldn in sf", "diff paris"];
@@ -1126,7 +1240,9 @@ test("e2e JXA: an unreadable schema marker resets weather and pollen caches", ()
 
 test("e2e JXA: foreground reads cached weather and Google pollen", () => {
   const cacheDir = fs.mkdtempSync("/tmp/world-time-cached-meta-");
-  const slug = "chennai-india-asia-kolkata";
+  const chennai = placeIndex.resolvePlace("chennai");
+  assert.ok(chennai);
+  const slug = places.placeCacheKey(chennai);
   const weatherFile = path.join(cacheDir, "weather", `${slug}.json`);
   const pollenFile = path.join(cacheDir, "pollen", `${slug}.json`);
   fs.mkdirSync(path.dirname(weatherFile), { recursive: true });

@@ -9,6 +9,12 @@
 // Spawned non-blocking by world_time.js so Alfred results stay instant.
 
 ObjC.import("Foundation");
+// Lock files stay in place so every worker locks the same inode.
+ObjC.bindFunction("creat", ["int", ["char *", "int"]]);
+ObjC.bindFunction("chmod", ["int", ["char *", "int"]]);
+ObjC.bindFunction("flock", ["int", ["int", "int"]]);
+ObjC.bindFunction("close", ["int", ["int"]]);
+
 
 const USER_AGENT =
   "WorldTimeAlfred/1.1 (https://github.com/kaushikgopal/alfred-workflows)";
@@ -39,6 +45,14 @@ function loadCacheContract() {
 
 const CACHE_CONTRACT = loadCacheContract();
 const MATCH_RADIUS_KM = 65;
+
+function openLockFile(path) {
+  // creat is nonvariadic, unlike open with O_CREAT on arm64 JXA.
+  let fd = $.creat(path, 0o600);
+  // Repair lock files created without permissions by the old open binding.
+  if (fd < 0 && $.chmod(path, 0o600) === 0) fd = $.creat(path, 0o600);
+  return fd;
+}
 
 function fileExists(path) {
   return $.NSFileManager.defaultManager.fileExistsAtPath(path);
@@ -553,16 +567,25 @@ function run(argv) {
   for (let i = 0; i < batch.length; i++) {
     const c = batch[i];
     const lockPath = `${cacheBase}/${CACHE_CONTRACT.paths.lockPrefix}${c.slug}`;
+    // Older versions wrote a PID without an OS lock. Let a recent legacy
+    // worker finish before using the new lock protocol.
     if (fileExists(lockPath) && fileAgeMs(lockPath) < CACHE_CONTRACT.ttlMs.lock) {
+      const attrs = $.NSFileManager.defaultManager.attributesOfItemAtPathError(lockPath, $());
+      if (attrs && !attrs.isNil() && attrs.fileSize > 0) continue;
+    }
+    // The legacy PID check must precede creat, which truncates the file.
+    const fd = openLockFile(lockPath);
+    if (fd < 0) continue;
+    if ($.flock(fd, 6) !== 0) {
+      $.close(fd);
       continue;
     }
-    writeAtomic(lockPath, String($.NSProcessInfo.processInfo.processIdentifier));
     try {
       if (c.needWeather) fetchWeather(c, weatherDir);
       if (c.needGooglePollen) fetchPollenCache(c, pollenDir);
       if (c.needPhoto) fetchPhoto(c, imagesDir);
     } finally {
-      $.NSFileManager.defaultManager.removeItemAtPathError(lockPath, $());
+      $.close(fd);
     }
   }
   return "";

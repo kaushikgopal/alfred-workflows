@@ -15,8 +15,7 @@ if [ -d "$cache_dir" ]; then
   done
   set +f
   rm -rf "$@"
-  lock_prefix=$(/usr/bin/plutil -extract paths.lockPrefix raw -o - "$contract")
-  rm -f "$cache_dir"/"$lock_prefix"*
+  # Lock files must retain their inode while a background worker may hold it.
 fi
 
 printf 'Cleared World Time cache\n'

@@ -14,6 +14,23 @@ function normalizeQuery(text) {
     .trim();
 }
 
+// Keep the readable prefix short, but hash every field before truncating it.
+function placeCacheKey(place) {
+  const identity = JSON.stringify([
+    place.label, place.countryCode, place.countryName, place.tz, place.lat, place.lon,
+  ]);
+  const hashes = [2166136261, 2246822507, 3266489909, 668265263];
+  for (let i = 0; i < identity.length; i++) {
+    for (let j = 0; j < hashes.length; j++) {
+      hashes[j] = Math.imul(hashes[j] ^ identity.charCodeAt(i), 16777619);
+    }
+  }
+  const suffix = hashes.map((hash) => (hash >>> 0).toString(16).padStart(8, "0")).join("");
+  const prefix = `${place.label}-${place.tz}`.toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 47);
+  return prefix ? `${prefix}-${suffix}` : suffix;
+}
+
 function createPlaceIndex(raw) {
   const tzs = raw.tzs || [];
   const tzCoords = raw.tzCoords || [];
@@ -320,7 +337,7 @@ function createPlaceIndex(raw) {
   return { searchPlaces, resolvePlace, normalizeQuery, getCoordsForTz };
 }
 
-const placesModule = { createPlaceIndex, normalizeQuery };
+const placesModule = { createPlaceIndex, normalizeQuery, placeCacheKey };
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = placesModule;

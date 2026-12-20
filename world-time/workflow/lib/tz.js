@@ -61,6 +61,28 @@ function wallClockToDate({ year, month, day, hour, minute, second = 0 }, timeZon
   return new Date(candidate);
 }
 
+// Return null for a gap; when a wall time occurs twice, choose the earlier instant.
+// Offsets are compared in seconds because historical (LMT) offsets are not whole minutes.
+function resolveWallClock(parts, timeZone) {
+  const { year, month, day, hour, minute, second = 0 } = parts;
+  const wallMs = Date.UTC(year, month - 1, day, hour, minute, second);
+  const offsetMs = (date) => {
+    const p = getZoneParts(date, timeZone);
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(date.getTime() / 1000) * 1000;
+  };
+  const offsets = new Set([-2, 0, 2].map((days) => offsetMs(new Date(wallMs + days * 86400000))));
+  const matches = [];
+  for (const offset of offsets) {
+    const candidate = new Date(wallMs - offset);
+    const p = getZoneParts(candidate, timeZone);
+    if (p.year === year && p.month === month && p.day === day &&
+        p.hour === hour && p.minute === minute && p.second === second) {
+      matches.push(candidate.getTime());
+    }
+  }
+  return matches.length ? new Date(Math.min(...matches)) : null;
+}
+
 function getZoneAbbrev(date, timeZone) {
   try {
     const parts = new Intl.DateTimeFormat("en-US", {
@@ -299,6 +321,7 @@ const tzModule = {
   getZoneParts,
   getOffsetMinutes,
   wallClockToDate,
+  resolveWallClock,
   getZoneAbbrev,
   formatUtcOffset,
   formatTime,
