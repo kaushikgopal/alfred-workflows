@@ -4,6 +4,10 @@
 
 Modern workflows live under `<slug>/workflow/` (with optional `<slug>/tests/`) so scripts, Alfred 6 UI JSON (`.alfredui/`), and `info.plist` stay diffable in git.
 
+## Workflow design
+
+Prefer native Alfred features over custom code. Use Script Filter queue settings for debouncing and `rerun` with session variables for progressive results. Keep each workflow independently installable; reuse logic within its `workflow/` directory, not through runtime imports from sibling workflows.
+
 ## What to Track vs. Omit
 
 - **Track:** `workflow/info.plist`, workflow scripts, `.alfredui/` packages, custom icons, and tests.
