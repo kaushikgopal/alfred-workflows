@@ -15,7 +15,7 @@ import { mapPool, workerCount } from "./worker_pool.ts";
 import { renderPdfPagesToPngs } from "./pdf_renderer.ts";
 import { runCommand } from "./process.ts";
 import { atomicMoveNoClobber } from "./publication.ts";
-import type { AvailableTools } from "./tools.ts";
+import { missingHint, type AvailableTools } from "./tools.ts";
 
 export type ExecutionResult =
   | {
@@ -257,7 +257,7 @@ async function encodeToTemp(
   // 0b. Video source -> ffmpeg (WebM, MP4, MOV, MKV, GIF, animated WebP)
   if (plan.source.mediaKind === "video") {
     if (!tools.ffmpeg) {
-      return [null, "Video conversion requires ffmpeg (brew install ffmpeg)"];
+      return [null, `Video conversion requires ffmpeg. ${missingHint("ffmpeg")}`];
     }
     const args = buildFfmpegArgs(src, tmpOut, dstFmt, plan.quality, plan.lossless, keepExif);
     const [code, err] = await runCommand([tools.ffmpeg, ...args]);

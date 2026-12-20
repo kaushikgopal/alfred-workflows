@@ -23,6 +23,17 @@ export const SEARCH_PATHS: readonly string[] = [
   "/bin",
 ];
 
+export const FFMPEG_FALLBACK_PATHS: readonly string[] = [
+  "/opt/homebrew/opt/ffmpeg-full/bin",
+  "/usr/local/opt/ffmpeg-full/bin",
+];
+
+export interface ToolSearchOptions {
+  readonly envPath?: string;
+  readonly searchPaths?: readonly string[];
+  readonly ffmpegFallbackPaths?: readonly string[];
+}
+
 export const INSTALL_HINTS: Readonly<Record<string, string>> = {
   cwebp: "brew install webp",
   dwebp: "brew install webp",
@@ -31,8 +42,8 @@ export const INSTALL_HINTS: Readonly<Record<string, string>> = {
   magick: "brew install imagemagick",
   oxipng: "brew install oxipng",
   pngquant: "brew install pngquant",
-  ffmpeg: "brew install ffmpeg",
-  ffprobe: "brew install ffmpeg",
+  ffmpeg: "brew install ffmpeg (or brew install ffmpeg-full)",
+  ffprobe: "brew install ffmpeg (or brew install ffmpeg-full)",
   gs: "brew install ghostscript",
   qpdf: "brew install qpdf",
   pdftoppm: "brew install poppler",
@@ -186,8 +197,9 @@ function isExecutableFile(candidate: string): boolean {
 export function findExecutable(
   name: string,
   extraPaths: readonly string[] = SEARCH_PATHS,
+  envPath: string = process.env.PATH ?? "",
 ): string | null {
-  const envDirs = (process.env.PATH ?? "").split(path.delimiter).filter(Boolean);
+  const envDirs = envPath.split(path.delimiter).filter(Boolean);
   for (const dir of [...envDirs, ...extraPaths]) {
     const candidate = path.join(dir, name);
     if (isExecutableFile(candidate)) {
@@ -197,23 +209,27 @@ export function findExecutable(
   return null;
 }
 
-export function detectTools(): AvailableTools {
+export function detectTools(options: ToolSearchOptions = {}): AvailableTools {
+  const envPath = options.envPath ?? process.env.PATH ?? "";
+  const searchPaths = options.searchPaths ?? SEARCH_PATHS;
+  const ffmpegPaths = [...searchPaths, ...(options.ffmpegFallbackPaths ?? FFMPEG_FALLBACK_PATHS)];
+  const find = (name: string) => findExecutable(name, searchPaths, envPath);
   return {
-    sips: findExecutable("sips"),
-    cwebp: findExecutable("cwebp"),
-    dwebp: findExecutable("dwebp"),
-    gif2webp: findExecutable("gif2webp"),
-    webpmux: findExecutable("webpmux"),
-    magick: findExecutable("magick"),
-    oxipng: findExecutable("oxipng"),
-    pngquant: findExecutable("pngquant"),
-    ffmpeg: findExecutable("ffmpeg"),
-    ffprobe: findExecutable("ffprobe"),
-    gs: findExecutable("gs"),
-    qpdf: findExecutable("qpdf"),
-    pdftoppm: findExecutable("pdftoppm"),
-    pdfinfo: findExecutable("pdfinfo"),
-    pdfimages: findExecutable("pdfimages"),
-    pdfunite: findExecutable("pdfunite"),
+    sips: find("sips"),
+    cwebp: find("cwebp"),
+    dwebp: find("dwebp"),
+    gif2webp: find("gif2webp"),
+    webpmux: find("webpmux"),
+    magick: find("magick"),
+    oxipng: find("oxipng"),
+    pngquant: find("pngquant"),
+    ffmpeg: findExecutable("ffmpeg", ffmpegPaths, envPath),
+    ffprobe: findExecutable("ffprobe", ffmpegPaths, envPath),
+    gs: find("gs"),
+    qpdf: find("qpdf"),
+    pdftoppm: find("pdftoppm"),
+    pdfinfo: find("pdfinfo"),
+    pdfimages: find("pdfimages"),
+    pdfunite: find("pdfunite"),
   };
 }

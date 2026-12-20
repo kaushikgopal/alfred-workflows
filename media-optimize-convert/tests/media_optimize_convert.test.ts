@@ -44,7 +44,11 @@ import {
   parseFormat,
   parseQuality,
 } from "../workflow/bin/ui_bridge.ts";
-import { detectTools, type AvailableTools } from "../workflow/lib/tools.ts";
+import {
+  FFMPEG_FALLBACK_PATHS,
+  detectTools,
+  type AvailableTools,
+} from "../workflow/lib/tools.ts";
 
 function executionKind(result: {
   readonly kind?: string;
@@ -601,7 +605,7 @@ exit 2`,
     };
     const vPlans = planBatch([fakeVideo], { mode: "convert", targetFormat: "webm" }, noBrew);
     assert.ok(vPlans[0].blockingError);
-    assert.match(vPlans[0].blockingError, /brew install ffmpeg/);
+    assert.match(vPlans[0].blockingError, /brew install ffmpeg \(or brew install ffmpeg-full\)/);
 
     const pdfPlans = planBatch([img], { mode: "convert", targetFormat: "pdf" }, noBrew);
     assert.equal(pdfPlans[0].blockingError, null);
@@ -2198,5 +2202,117 @@ exit 9`,
     // A max-MB target always re-encodes, even when lossless was requested.
     const capped = planBatch([pdf("a.pdf")], { ...cfg, maxSizeMb: validMaxSizeMb("1") }, tools, () => false);
     assert.equal(capped[0].lossless, false);
+  });
+
+  it("resolves ordinary ffmpeg and keg-only ffmpeg-full (and ffprobe) without polluting other tools", async () => {
+    assert.deepEqual(FFMPEG_FALLBACK_PATHS, [
+      "/opt/homebrew/opt/ffmpeg-full/bin",
+      "/usr/local/opt/ffmpeg-full/bin",
+    ]);
+
+    const makeExec = (dir: string, name: string, mode = 0o755): string => {
+      fs.mkdirSync(dir, { recursive: true });
+      const filePath = path.join(dir, name);
+      fs.writeFileSync(filePath, "#!/bin/sh\nexit 0\n");
+      fs.chmodSync(filePath, mode);
+      return filePath;
+    };
+
+    await withTempDir(async (root) => {
+      const envBin = path.join(root, "env-bin");
+      const searchBin = path.join(root, "brew-bin");
+      const fullBin = path.join(root, "ffmpeg-full-bin");
+      const emptyBin = path.join(root, "empty-bin");
+      fs.mkdirSync(emptyBin, { recursive: true });
+
+      const fullFfmpeg = makeExec(fullBin, "ffmpeg");
+      const fullFfprobe = makeExec(fullBin, "ffprobe");
+      makeExec(fullBin, "cwebp");
+
+      // Minimal Alfred-like PATH: falls back to keg-only ffmpeg-full for ffmpeg/ffprobe only.
+      const fallbackDetected = detectTools({
+        envPath: "/usr/bin:/bin",
+        searchPaths: [emptyBin],
+        ffmpegFallbackPaths: [fullBin],
+      });
+      assert.equal(fallbackDetected.ffmpeg, fullFfmpeg);
+      assert.equal(fallbackDetected.ffprobe, fullFfprobe);
+      assert.equal(fallbackDetected.cwebp, null);
+
+      // Non-executable ordinary ffmpeg is skipped in favor of usable ffmpeg-full.
+      makeExec(searchBin, "ffmpeg", 0o644);
+      const skipNonExec = detectTools({
+        envPath: "",
+        searchPaths: [searchBin],
+        ffmpegFallbackPaths: [fullBin],
+      });
+      assert.equal(skipNonExec.ffmpeg, fullFfmpeg);
+      assert.equal(skipNonExec.ffprobe, fullFfprobe);
+
+      // Ordinary Homebrew ffmpeg/ffprobe in searchPaths take precedence over ffmpeg-full.
+      const searchFfmpeg = makeExec(searchBin, "ffmpeg");
+      const searchFfprobe = makeExec(searchBin, "ffprobe");
+      const ordinaryDetected = detectTools({
+        envPath: "",
+        searchPaths: [searchBin],
+        ffmpegFallbackPaths: [fullBin],
+      });
+      assert.equal(ordinaryDetected.ffmpeg, searchFfmpeg);
+      assert.equal(ordinaryDetected.ffprobe, searchFfprobe);
+
+      // Explicit PATH entry takes precedence over searchPaths and ffmpeg-full.
+      const envFfmpeg = makeExec(envBin, "ffmpeg");
+      const envFfprobe = makeExec(envBin, "ffprobe");
+      const envDetected = detectTools({
+        envPath: envBin,
+        searchPaths: [searchBin],
+        ffmpegFallbackPaths: [fullBin],
+      });
+      assert.equal(envDetected.ffmpeg, envFfmpeg);
+      assert.equal(envDetected.ffprobe, envFfprobe);
+
+      // Missing everywhere returns null and surfaces the accurate install error.
+      const missingDetected = detectTools({
+        envPath: "",
+        searchPaths: [emptyBin],
+        ffmpegFallbackPaths: [],
+      });
+      assert.equal(missingDetected.ffmpeg, null);
+      assert.equal(missingDetected.ffprobe, null);
+
+      const fakeVideo: MediaInfo = {
+        path: path.join(root, "clip.mp4"),
+        filename: "clip.mp4",
+        sizeBytes: 1024,
+        ext: "mp4",
+        formatName: "mp4",
+        mediaKind: "video",
+        width: 160,
+        height: 120,
+        durationSec: 1,
+        hasAudio: true,
+        hasAlpha: false,
+        isAnimated: true,
+        iccProfile: null,
+        error: null,
+      };
+      const cfg: OperationConfig = { mode: "optimize", targetFormat: "optimize" };
+      const plan = planBatch([fakeVideo], cfg, missingDetected, () => false)[0];
+      assert.equal(
+        plan.blockingError,
+        "Video conversion requires ffmpeg. Missing 'ffmpeg'. Install with: brew install ffmpeg (or brew install ffmpeg-full)",
+      );
+      const execResult = await executeItem(
+        { ...plan, blockingError: null },
+        cfg,
+        missingDetected,
+        false,
+      );
+      assert.equal(execResult.kind, "failed");
+      assert.equal(
+        execResult.message,
+        "Video conversion requires ffmpeg. Missing 'ffmpeg'. Install with: brew install ffmpeg (or brew install ffmpeg-full)",
+      );
+    });
   });
 });
