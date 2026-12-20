@@ -30,6 +30,16 @@ describe("process-backed Text Transformer actions", () => {
     });
   }
 
+  it("transforms 200,000 characters without blocking on process pipes", () => {
+    const input = "a".repeat(200_000);
+    const output = execFileSync(transform, ["rot13Encode", input, "0"], {
+      encoding: "utf8", timeout: 5000,
+    });
+    assert.deepEqual(JSON.parse(output), {
+      update: { ids: { textOutput: { text: "n".repeat(200_000), colour: "textColor" } } },
+    });
+  });
+
   it("returns an untrimmed decoding error and echoes the original input", () => {
     assert.deepEqual(run("base64Decode", "!", "1"), {
       update: { ids: {

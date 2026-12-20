@@ -97,35 +97,37 @@ function stripLineMarkers(lines) {
 }
 
 function runCommand(text, ...args) {
-  const task = $.NSTask.alloc.init
-  const stdin = $.NSPipe.pipe
-  const stdout = $.NSPipe.pipe
-  const stderr = $.NSPipe.pipe
-
-  task.executableURL = $.NSURL.fileURLWithPath("/usr/bin/env")
-  task.arguments = args
-  task.standardInput = stdin
-  task.standardOutput = stdout
-  task.standardError = stderr
-  task.launchAndReturnError(false)
-
-  const dataIn = $(text).dataUsingEncoding($.NSUTF8StringEncoding)
-  stdin.fileHandleForWriting.writeDataError(dataIn, false)
-  stdin.fileHandleForWriting.closeAndReturnError(false)
-
-  const dataOut = stdout.fileHandleForReading.readDataToEndOfFileAndReturnError(false)
-  const stringOut = $.NSString.alloc.initWithDataEncoding(dataOut, $.NSUTF8StringEncoding).js
-
-  task.waitUntilExit
-
-  if (task.terminationStatus !== 0) {
-    const dataErr = stderr.fileHandleForReading.readDataToEndOfFileAndReturnError(false)
-    const stringErr = $.NSString.alloc.initWithDataEncoding(dataErr, $.NSUTF8StringEncoding).js
-
-    throw Error(stringErr)
+  // Regular files avoid pipe backpressure in all three directions.
+  const manager = $.NSFileManager.defaultManager
+  const directory = $.NSTemporaryDirectory().stringByAppendingPathComponent(ObjC.unwrap($.NSUUID.UUID.UUIDString))
+  if (!manager.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(directory, false, $({ NSFilePosixPermissions: 448 }), null)) {
+    throw Error('Could not create temporary directory')
   }
-
-  return stringOut
+  const input = directory.stringByAppendingPathComponent('input')
+  const output = directory.stringByAppendingPathComponent('output')
+  const error = directory.stringByAppendingPathComponent('error')
+  try {
+    if (!$(text).dataUsingEncoding($.NSUTF8StringEncoding).writeToFileAtomically(input, true) ||
+        !manager.createFileAtPathContentsAttributes(output, $.NSData.data, $({})) ||
+        !manager.createFileAtPathContentsAttributes(error, $.NSData.data, $({}))) {
+      throw Error('Could not create temporary process files')
+    }
+    const task = $.NSTask.alloc.init
+    task.executableURL = $.NSURL.fileURLWithPath('/usr/bin/env')
+    task.arguments = args
+    task.standardInput = $.NSFileHandle.fileHandleForReadingAtPath(input)
+    task.standardOutput = $.NSFileHandle.fileHandleForWritingAtPath(output)
+    task.standardError = $.NSFileHandle.fileHandleForWritingAtPath(error)
+    if (!task.launchAndReturnError(null)) throw Error('Could not launch process')
+    task.waitUntilExit
+    const path = task.terminationStatus === 0 ? output : error
+    const data = $.NSData.dataWithContentsOfFile(path)
+    const result = $.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding).js
+    if (task.terminationStatus !== 0) throw Error(result)
+    return result
+  } finally {
+    manager.removeItemAtPathError(directory, null)
+  }
 }
 
 const processTransforms = new Map([
