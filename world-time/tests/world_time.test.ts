@@ -109,6 +109,21 @@ const weather = loadCommonJs<{
     secondary: string;
     pollenLine: string | null;
   } | null;
+  formatDailyForecast(
+    daily: unknown,
+    tempUnit?: string
+  ): Array<{
+    weekday: string;
+    dayOfMonth: string;
+    icon: string;
+    low: string;
+    high: string;
+    altLow: string;
+    altHigh: string;
+    leftPct: number;
+    widthPct: number;
+    tone: string;
+  }>;
 }>(path.join(workflowDir, "lib/weather.js"));
 const places = loadCommonJs<{
   createPlaceIndex(raw: unknown): PlaceIndex;
@@ -543,6 +558,55 @@ test("weather: formats temperature, conditions, AQI, and pollen cleanly", () => 
   assert.equal(withOffSeason?.airLine, "AQI 35 (Good) · Pollen: None");
 });
 
+test("weather: daily forecast shares one scale across the week", () => {
+  const days = weather.formatDailyForecast(
+    [
+      { date: "2026-12-24", weatherCode: 2, highC: 7, lowC: 1 },
+      { date: "2026-12-26", weatherCode: 0, highC: 19, lowC: 3 },
+      { date: "2026-12-27", weatherCode: 0, highC: null, lowC: 3 },
+    ],
+    "F"
+  );
+  assert.equal(days.length, 2);
+  assert.deepEqual(
+    days.map((d) => [d.weekday, d.dayOfMonth, d.low, d.high, d.altLow, d.altHigh, d.tone]),
+    [
+      ["Thu", "24", "34°", "45°", "1°", "7°", "cool"],
+      ["Sat", "26", "37°", "66°", "3°", "19°", "mild"],
+    ]
+  );
+  // The week spans 1–19 °C; the warmest day reaches the right edge.
+  assert.equal(days[0].leftPct, 0);
+  assert.equal(days[1].leftPct + days[1].widthPct, 100);
+  assert.ok(days[0].widthPct >= 40);
+
+  assert.deepEqual(weather.formatDailyForecast(undefined, "F"), []);
+});
+
+test("preview: renders the forecast under the weather summary only when days exist", () => {
+  const render = (forecastDays: unknown) => {
+    let html = "";
+    alfred.evaluateQuery("in chennai", WINTER_NOW, baseConfig, placeIndex, {
+      ...deps,
+      renderPreviewUrl(model) {
+        const m = model as Record<string, unknown>;
+        m.weatherSummary = weather.formatWeatherSummary({ tempC: 28, weatherCode: 0 }, "F");
+        m.forecastDays = forecastDays;
+        html = preview.renderCityDetailHtml(m, tz);
+        return "file:///tmp/preview.html";
+      },
+    });
+    return html;
+  };
+  const html = render(
+    weather.formatDailyForecast([{ date: "2026-12-24", weatherCode: 2, highC: 30, lowC: 22 }], "F")
+  );
+  assert.match(html, /class="forecast"/);
+  assert.ok(html.indexOf("weather-line") < html.indexOf("fc-row"));
+  assert.match(html, /fc-bar fc-hot/);
+  assert.doesNotMatch(render([]), /class="forecast"/);
+});
+
 test("alfred: homeLocation replaces local when in same timezone, and shows both when traveling", () => {
   const scCfg: WorldTimeConfig = { ...baseConfig, homeLocation: "Santa Clara, CA" };
   const res = alfred.evaluateQuery("", WINTER_NOW, scCfg, placeIndex, deps);
@@ -906,6 +970,39 @@ test("fetch_meta: Google Pollen responses match the weather cache and formatter"
       summary?.airLine,
       "AQI 25 (Good) · Pollen: Tree High · Grass Moderate · Weed Very Low · MISC None (Ragweed, Oak, Juniper)"
     );
+  } finally {
+    run.cleanup();
+  }
+});
+
+test("fetch_meta: one forecast request caches today's range and the 7-day forecast", async () => {
+  const city = { ...photoCity, needPhoto: false, needWeather: true, needGooglePollen: false };
+  const forecast = JSON.stringify({
+    current: { temperature_2m: 5, apparent_temperature: 3, weather_code: 2, relative_humidity_2m: 70, wind_speed_10m: 9 },
+    daily: {
+      time: ["2026-12-24", "2026-12-25"],
+      weather_code: [2, 0],
+      temperature_2m_max: [7, 16],
+      temperature_2m_min: [1, 5],
+    },
+  });
+  const run = await runFetchMeta(
+    (url) => ({ status: 200, body: url.includes("api.open-meteo.com/v1/forecast") ? forecast : "{}" }),
+    () => {},
+    [city]
+  );
+  try {
+    const forecastRequests = run.requests.filter((u) => u.includes("/v1/forecast"));
+    assert.equal(forecastRequests.length, 1);
+    assert.match(forecastRequests[0], /forecast_days=7/);
+    assert.equal(run.requests.length, 2, "forecast plus air quality, nothing extra");
+    const cached = JSON.parse(fs.readFileSync(path.join(run.cacheDir, "weather", "testville.json"), "utf8"));
+    assert.equal(cached.highC, 7);
+    assert.equal(cached.lowC, 1);
+    assert.deepEqual(cached.daily, [
+      { date: "2026-12-24", weatherCode: 2, highC: 7, lowC: 1 },
+      { date: "2026-12-25", weatherCode: 0, highC: 16, lowC: 5 },
+    ]);
   } finally {
     run.cleanup();
   }

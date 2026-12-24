@@ -293,6 +293,7 @@ function run(argv) {
       if (meta.photoUrl) model.photoUrl = meta.photoUrl;
       if (meta.weather) {
         model.weatherSummary = weather.formatWeatherSummary(meta.weather, tempUnit);
+        model.forecastDays = weather.formatDailyForecast(meta.weather.daily, tempUnit);
       }
     }
     const html = preview.renderCityDetailHtml(model, tz);

@@ -220,6 +220,65 @@ function formatWeatherSummary(data, tempUnit) {
   };
 }
 
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+// Keeps the low and high labels readable inside the narrowest bar.
+const MIN_BAR_PCT = 40;
+
+// Bar tone follows the day's high: cold, cool, mild, hot.
+function forecastTone(highC) {
+  if (highC < 0) return "cold";
+  if (highC < 15) return "cool";
+  if (highC < 27) return "mild";
+  return "hot";
+}
+
+function isFiniteNumber(value) {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+// Turns cached daily highs and lows into rows for a range chart that shares one
+// scale across the week. Dates are the city's local YYYY-MM-DD strings.
+function formatDailyForecast(daily, tempUnit) {
+  if (!Array.isArray(daily)) return [];
+  const days = daily.filter(
+    (d) =>
+      d &&
+      /^\d{4}-\d{2}-\d{2}$/.test(d.date) &&
+      isFiniteNumber(d.highC) &&
+      isFiniteNumber(d.lowC) &&
+      d.highC >= d.lowC
+  );
+  if (days.length === 0) return [];
+
+  const weekLow = Math.min(...days.map((d) => d.lowC));
+  const weekHigh = Math.max(...days.map((d) => d.highC));
+  const range = weekHigh - weekLow;
+  const scale = (c) => (range > 0 ? ((c - weekLow) / range) * (100 - MIN_BAR_PCT) : 0);
+  const unit = tempUnit === "C" ? "C" : "F";
+  const altUnit = unit === "C" ? "F" : "C";
+
+  return days.map((d) => {
+    const [y, m, day] = d.date.split("-").map(Number);
+    const cond = describeWmoCode(d.weatherCode);
+    const left = scale(d.lowC);
+    const right = scale(d.highC) + MIN_BAR_PCT;
+    return {
+      weekday: WEEKDAYS[new Date(Date.UTC(y, m - 1, day)).getUTCDay()],
+      dayOfMonth: String(day),
+      icon: cond.icon,
+      condition: cond.label,
+      low: formatShortTemp(d.lowC, unit),
+      high: formatShortTemp(d.highC, unit),
+      altLow: formatShortTemp(d.lowC, altUnit),
+      altHigh: formatShortTemp(d.highC, altUnit),
+      leftPct: Number(left.toFixed(1)),
+      widthPct: Number((right - left).toFixed(1)),
+      tone: forecastTone(d.highC),
+    };
+  });
+}
+
 const weatherModule = {
   describeWmoCode,
   describeMetNoSymbol,
@@ -227,6 +286,7 @@ const weatherModule = {
   describeUsAqi,
   summarizePollen,
   formatWeatherSummary,
+  formatDailyForecast,
 };
 
 if (typeof module !== "undefined" && module.exports) {

@@ -104,7 +104,27 @@ function renderDstLine(dst, timeZone, tz) {
   return `<div class="dst-line">Clocks ${escapeHtml(dir)} ${escapeHtml(amount)} on ${escapeHtml(weekday)}, ${escapeHtml(when)} (${escapeHtml(dst.fromAbbrev)} → ${escapeHtml(dst.toAbbrev)})</div>`;
 }
 
-function renderWeatherSection(weatherSummary) {
+function renderForecast(forecastDays) {
+  if (!Array.isArray(forecastDays) || forecastDays.length === 0) return "";
+  const rows = forecastDays
+    .map(
+      (d) => `
+        <div class="fc-row">
+          <div class="fc-day"><span class="fc-wd">${escapeHtml(d.weekday)}</span><span class="fc-dom">${escapeHtml(d.dayOfMonth)}</span></div>
+          <div class="fc-icon" title="${escapeHtml(d.condition)}">${escapeHtml(d.icon)}</div>
+          <div class="fc-track">
+            <div class="fc-bar fc-${escapeHtml(d.tone)}" style="left:${d.leftPct}%;width:${d.widthPct}%">
+              <span class="fc-end"><span class="fc-t">${escapeHtml(d.low)}</span><span class="fc-a">${escapeHtml(d.altLow)}</span></span>
+              <span class="fc-end fc-hi"><span class="fc-t">${escapeHtml(d.high)}</span><span class="fc-a">${escapeHtml(d.altHigh)}</span></span>
+            </div>
+          </div>
+        </div>`
+    )
+    .join("");
+  return `<div class="forecast">${rows}</div>`;
+}
+
+function renderWeatherSection(weatherSummary, forecastDays) {
   if (!weatherSummary) return "";
   const rangeHtml = weatherSummary.rangeText
     ? `<span class="w-sep">|</span><span class="w-range">${escapeHtml(weatherSummary.rangeText)}</span>`
@@ -123,6 +143,7 @@ function renderWeatherSection(weatherSummary) {
           ? `<div class="air-line">${escapeHtml(weatherSummary.airLine)}</div>`
           : ""
       }
+      ${renderForecast(forecastDays)}
     </section>`;
 }
 
@@ -144,6 +165,7 @@ function renderCityDetailHtml(model, tz) {
     iconUrl,
     photoUrl,
     weatherSummary,
+    forecastDays,
   } = model;
 
   const comma = place.label.indexOf(",");
@@ -161,7 +183,7 @@ function renderCityDetailHtml(model, tz) {
       : `${place.tz} · ${cleanZoneName} · ${utcStr}`;
   const dstHtml = renderDstLine(dst, place.tz, tz);
   const solarHtml = renderSolarSection(date, place, solar, timeFormat, iconUrl, tz);
-  const weatherHtml = renderWeatherSection(weatherSummary);
+  const weatherHtml = renderWeatherSection(weatherSummary, forecastDays);
   const photoHtml = photoUrl
     ? `<img class="city-photo" src="${escapeHtml(photoUrl)}" alt="${escapeHtml(cityName)}">`
     : "";
@@ -375,6 +397,58 @@ function renderCityDetailHtml(model, tz) {
     font-variant-numeric: tabular-nums;
     line-height: 1.38;
   }
+  .forecast {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .fc-row {
+    display: grid;
+    grid-template-columns: 40px 34px 1fr;
+    align-items: center;
+    gap: 12px;
+  }
+  .fc-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .fc-wd { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .fc-dom { font-size: 12px; color: var(--muted); }
+  .fc-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.06);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+  }
+  .fc-track { position: relative; height: 40px; }
+  .fc-bar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: 9px;
+    padding: 0 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #1c1c1e;
+    font-variant-numeric: tabular-nums;
+  }
+  .fc-cold { background: #9cc9f5; }
+  .fc-cool { background: #74efc4; }
+  .fc-mild { background: #f7dd8d; }
+  .fc-hot { background: #f6a86b; }
+  .fc-end { display: flex; flex-direction: column; line-height: 1.05; }
+  .fc-hi { align-items: flex-end; }
+  .fc-t { font-size: 16px; font-weight: 600; }
+  .fc-a { font-size: 11.5px; font-weight: 500; opacity: 0.72; }
 </style>
 </head>
 <body>

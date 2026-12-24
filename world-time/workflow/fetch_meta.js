@@ -410,6 +410,25 @@ function fetchGooglePollen(lat, lon, apiKey) {
   };
 }
 
+// Zips Open-Meteo's parallel daily arrays into { date, weatherCode, highC, lowC } rows.
+function parseOpenMeteoDaily(daily) {
+  if (!daily || !Array.isArray(daily.time)) return [];
+  const highs = daily.temperature_2m_max || [];
+  const lows = daily.temperature_2m_min || [];
+  const codes = daily.weather_code || [];
+  const rows = [];
+  for (let i = 0; i < daily.time.length; i++) {
+    if (typeof highs[i] !== "number" || typeof lows[i] !== "number") continue;
+    rows.push({
+      date: daily.time[i],
+      weatherCode: typeof codes[i] === "number" ? codes[i] : null,
+      highC: highs[i],
+      lowC: lows[i],
+    });
+  }
+  return rows;
+}
+
 function fetchWeather(city, weatherDir) {
   if (typeof city.lat !== "number" || typeof city.lon !== "number") return;
   const outPath = `${weatherDir}/${city.slug}${CACHE_CONTRACT.files.weather}`;
@@ -419,15 +438,17 @@ function fetchWeather(city, weatherDir) {
   const lon = city.lon.toFixed(2);
 
   let record = null;
+  // One request covers current conditions and the 7-day forecast; daily[0] is today.
   const forecastUrl =
     `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
     `&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m,wind_speed_10m` +
-    `&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`;
+    `&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7`;
   const forecastRaw = curlText(forecastUrl, 3);
   if (forecastRaw) {
     try {
       const forecast = JSON.parse(forecastRaw);
       if (forecast.current && typeof forecast.current.temperature_2m === "number") {
+        const daily = parseOpenMeteoDaily(forecast.daily);
         record = {
           fetchedAt: Date.now(),
           source: "open-meteo",
@@ -437,8 +458,9 @@ function fetchWeather(city, weatherDir) {
           metSymbol: null,
           humidity: forecast.current.relative_humidity_2m,
           windKmh: forecast.current.wind_speed_10m,
-          highC: forecast.daily && forecast.daily.temperature_2m_max ? forecast.daily.temperature_2m_max[0] : null,
-          lowC: forecast.daily && forecast.daily.temperature_2m_min ? forecast.daily.temperature_2m_min[0] : null,
+          highC: daily.length > 0 ? daily[0].highC : null,
+          lowC: daily.length > 0 ? daily[0].lowC : null,
+          daily,
           usAqi: null,
           pollen: null,
         };
