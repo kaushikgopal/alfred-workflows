@@ -103,11 +103,8 @@ const weather = loadCommonJs<{
     primaryTemp: string;
     altTemp: string;
     condition: string;
-    rangeText: string;
+    conditionLine: string;
     airLine: string;
-    main: string;
-    secondary: string;
-    pollenLine: string | null;
   } | null;
   formatDailyForecast(
     daily: unknown,
@@ -509,8 +506,14 @@ test("weather: formats temperature, conditions, AQI, and pollen cleanly", () => 
   assert.equal(summary.primaryTemp, "62°F");
   assert.equal(summary.altTemp, "/16°C");
   assert.equal(summary.condition, "Partly cloudy");
-  assert.match(summary.rangeText, /H 67° L 52°/);
+  assert.equal(summary.conditionLine, "Partly cloudy · Feels like 57°");
   assert.equal(summary.airLine, "AQI 32 (Good) · Pollen: Moderate (Grass 28, Birch 4 gr/m³)");
+
+  const sameFeels = weather.formatWeatherSummary(
+    { tempC: 16.4, feelsLikeC: 15.2, weatherCode: 0, highC: 20, lowC: 10 },
+    "F"
+  );
+  assert.equal(sameFeels?.conditionLine, "Clear sky");
 
   const googlePollen = {
     types: [
@@ -602,7 +605,9 @@ test("preview: renders the forecast under the weather summary only when days exi
     weather.formatDailyForecast([{ date: "2026-12-24", weatherCode: 2, highC: 30, lowC: 22 }], "F")
   );
   assert.match(html, /class="forecast"/);
-  assert.ok(html.indexOf("weather-line") < html.indexOf("fc-row"));
+  assert.ok(html.indexOf("weather-summary") < html.indexOf("fc-row"));
+  assert.match(html, /class="weather-badge"/);
+  assert.match(html, /class="weather-temp"/);
   assert.match(html, /fc-bar fc-hot/);
   assert.doesNotMatch(render([]), /class="forecast"/);
 });
@@ -1901,6 +1906,88 @@ test("alfred: partial numeric query 'now 2' suggests working completions instead
   // No 13pm suggestion
   const big = alfred.evaluateQuery("13", DEC9, baseConfig, placeIndex, deps);
   assert.ok(!big.items.some((i) => /pm in Tokyo/.test(i.title)));
+});
+
+test("fetch_meta: runs weather, air quality, pollen, and photo search concurrently across cities", async () => {
+  const cities = [
+    { ...photoCity, slug: "city-a", city: "CityA", needPhoto: true, needWeather: true, needGooglePollen: true },
+    { ...photoCity, slug: "city-b", city: "CityB", needPhoto: true, needWeather: true, needGooglePollen: true },
+  ];
+  const forecast = JSON.stringify({
+    current: { temperature_2m: 20, apparent_temperature: 19, weather_code: 0, relative_humidity_2m: 50, wind_speed_10m: 5 },
+    daily: { time: ["2026-12-27"], weather_code: [0], temperature_2m_max: [24], temperature_2m_min: [14] },
+  });
+  const aq = JSON.stringify({ current: { us_aqi: 25 } });
+  const pollen = JSON.stringify({
+    dailyInfo: [{ pollenTypeInfo: [{ displayName: "Grass", indexInfo: { value: 2, category: "Low" }, inSeason: true }] }],
+  });
+  const run = await runFetchMeta(
+    (url) => {
+      if (url.includes("/v1/forecast")) return { status: 200, body: forecast };
+      if (url.includes("/v1/air-quality")) return { status: 200, body: aq };
+      if (url.includes("pollen.googleapis.com")) return { status: 200, body: pollen };
+      if (url.includes("upload.wikimedia.org")) return { status: 200, body: "JPEG" };
+      return { status: 200, body: foundPhotoSearch };
+    },
+    () => {},
+    cities,
+    "test-key"
+  );
+  try {
+    assert.equal(run.requests.length, 10);
+    // All 8 Wave 1 requests (forecast, AQ, pollen, wiki search for both cities) finish before Wave 2 JPEG downloads.
+    const firstDownloadIdx = run.requests.findIndex((u) => u.includes("upload.wikimedia.org"));
+    assert.equal(firstDownloadIdx, 8);
+    for (const slug of ["city-a", "city-b"]) {
+      const w = JSON.parse(fs.readFileSync(path.join(run.cacheDir, "weather", `${slug}.json`), "utf8"));
+      assert.equal(w.tempC, 20);
+      assert.equal(w.usAqi, 25);
+      assert.ok(fs.existsSync(path.join(run.cacheDir, "pollen", `${slug}.json`)));
+      assert.equal(fs.readFileSync(path.join(run.cacheDir, "images", `${slug}.jpg`), "utf8"), "JPEG");
+    }
+  } finally {
+    run.cleanup();
+  }
+});
+
+test("e2e JXA: fast-reruns while metadata fetch is pending, then caps retries", () => {
+  const cacheDir = fs.mkdtempSync("/tmp/world-time-fast-rerun-");
+  const chennai = placeIndex.resolvePlace("chennai")!;
+  const slug = places.placeCacheKey(chennai);
+  // Pre-seed a fresh legacy lock so the spawned background worker exits immediately with zero network I/O.
+  const lockPath = path.join(cacheDir, `.lock-${slug}`);
+  fs.writeFileSync(lockPath, "locked");
+  const now = new Date();
+  fs.utimesSync(lockPath, now, now);
+  try {
+    const first = JSON.parse(
+      execFileSync("./world_time.js", ["in chennai"], {
+        cwd: workflowDir,
+        encoding: "utf8",
+        env: { ...process.env, fetch_city_extras: "1", alfred_workflow_cache: cacheDir },
+      })
+    ) as AlfredResponse & { variables?: Record<string, string> };
+    assert.equal(first.rerun, 0.8);
+    assert.deepEqual(first.variables, { _wt_fetch_query: "in chennai", _wt_fetch_retries: "1" });
+
+    const capped = JSON.parse(
+      execFileSync("./world_time.js", ["in chennai"], {
+        cwd: workflowDir,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          fetch_city_extras: "1",
+          alfred_workflow_cache: cacheDir,
+          _wt_fetch_query: "in chennai",
+          _wt_fetch_retries: "5",
+        },
+      })
+    ) as AlfredResponse & { variables?: Record<string, string> };
+    assert.equal(capped.rerun, 10);
+    assert.equal(capped.variables, undefined);
+  } finally {
+    fs.rmSync(cacheDir, { recursive: true, force: true });
+  }
 });
 
 test("e2e JXA: help, standalone date, and partial numeric queries return valid Alfred JSON", () => {

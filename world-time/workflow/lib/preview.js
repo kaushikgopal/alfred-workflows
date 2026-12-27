@@ -126,23 +126,20 @@ function renderForecast(forecastDays) {
 
 function renderWeatherSection(weatherSummary, forecastDays) {
   if (!weatherSummary) return "";
-  const rangeHtml = weatherSummary.rangeText
-    ? `<span class="w-sep">|</span><span class="w-range">${escapeHtml(weatherSummary.rangeText)}</span>`
-    : "";
   return `
     <section class="weather-block">
-      <div class="weather-line">
-        <span class="w-icon">${escapeHtml(weatherSummary.icon)}</span>
-        <span class="w-temp">${escapeHtml(weatherSummary.primaryTemp)}<span class="w-alt">${escapeHtml(weatherSummary.altTemp)}</span></span>
-        <span class="w-dot">·</span>
-        <span class="w-cond">${escapeHtml(weatherSummary.condition)}</span>
-        ${rangeHtml}
+      <div class="weather-summary">
+        <div class="weather-badge" aria-hidden="true">${escapeHtml(weatherSummary.icon)}</div>
+        <div class="weather-body">
+          <div class="weather-temp">${escapeHtml(weatherSummary.primaryTemp)}<span class="weather-alt">${escapeHtml(weatherSummary.altTemp)}</span></div>
+          <div class="weather-meta">${escapeHtml(weatherSummary.conditionLine)}</div>
+          ${
+            weatherSummary.airLine
+              ? `<div class="weather-meta">${escapeHtml(weatherSummary.airLine)}</div>`
+              : ""
+          }
+        </div>
       </div>
-      ${
-        weatherSummary.airLine
-          ? `<div class="air-line">${escapeHtml(weatherSummary.airLine)}</div>`
-          : ""
-      }
       ${renderForecast(forecastDays)}
     </section>`;
 }
@@ -371,28 +368,52 @@ function renderCityDetailHtml(model, tz) {
   .weather-block {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 12px;
     padding-top: 14px;
     border-top: 1px solid var(--divider);
   }
-  .weather-line {
+  .weather-summary {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .weather-badge {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.07);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .weather-body {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .weather-temp {
     display: flex;
     align-items: baseline;
-    flex-wrap: wrap;
-    gap: 6px;
-    font-size: 15px;
+    gap: 4px;
+    margin-bottom: 4px;
+    font-size: 24px;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
-    line-height: 1.35;
+    letter-spacing: -0.015em;
+    line-height: 1.1;
+    color: var(--text);
   }
-  .w-icon { font-size: 16px; }
-  .w-temp { font-weight: 600; color: var(--text); }
-  .w-alt { font-weight: 400; color: rgba(255, 255, 255, 0.42); font-size: 13.5px; margin-left: 1px; }
-  .w-dot { color: var(--muted); }
-  .w-cond { color: var(--subtle); font-weight: 500; }
-  .w-sep { color: rgba(255, 255, 255, 0.22); margin: 0 2px; }
-  .w-range { color: var(--muted); font-size: 14px; }
-  .air-line {
-    font-size: 13.5px;
+  .weather-alt {
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .weather-meta {
+    font-size: 14px;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
     line-height: 1.38;
@@ -401,7 +422,6 @@ function renderCityDetailHtml(model, tz) {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    margin-top: 10px;
   }
   .fc-row {
     display: grid;

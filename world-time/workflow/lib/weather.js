@@ -187,12 +187,9 @@ function formatWeatherSummary(data, tempUnit) {
   const primaryTemp = unit === "C" ? `${cVal}°C` : `${fVal}°F`;
   const altTemp = unit === "C" ? `/${fVal}°F` : `/${cVal}°C`;
 
-  const rangeParts = [];
-  if (typeof data.highC === "number" && typeof data.lowC === "number") {
-    rangeParts.push(`H ${formatShortTemp(data.highC, unit)} L ${formatShortTemp(data.lowC, unit)}`);
-  }
+  const conditionParts = [cond.label];
   if (typeof data.feelsLikeC === "number" && Math.abs(data.feelsLikeC - data.tempC) >= 2) {
-    rangeParts.push(`Feels ${formatShortTemp(data.feelsLikeC, unit)}`);
+    conditionParts.push(`Feels like ${formatShortTemp(data.feelsLikeC, unit)}`);
   }
 
   const airParts = [];
@@ -211,12 +208,8 @@ function formatWeatherSummary(data, tempUnit) {
     primaryTemp,
     altTemp,
     condition: cond.label,
-    rangeText: rangeParts.join(" · "),
+    conditionLine: conditionParts.join(" · "),
     airLine: airParts.join(" · "),
-    // Legacy convenience strings
-    main: `${cond.icon} ${primaryTemp}${altTemp} · ${cond.label}`,
-    secondary: rangeParts.join(" · "),
-    pollenLine: pollenText,
   };
 }
 

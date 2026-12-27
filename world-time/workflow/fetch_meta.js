@@ -79,53 +79,67 @@ function writeAtomic(path, text) {
   $(text).writeToFileAtomicallyEncodingError(path, true, $.NSUTF8StringEncoding, $());
 }
 
-function curlText(url, timeoutSec) {
+let tempFileCounter = 0;
+
+function readUtf8Optional(filePath) {
+  const value = $.NSString.stringWithContentsOfFileEncodingError(
+    filePath,
+    $.NSUTF8StringEncoding,
+    null
+  );
+  return value && !value.isNil() ? value.js : null;
+}
+
+function launchCurlToFile(url, outPath, timeoutSec, ipv4Only) {
   const task = $.NSTask.alloc.init;
-  const pipe = $.NSPipe.pipe;
   task.executableURL = $.NSURL.fileURLWithPath("/usr/bin/curl");
-  task.arguments = $([
-    "-4",
+  const args = [];
+  if (ipv4Only) args.push("-4");
+  args.push(
     "-fsSL",
     "--max-time",
     String(timeoutSec || 8),
     "-A",
     USER_AGENT,
-    url,
-  ]);
-  task.standardOutput = pipe;
-  task.standardError = $.NSFileHandle.fileHandleWithNullDevice;
-  const ok = task.launchAndReturnError($());
-  if (!ok) return null;
-  const data = pipe.fileHandleForReading.readDataToEndOfFile;
-  task.waitUntilExit;
-  if (task.terminationStatus !== 0) return null;
-  const str = $.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding);
-  return str && !str.isNil() ? str.js : null;
-}
-
-function curlDownload(url, destPath, timeoutSec) {
-  const tmpPath = destPath + ".tmp." + $.NSProcessInfo.processInfo.processIdentifier;
-  const task = $.NSTask.alloc.init;
-  task.executableURL = $.NSURL.fileURLWithPath("/usr/bin/curl");
-  task.arguments = $([
-    "-fsSL",
-    "--max-time",
-    String(timeoutSec || 12),
-    "-A",
-    USER_AGENT,
     "-o",
-    tmpPath,
-    url,
-  ]);
+    outPath,
+    url
+  );
+  task.arguments = $(args);
   task.standardOutput = $.NSFileHandle.fileHandleWithNullDevice;
   task.standardError = $.NSFileHandle.fileHandleWithNullDevice;
   const ok = task.launchAndReturnError($());
-  if (!ok) return false;
-  task.waitUntilExit;
-  if (task.terminationStatus !== 0) {
-    $.NSFileManager.defaultManager.removeItemAtPathError(tmpPath, $());
-    return false;
-  }
+  return ok ? task : null;
+}
+
+// Runs all curl jobs concurrently and waits for every launched task to finish.
+// Writing to temp files instead of NSPipe avoids pipe-buffer deadlocks.
+function runCurlBatch(jobs) {
+  if (jobs.length === 0) return [];
+  const fm = $.NSFileManager.defaultManager;
+  const tasks = jobs.map((job) =>
+    launchCurlToFile(job.url, job.outPath, job.timeoutSec, job.ipv4Only)
+  );
+  return tasks.map((task, idx) => {
+    if (!task) {
+      fm.removeItemAtPathError(jobs[idx].outPath, $());
+      return false;
+    }
+    task.waitUntilExit;
+    if (task.terminationStatus !== 0) {
+      fm.removeItemAtPathError(jobs[idx].outPath, $());
+      return false;
+    }
+    return true;
+  });
+}
+
+function makeTempPath(cacheBase, suffix) {
+  tempFileCounter += 1;
+  return `${cacheBase}/.tmp-${$.NSProcessInfo.processInfo.processIdentifier}-${tempFileCounter}${suffix || ""}`;
+}
+
+function commitDownloadedFile(tmpPath, destPath) {
   const fm = $.NSFileManager.defaultManager;
   fm.removeItemAtPathError(destPath, $());
   // The move fails when another fetcher recreated destPath after the remove above.
@@ -177,58 +191,50 @@ function searchResultPages(parsed) {
   return Array.isArray(pages) ? pages : null;
 }
 
-// search.failed is set when a request fails or returns unparseable or unexpected
-// JSON, so the caller does not cache a provider failure as a confirmed no-photo result.
-function fetchWikiSiteThumb(host, cityName, countryName, lat, lon, requireLandscape, search) {
-  const queries = countryName ? [cityName, `${cityName} ${countryName}`] : [cityName];
-  for (let qIdx = 0; qIdx < queries.length; qIdx++) {
-    const q = encodeURIComponent(queries[qIdx]);
-    const url =
-      `https://${host}/w/api.php?action=query&format=json&formatversion=2` +
-      `&generator=search&gsrsearch=${q}&gsrlimit=6` +
-      `&prop=coordinates|pageimages&piprop=thumbnail&pithumbsize=420&pilicense=any`;
-    const raw = curlText(url, 8);
-    if (!raw) {
-      search.failed = true;
-      continue;
-    }
-    let parsed;
-    try {
-      parsed = JSON.parse(raw);
-    } catch (_) {
-      search.failed = true;
-      continue;
-    }
-    const pages = searchResultPages(parsed);
-    if (!pages) {
-      search.failed = true;
-      continue;
-    }
-    pages.sort((a, b) => (a.index || 999) - (b.index || 999));
-
-    for (let i = 0; i < pages.length; i++) {
-      const p = pages[i];
-      if (!isLikelyPhoto(p.thumbnail, requireLandscape)) continue;
-      if (typeof lat === "number" && typeof lon === "number" && p.coordinates && p.coordinates.length > 0) {
-        const c = p.coordinates[0];
-        if (distanceKm(lat, lon, c.lat, c.lon) <= MATCH_RADIUS_KM) {
-          return p.thumbnail.source;
-        }
-      } else if (qIdx === queries.length - 1 && i === 0) {
-        return p.thumbnail.source;
-      }
-    }
+function buildPhotoSearchSteps(city) {
+  const steps = [];
+  const wikiQueries = city.country ? [city.city, `${city.city} ${city.country}`] : [city.city];
+  for (let i = 0; i < wikiQueries.length; i++) {
+    const q = encodeURIComponent(wikiQueries[i]);
+    steps.push({
+      kind: "site",
+      requireLandscape: false,
+      allowCoordlessFirst: i === wikiQueries.length - 1,
+      url:
+        `https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2` +
+        `&generator=search&gsrsearch=${q}&gsrlimit=6` +
+        `&prop=coordinates|pageimages&piprop=thumbnail&pithumbsize=420&pilicense=any`,
+    });
   }
-  return null;
+  for (let i = 0; i < wikiQueries.length; i++) {
+    const q = encodeURIComponent(wikiQueries[i]);
+    steps.push({
+      kind: "site",
+      requireLandscape: true,
+      allowCoordlessFirst: i === wikiQueries.length - 1,
+      url:
+        `https://en.wikivoyage.org/w/api.php?action=query&format=json&formatversion=2` +
+        `&generator=search&gsrsearch=${q}&gsrlimit=6` +
+        `&prop=coordinates|pageimages&piprop=thumbnail&pithumbsize=420&pilicense=any`,
+    });
+  }
+  if (typeof city.lat === "number" && typeof city.lon === "number") {
+    steps.push({
+      kind: "nearby",
+      requireLandscape: true,
+      allowCoordlessFirst: false,
+      url:
+        `https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2` +
+        `&generator=geosearch&ggscoord=${city.lat.toFixed(4)}|${city.lon.toFixed(4)}&ggsradius=10000&ggslimit=8` +
+        `&prop=pageimages&piprop=thumbnail&pithumbsize=420&pilicense=any`,
+    });
+  }
+  return steps;
 }
 
-function fetchNearbyLandmarkThumb(lat, lon, search) {
-  if (typeof lat !== "number" || typeof lon !== "number") return null;
-  const url =
-    `https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2` +
-    `&generator=geosearch&ggscoord=${lat.toFixed(4)}|${lon.toFixed(4)}&ggsradius=10000&ggslimit=8` +
-    `&prop=pageimages&piprop=thumbnail&pithumbsize=420&pilicense=any`;
-  const raw = curlText(url, 8);
+// search.failed is set when a request fails or returns unparseable or unexpected
+// JSON, so the caller does not cache a provider failure as a confirmed no-photo result.
+function parsePhotoSearchResponse(raw, step, lat, lon, search) {
   if (!raw) {
     search.failed = true;
     return null;
@@ -246,9 +252,26 @@ function fetchNearbyLandmarkThumb(lat, lon, search) {
     return null;
   }
   pages.sort((a, b) => (a.index || 999) - (b.index || 999));
+
+  if (step.kind === "nearby") {
+    for (let i = 0; i < pages.length; i++) {
+      if (isLikelyPhoto(pages[i].thumbnail, true)) {
+        return pages[i].thumbnail.source;
+      }
+    }
+    return null;
+  }
+
   for (let i = 0; i < pages.length; i++) {
-    if (isLikelyPhoto(pages[i].thumbnail, true)) {
-      return pages[i].thumbnail.source;
+    const p = pages[i];
+    if (!isLikelyPhoto(p.thumbnail, step.requireLandscape)) continue;
+    if (typeof lat === "number" && typeof lon === "number" && p.coordinates && p.coordinates.length > 0) {
+      const c = p.coordinates[0];
+      if (distanceKm(lat, lon, c.lat, c.lon) <= MATCH_RADIUS_KM) {
+        return p.thumbnail.source;
+      }
+    } else if (step.allowCoordlessFirst && i === 0) {
+      return p.thumbnail.source;
     }
   }
   return null;
@@ -263,47 +286,7 @@ function copyLocalPhoto(fileUrl, destPath) {
   return fm.copyItemAtPathToPathError(srcPath, destPath, $());
 }
 
-function fetchPhoto(city, imagesDir) {
-  const jpgPath = `${imagesDir}/${city.slug}${CACHE_CONTRACT.files.photo}`;
-  const nonePath = `${imagesDir}/${city.slug}${CACHE_CONTRACT.files.noPhoto}`;
-  const overrideMarker = `${imagesDir}/${city.slug}${CACHE_CONTRACT.files.override}`;
-
-  // Tier 1: Custom photo override (https:// or file://)
-  if (city.customPhoto) {
-    const ok = city.customPhoto.startsWith("file://")
-      ? copyLocalPhoto(city.customPhoto, jpgPath)
-      : curlDownload(city.customPhoto, jpgPath, 12);
-    if (ok) {
-      $.NSFileManager.defaultManager.removeItemAtPathError(nonePath, $());
-      writeAtomic(overrideMarker, city.customPhoto);
-      return;
-    }
-  } else if (fileExists(overrideMarker)) {
-    // Override was removed — clear old cached photo so automatic lookup runs
-    $.NSFileManager.defaultManager.removeItemAtPathError(overrideMarker, $());
-    $.NSFileManager.defaultManager.removeItemAtPathError(jpgPath, $());
-  }
-
-  if (fileExists(jpgPath)) return;
-  if (fileExists(nonePath) && fileAgeMs(nonePath) < CACHE_CONTRACT.ttlMs.noPhoto) return;
-
-  // Tier 2: English Wikipedia lead photo -> Tier 3: Wikivoyage landscape -> Tier 4: Nearby Wikipedia landmark
-  const search = { failed: false };
-  const thumbUrl =
-    fetchWikiSiteThumb("en.wikipedia.org", city.city, city.country, city.lat, city.lon, false, search) ||
-    fetchWikiSiteThumb("en.wikivoyage.org", city.city, city.country, city.lat, city.lon, true, search) ||
-    fetchNearbyLandmarkThumb(city.lat, city.lon, search);
-
-  if (!thumbUrl) {
-    if (!search.failed) writeAtomic(nonePath, "none\n");
-    return;
-  }
-  curlDownload(thumbUrl, jpgPath, 12);
-}
-
-function fetchMetNoWeather(lat, lon) {
-  const url = `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat}&lon=${lon}`;
-  const raw = curlText(url, 6);
+function parseMetNoWeather(raw) {
   if (!raw) return null;
   let parsed;
   try {
@@ -320,7 +303,6 @@ function fetchMetNoWeather(lat, lon) {
   const next1h = first.data.next_1_hours || first.data.next_6_hours;
   const metSymbol = next1h && next1h.summary ? next1h.summary.symbol_code : null;
 
-  // Compute 24h high/low from the first 24 timeseries entries
   let highC = instant.air_temperature;
   let lowC = instant.air_temperature;
   const limit = Math.min(24, series.length);
@@ -357,12 +339,7 @@ function getEnv(name, fallback) {
 
 // Returns { ok: false } when the request fails or the body is not JSON, so the
 // caller does not cache a provider failure as answered no-pollen data.
-function fetchGooglePollen(lat, lon, apiKey) {
-  if (!apiKey) return { ok: false };
-  const url =
-    `https://pollen.googleapis.com/v1/forecast:lookup?key=${encodeURIComponent(apiKey)}` +
-    `&location.latitude=${lat}&location.longitude=${lon}&days=1`;
-  const raw = curlText(url, 5);
+function parseGooglePollenResponse(raw) {
   if (!raw) return { ok: false };
   let parsed;
   try {
@@ -429,95 +406,65 @@ function parseOpenMeteoDaily(daily) {
   return rows;
 }
 
-function fetchWeather(city, weatherDir) {
-  if (typeof city.lat !== "number" || typeof city.lon !== "number") return;
-  const outPath = `${weatherDir}/${city.slug}${CACHE_CONTRACT.files.weather}`;
-  if (fileExists(outPath) && fileAgeMs(outPath) < CACHE_CONTRACT.ttlMs.weather) return;
-
-  const lat = city.lat.toFixed(2);
-  const lon = city.lon.toFixed(2);
-
-  let record = null;
-  // One request covers current conditions and the 7-day forecast; daily[0] is today.
-  const forecastUrl =
-    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-    `&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m,wind_speed_10m` +
-    `&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7`;
-  const forecastRaw = curlText(forecastUrl, 3);
-  if (forecastRaw) {
-    try {
-      const forecast = JSON.parse(forecastRaw);
-      if (forecast.current && typeof forecast.current.temperature_2m === "number") {
-        const daily = parseOpenMeteoDaily(forecast.daily);
-        record = {
-          fetchedAt: Date.now(),
-          source: "open-meteo",
-          tempC: forecast.current.temperature_2m,
-          feelsLikeC: forecast.current.apparent_temperature,
-          weatherCode: forecast.current.weather_code,
-          metSymbol: null,
-          humidity: forecast.current.relative_humidity_2m,
-          windKmh: forecast.current.wind_speed_10m,
-          highC: daily.length > 0 ? daily[0].highC : null,
-          lowC: daily.length > 0 ? daily[0].lowC : null,
-          daily,
-          usAqi: null,
-          pollen: null,
-        };
-      }
-    } catch (_) {
-      record = null;
-    }
+function parseOpenMeteoWeather(raw) {
+  if (!raw) return null;
+  try {
+    const forecast = JSON.parse(raw);
+    if (!forecast.current || typeof forecast.current.temperature_2m !== "number") return null;
+    const daily = parseOpenMeteoDaily(forecast.daily);
+    return {
+      fetchedAt: Date.now(),
+      source: "open-meteo",
+      tempC: forecast.current.temperature_2m,
+      feelsLikeC: forecast.current.apparent_temperature,
+      weatherCode: forecast.current.weather_code,
+      metSymbol: null,
+      humidity: forecast.current.relative_humidity_2m,
+      windKmh: forecast.current.wind_speed_10m,
+      highC: daily.length > 0 ? daily[0].highC : null,
+      lowC: daily.length > 0 ? daily[0].lowC : null,
+      daily,
+      usAqi: null,
+      pollen: null,
+    };
+  } catch (_) {
+    return null;
   }
-
-  if (!record) {
-    record = fetchMetNoWeather(lat, lon);
-  }
-  if (!record) return;
-
-  const aqUrl =
-    `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}` +
-    `&current=us_aqi,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen`;
-  const aqRaw = curlText(aqUrl, 4);
-  if (aqRaw) {
-    try {
-      const aq = JSON.parse(aqRaw);
-      if (aq.current) {
-        if (typeof aq.current.us_aqi === "number") {
-          record.usAqi = aq.current.us_aqi;
-        }
-        const p = {
-          alder: aq.current.alder_pollen,
-          birch: aq.current.birch_pollen,
-          grass: aq.current.grass_pollen,
-          mugwort: aq.current.mugwort_pollen,
-          olive: aq.current.olive_pollen,
-          ragweed: aq.current.ragweed_pollen,
-        };
-        if (Object.values(p).some((v) => typeof v === "number")) {
-          record.pollen = p;
-        }
-      }
-    } catch (_) {
-      // Ignore air quality parse failures; weather is still valid
-    }
-  }
-
-  writeAtomic(outPath, JSON.stringify(record));
 }
 
-function fetchPollenCache(city, pollenDir) {
-  if (typeof city.lat !== "number" || typeof city.lon !== "number") return;
-  const googleKey = getEnv("google_pollen_api_key", "").trim();
-  if (!googleKey) return;
-  const outPath = `${pollenDir}/${city.slug}${CACHE_CONTRACT.files.pollen}`;
-  if (fileExists(outPath) && fileAgeMs(outPath) < CACHE_CONTRACT.ttlMs.pollen) return;
+function mergeOpenMeteoAirQuality(record, aqRaw) {
+  if (!record || !aqRaw) return;
+  try {
+    const aq = JSON.parse(aqRaw);
+    if (!aq.current) return;
+    if (typeof aq.current.us_aqi === "number") {
+      record.usAqi = aq.current.us_aqi;
+    }
+    const p = {
+      alder: aq.current.alder_pollen,
+      birch: aq.current.birch_pollen,
+      grass: aq.current.grass_pollen,
+      mugwort: aq.current.mugwort_pollen,
+      olive: aq.current.olive_pollen,
+      ragweed: aq.current.ragweed_pollen,
+    };
+    if (Object.values(p).some((v) => typeof v === "number")) {
+      record.pollen = p;
+    }
+  } catch (_) {
+    // Ignore air quality parse failures; weather is still valid
+  }
+}
 
-  const lat = city.lat.toFixed(2);
-  const lon = city.lon.toFixed(2);
-  const result = fetchGooglePollen(lat, lon, googleKey);
-  if (!result.ok) return;
-  writeAtomic(outPath, JSON.stringify({ fetchedAt: Date.now(), data: result.data }));
+function consumeTempText(ok, outPath) {
+  const fm = $.NSFileManager.defaultManager;
+  if (!ok) {
+    fm.removeItemAtPathError(outPath, $());
+    return null;
+  }
+  const text = readUtf8Optional(outPath);
+  fm.removeItemAtPathError(outPath, $());
+  return text;
 }
 
 function parseCityRecord(value) {
@@ -586,6 +533,9 @@ function run(argv) {
   ensureDir(imagesDir);
   ensureDir(weatherDir);
   ensureDir(pollenDir);
+
+  const googleKey = getEnv("google_pollen_api_key", "").trim();
+  const active = [];
   for (let i = 0; i < batch.length; i++) {
     const c = batch[i];
     const lockPath = `${cacheBase}/${CACHE_CONTRACT.paths.lockPrefix}${c.slug}`;
@@ -602,12 +552,276 @@ function run(argv) {
       $.close(fd);
       continue;
     }
-    try {
-      if (c.needWeather) fetchWeather(c, weatherDir);
-      if (c.needGooglePollen) fetchPollenCache(c, pollenDir);
-      if (c.needPhoto) fetchPhoto(c, imagesDir);
-    } finally {
-      $.close(fd);
+
+    const hasCoords = typeof c.lat === "number" && typeof c.lon === "number";
+    const weatherPath = `${weatherDir}/${c.slug}${CACHE_CONTRACT.files.weather}`;
+    const pollenPath = `${pollenDir}/${c.slug}${CACHE_CONTRACT.files.pollen}`;
+    const jpgPath = `${imagesDir}/${c.slug}${CACHE_CONTRACT.files.photo}`;
+    const nonePath = `${imagesDir}/${c.slug}${CACHE_CONTRACT.files.noPhoto}`;
+    const overrideMarker = `${imagesDir}/${c.slug}${CACHE_CONTRACT.files.override}`;
+
+    const doWeather =
+      c.needWeather &&
+      hasCoords &&
+      !(fileExists(weatherPath) && fileAgeMs(weatherPath) < CACHE_CONTRACT.ttlMs.weather);
+    const doPollen =
+      c.needGooglePollen &&
+      hasCoords &&
+      googleKey.length > 0 &&
+      !(fileExists(pollenPath) && fileAgeMs(pollenPath) < CACHE_CONTRACT.ttlMs.pollen);
+
+    let doCustomPhotoDownload = false;
+    let photoSteps = [];
+    if (c.needPhoto) {
+      let customHandled = false;
+      if (c.customPhoto) {
+        if (c.customPhoto.startsWith("file://")) {
+          if (copyLocalPhoto(c.customPhoto, jpgPath)) {
+            $.NSFileManager.defaultManager.removeItemAtPathError(nonePath, $());
+            writeAtomic(overrideMarker, c.customPhoto);
+            customHandled = true;
+          }
+        } else {
+          doCustomPhotoDownload = true;
+          customHandled = true;
+        }
+      } else if (fileExists(overrideMarker)) {
+        $.NSFileManager.defaultManager.removeItemAtPathError(overrideMarker, $());
+        $.NSFileManager.defaultManager.removeItemAtPathError(jpgPath, $());
+      }
+      if (
+        !customHandled &&
+        !fileExists(jpgPath) &&
+        !(fileExists(nonePath) && fileAgeMs(nonePath) < CACHE_CONTRACT.ttlMs.noPhoto)
+      ) {
+        photoSteps = buildPhotoSearchSteps(c);
+      }
+    }
+
+    active.push({
+      city: c,
+      fd,
+      weatherPath,
+      pollenPath,
+      jpgPath,
+      nonePath,
+      overrideMarker,
+      doWeather,
+      doPollen,
+      doCustomPhotoDownload,
+      photoSteps,
+      photoStepIndex: 0,
+      photoSearch: { failed: false },
+      thumbUrl: null,
+      aqRaw: null,
+      needMetNoFallback: false,
+    });
+  }
+
+  try {
+    // Wave 1: launch weather, air quality, Google Pollen, and first photo request
+    // concurrently across all cities so weather & pollen land in one round-trip.
+    const wave1 = [];
+    for (let i = 0; i < active.length; i++) {
+      const item = active[i];
+      const c = item.city;
+      if (item.doWeather) {
+        const lat = c.lat.toFixed(2);
+        const lon = c.lon.toFixed(2);
+        wave1.push({
+          kind: "forecast",
+          item,
+          url:
+            `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+            `&current=temperature_2m,apparent_temperature,weather_code,relative_humidity_2m,wind_speed_10m` +
+            `&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7`,
+          outPath: makeTempPath(cacheBase, ".json"),
+          timeoutSec: 3,
+          ipv4Only: true,
+        });
+        wave1.push({
+          kind: "aq",
+          item,
+          url:
+            `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}` +
+            `&current=us_aqi,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen`,
+          outPath: makeTempPath(cacheBase, ".json"),
+          timeoutSec: 4,
+          ipv4Only: true,
+        });
+      }
+      if (item.doPollen) {
+        const lat = c.lat.toFixed(2);
+        const lon = c.lon.toFixed(2);
+        wave1.push({
+          kind: "pollen",
+          item,
+          url:
+            `https://pollen.googleapis.com/v1/forecast:lookup?key=${encodeURIComponent(googleKey)}` +
+            `&location.latitude=${lat}&location.longitude=${lon}&days=1`,
+          outPath: makeTempPath(cacheBase, ".json"),
+          timeoutSec: 5,
+          ipv4Only: true,
+        });
+      }
+      if (item.doCustomPhotoDownload) {
+        wave1.push({
+          kind: "customPhoto",
+          item,
+          url: c.customPhoto,
+          outPath: item.jpgPath + ".tmp." + $.NSProcessInfo.processInfo.processIdentifier,
+          timeoutSec: 12,
+          ipv4Only: false,
+        });
+      } else if (item.photoSteps.length > 0) {
+        wave1.push({
+          kind: "photoSearch",
+          item,
+          step: item.photoSteps[0],
+          url: item.photoSteps[0].url,
+          outPath: makeTempPath(cacheBase, ".json"),
+          timeoutSec: 8,
+          ipv4Only: true,
+        });
+        item.photoStepIndex = 1;
+      }
+    }
+
+    const wave1Results = runCurlBatch(wave1);
+    const openMeteoRecords = new Map();
+    for (let i = 0; i < wave1.length; i++) {
+      const job = wave1[i];
+      const ok = wave1Results[i];
+      if (job.kind === "forecast") {
+        const rec = parseOpenMeteoWeather(consumeTempText(ok, job.outPath));
+        if (rec) openMeteoRecords.set(job.item, rec);
+        else job.item.needMetNoFallback = true;
+      } else if (job.kind === "aq") {
+        job.item.aqRaw = consumeTempText(ok, job.outPath);
+      } else if (job.kind === "pollen") {
+        const res = parseGooglePollenResponse(consumeTempText(ok, job.outPath));
+        if (res.ok) {
+          writeAtomic(job.item.pollenPath, JSON.stringify({ fetchedAt: Date.now(), data: res.data }));
+        }
+      } else if (job.kind === "customPhoto") {
+        if (ok && commitDownloadedFile(job.outPath, job.item.jpgPath)) {
+          $.NSFileManager.defaultManager.removeItemAtPathError(job.item.nonePath, $());
+          writeAtomic(job.item.overrideMarker, job.item.city.customPhoto);
+        } else if (!fileExists(job.item.jpgPath) && !(fileExists(job.item.nonePath) && fileAgeMs(job.item.nonePath) < CACHE_CONTRACT.ttlMs.noPhoto)) {
+          job.item.photoSteps = buildPhotoSearchSteps(job.item.city);
+          job.item.photoStepIndex = 0;
+        }
+      } else if (job.kind === "photoSearch") {
+        const raw = consumeTempText(ok, job.outPath);
+        job.item.thumbUrl = parsePhotoSearchResponse(
+          raw,
+          job.step,
+          job.item.city.lat,
+          job.item.city.lon,
+          job.item.photoSearch
+        );
+      }
+    }
+
+    // Write every Open-Meteo weather record immediately before photo fallbacks run.
+    openMeteoRecords.forEach((rec, item) => {
+      mergeOpenMeteoAirQuality(rec, item.aqRaw);
+      writeAtomic(item.weatherPath, JSON.stringify(rec));
+    });
+
+    // Wave 2+: Met.no fallbacks, remaining photo search steps, and JPEG downloads in parallel.
+    while (true) {
+      const jobs = [];
+      for (let i = 0; i < active.length; i++) {
+        const item = active[i];
+        if (item.needMetNoFallback) {
+          item.needMetNoFallback = false;
+          const lat = item.city.lat.toFixed(2);
+          const lon = item.city.lon.toFixed(2);
+          jobs.push({
+            kind: "metno",
+            item,
+            url: `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat}&lon=${lon}`,
+            outPath: makeTempPath(cacheBase, ".json"),
+            timeoutSec: 6,
+            ipv4Only: true,
+          });
+        }
+        if (item.thumbUrl) {
+          const url = item.thumbUrl;
+          item.thumbUrl = null;
+          item.photoSteps = [];
+          jobs.push({
+            kind: "photoDownload",
+            item,
+            url,
+            outPath: item.jpgPath + ".tmp." + $.NSProcessInfo.processInfo.processIdentifier,
+            timeoutSec: 12,
+            ipv4Only: false,
+          });
+        } else if (item.photoStepIndex < item.photoSteps.length) {
+          const step = item.photoSteps[item.photoStepIndex];
+          item.photoStepIndex += 1;
+          jobs.push({
+            kind: "photoSearch",
+            item,
+            step,
+            url: step.url,
+            outPath: makeTempPath(cacheBase, ".json"),
+            timeoutSec: 8,
+            ipv4Only: true,
+          });
+        }
+      }
+      if (jobs.length === 0) break;
+
+      const results = runCurlBatch(jobs);
+      for (let i = 0; i < jobs.length; i++) {
+        const job = jobs[i];
+        const ok = results[i];
+        if (job.kind === "metno") {
+          const rec = parseMetNoWeather(consumeTempText(ok, job.outPath));
+          if (rec) {
+            mergeOpenMeteoAirQuality(rec, job.item.aqRaw);
+            writeAtomic(job.item.weatherPath, JSON.stringify(rec));
+          }
+        } else if (job.kind === "photoDownload") {
+          if (ok) commitDownloadedFile(job.outPath, job.item.jpgPath);
+        } else if (job.kind === "photoSearch") {
+          const raw = consumeTempText(ok, job.outPath);
+          job.item.thumbUrl = parsePhotoSearchResponse(
+            raw,
+            job.step,
+            job.item.city.lat,
+            job.item.city.lon,
+            job.item.photoSearch
+          );
+          if (!job.item.thumbUrl && job.item.photoStepIndex >= job.item.photoSteps.length) {
+            if (!job.item.photoSearch.failed) {
+              writeAtomic(job.item.nonePath, "none\n");
+            }
+          }
+        }
+      }
+    }
+
+    // Handle single-step photo searches that found nothing in Wave 1.
+    for (let i = 0; i < active.length; i++) {
+      const item = active[i];
+      if (
+        item.photoSteps.length > 0 &&
+        item.photoStepIndex >= item.photoSteps.length &&
+        !item.thumbUrl &&
+        !item.photoSearch.failed &&
+        !fileExists(item.jpgPath) &&
+        !fileExists(item.nonePath)
+      ) {
+        writeAtomic(item.nonePath, "none\n");
+      }
+    }
+  } finally {
+    for (let i = 0; i < active.length; i++) {
+      $.close(active[i].fd);
     }
   }
   return "";

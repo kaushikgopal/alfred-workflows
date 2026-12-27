@@ -310,6 +310,18 @@ function run(argv) {
 
   if (allowFetch && pendingBySlug.size > 0) {
     spawnBackgroundFetch(cwd, cacheBase, Array.from(pendingBySlug.values()));
+    // Re-run quickly while background metadata is in flight so Quick Look previews
+    // pick up freshly cached weather/photos in ~1s instead of waiting 10s (or never).
+    const prevQuery = getEnv("_wt_fetch_query", "");
+    const prevRetries = parseInt(getEnv("_wt_fetch_retries", "0"), 10) || 0;
+    const retries = prevQuery === trimmedQuery ? prevRetries + 1 : 1;
+    if (retries <= 5) {
+      result.rerun = typeof result.rerun === "number" ? Math.min(result.rerun, 0.8) : 0.8;
+      result.variables = Object.assign({}, result.variables, {
+        _wt_fetch_query: trimmedQuery,
+        _wt_fetch_retries: String(retries),
+      });
+    }
   }
 
   return JSON.stringify(result);
