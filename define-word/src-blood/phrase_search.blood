@@ -1,0 +1,272 @@
+namespace define_word
+
+const DEFAULT_WIKTIONARY_API: str = "https://en.wiktionary.org/w/api.php"
+const DEFAULT_FREE_DICT_API: str = "https://freedictionaryapi.com/api/v1/entries/en"
+const PHRASE_USER_AGENT: str = "DefineWord/1.4 (https://github.com/kaushikgopal/alfred-workflows)"
+
+priv struct PhraseSearchEndpoints {
+    pub wiktionary: str
+    pub datamuse: str
+    pub free_dict: str
+}
+
+priv fn default_phrase_endpoints() -> PhraseSearchEndpoints {
+    PhraseSearchEndpoints {
+        wiktionary: DEFAULT_WIKTIONARY_API,
+        datamuse: DEFAULT_DATAMUSE_URL,
+        free_dict: DEFAULT_FREE_DICT_API,
+    }
+}
+
+priv fn env_or_default(name: str, fallback: str) -> str needs { std.sys.Env } {
+    match std.sys.Env.var(name) {
+        .Some(v) => if v.trim().is_empty() { fallback.clone() } else { v.trim() },
+        .None => fallback.clone(),
+    }
+}
+
+priv fn phrase_endpoints_from_env() -> PhraseSearchEndpoints needs { std.sys.Env } {
+    PhraseSearchEndpoints {
+        wiktionary: env_or_default("DEFINE_WORD_WIKTIONARY_API", DEFAULT_WIKTIONARY_API),
+        datamuse: env_or_default("DEFINE_WORD_DATAMUSE_API", DEFAULT_DATAMUSE_URL),
+        free_dict: env_or_default("DEFINE_WORD_FREE_DICT_API", DEFAULT_FREE_DICT_API),
+    }
+}
+
+priv fn is_valid_phrase_query(query: str) -> bool {
+    let chars = std.text.chars(query)
+    let .Some(first) = chars.next() else { return false }
+    if !std.text.is_alphabetic(first) { return false }
+    let count: u64 = 1
+    loop {
+        let .Some(c) = chars.next() else { break }
+        count += 1
+        if count > 80 { return false }
+        let ok = is_letter_or_mark(c) || c == '\'' || c == ' ' || c == '-'
+        if !ok { return false }
+    }
+    true
+}
+
+priv struct PhraseSessionState {
+    pub query: str
+    pub phrases: Vec<Phrase>
+    pub failed: bool
+}
+
+priv struct PhraseSearchResult {
+    pub phrases: Vec<Phrase>
+    pub message: str
+    pub session: str
+}
+
+priv fn encode_phrase_session(query: str, phrases: Vec<Phrase>, failed: bool) -> str {
+    let out = std.bytes.Bytes.with_capacity(256)
+    out.push_byte('{')
+    push_json_field_str(mut out, "query", query, true)
+    push_json_field_bool(mut out, "failed", failed, false)
+    out.push_str(r#","phrases":["#)
+    for i in 0u64..phrases.len() {
+        if i > 0 { out.push_byte(',') }
+        let p = phrases[i]
+        out.push_byte('{')
+        push_json_field_str(mut out, "title", p.title, true)
+        push_json_field_str(mut out, "kind", p.kind, false)
+        push_json_field_str(mut out, "source", p.source, false)
+        out.push_str(r#","definitions":"#)
+        push_json_str_array(mut out, p.definitions)
+        if p.example is .Some(ex) {
+            push_json_field_str(mut out, "example", ex, false)
+        }
+        out.push_byte('}')
+    }
+    out.push_str("]}")
+    out.to_str() ?? ""
+}
+
+priv fn parse_previous_session(query: str, session: str) -> Option<PhraseSessionState> {
+    if session.is_empty() { return .None }
+    let val = match try std.json.Value.parse(session) {
+        .Ok(v) => v,
+        .Err(_) => return .None,
+    }
+    if json_obj_str(val, "query") != .Some(query.clone()) { return .None }
+    let .Some(failed) = json_obj_bool(val, "failed") else { return .None }
+    let .Some(pval) = json_obj_field_view(val, "phrases") else { return .None }
+    let phrases: Vec<Phrase> = []
+    match pval {
+        .List { items } => {
+            for i in 0u64..items.len() {
+                let item = items.get(i)
+                let .Some(title) = json_obj_str(item, "title") else { return .None }
+                let .Some(kind) = json_obj_str(item, "kind") else { return .None }
+                if json_obj_str(item, "source") != .Some("Wiktionary") { return .None }
+                let example: Option<str> = match json_obj_field_view(item, "example") {
+                    .None => .None,
+                    .Some(ev) => match ev {
+                        .Str { value } => .Some(value.clone()),
+                        _ => return .None,
+                    },
+                }
+                let .Some(dval) = json_obj_field_view(item, "definitions") else { return .None }
+                let defs: Vec<str> = []
+                match dval {
+                    .List { items: ditems } => {
+                        for j in 0u64..ditems.len() {
+                            match ditems.get(j) {
+                                .Str { value } => defs.push(value.clone()),
+                                _ => return .None,
+                            }
+                        }
+                    },
+                    _ => return .None,
+                }
+                phrases.push(Phrase { title, kind, source: "Wiktionary", definitions: defs, example })
+            }
+        },
+        _ => return .None,
+    }
+    .Some(PhraseSessionState { query: query.clone(), phrases, failed })
+}
+
+priv fn build_wiktionary_url(base: str, query: str) -> str {
+    let words = query.split(" ")
+    let parts: Vec<str> = []
+    for i in 0u64..words.len() {
+        let w = words[i]
+        if !w.is_empty() {
+            parts.push("intitle:\"$w\"")
+        }
+    }
+    let title_terms = join_strs(parts, " ")
+    let gsrsearch = encode_query_param("$title_terms incategory:English_idioms|English_similes|English_proverbs")
+    "$base?action=query&format=json&formatversion=2&generator=search&gsrlimit=20&gsrsearch=$gsrsearch&prop=revisions&rvprop=content&rvslots=main"
+}
+
+priv fn build_datamuse_phrase_url(base: str, query: str) -> str {
+    let words = query.split(" ")
+    let anchor: str = ""
+    for i in 0u64..words.len() {
+        let w = words[i]
+        if anchor.is_empty() || w.len() > anchor.len() ||
+            (w.len() == anchor.len() && w > anchor) {
+            anchor = w.clone()
+        }
+    }
+    let sp = encode_query_param("*$anchor*")
+    "$base?sp=$sp&md=d&max=500"
+}
+
+priv fn build_free_dict_url(base: str, title: str) -> str {
+    let enc = encode_uri_component(title)
+    "$base/$enc"
+}
+
+priv fn search_phrases(
+    input: str,
+    session: str,
+    endpoints: PhraseSearchEndpoints,
+) -> PhraseSearchResult needs { std.sys.Process } {
+    let query = normalize_text(input)
+    if !is_valid_phrase_query(query) {
+        return PhraseSearchResult {
+            phrases: [],
+            message: "Enter a word or short phrase",
+            session: "",
+        }
+    }
+
+    let state_opt = parse_previous_session(query, session)
+    let .Some(state) = state_opt else {
+        let url = build_wiktionary_url(endpoints.wiktionary, query)
+        let rows: Option<Vec<Phrase>> = match curl_get(url, PHRASE_USER_AGENT, "1.8") {
+            .Some(body) => wiktionary_phrases_text(body),
+            .None => Option.None,
+        }
+        let failed = rows.is_none()
+        let phrases = select_phrases(query, rows ?? [])
+        return PhraseSearchResult {
+            phrases: phrases.clone(),
+            message: "Looking for more expressions…",
+            session: encode_phrase_session(query, phrases, failed),
+        }
+    }
+
+    // Free Dictionary only accepts exact titles. Use it for a missing gloss or an exact phrase.
+    let missing: Option<str> = Option.None
+    for i in 0u64..state.phrases.len() {
+        if state.phrases[i].definitions.is_empty() {
+            missing = .Some(state.phrases[i].title.clone())
+            break
+        }
+    }
+    if missing.is_none() && query.contains(" ") {
+        let has_exact: bool = false
+        for i in 0u64..state.phrases.len() {
+            if std.text.lower(state.phrases[i].title) == query {
+                has_exact = true
+                break
+            }
+        }
+        if !has_exact {
+            missing = .Some(query.clone())
+        }
+    }
+
+    let dm_url = build_datamuse_phrase_url(endpoints.datamuse, query)
+    let extra: Option<Vec<Phrase>> = match curl_get(dm_url, PHRASE_USER_AGENT, "1.8") {
+        .Some(body) => datamuse_phrases_text(body),
+        .None => .None,
+    }
+
+    let exact: Option<Vec<Phrase>> = match missing {
+        .Some(title) => {
+            let fd_url = build_free_dict_url(endpoints.free_dict, title)
+            match curl_get(fd_url, PHRASE_USER_AGENT, "1.8") {
+                .Some(body) => dictionary_phrase_text(title, body),
+                .None => .None,
+            }
+        },
+        .None => Option.Some([]),
+    }
+
+    let combined: Vec<Phrase> = []
+    for i in 0u64..state.phrases.len() {
+        let p = state.phrases[i]
+        let replaced: bool = false
+        if missing is .Some(m) {
+            if p.title == m {
+                if exact is .Some(ex_list) {
+                    if !ex_list.is_empty() {
+                        combined.push(ex_list[0].clone())
+                        replaced = true
+                    }
+                }
+            }
+        }
+        if !replaced {
+            combined.push(p.clone())
+        }
+    }
+    if exact is .Some(ex_list) {
+        for i in 0u64..ex_list.len() {
+            combined.push(ex_list[i].clone())
+        }
+    }
+    if extra is .Some(ext_list) {
+        for i in 0u64..ext_list.len() {
+            combined.push(ext_list[i].clone())
+        }
+    }
+
+    let selected = select_phrases(query, combined)
+    if selected.len() > 32 {
+        selected.truncate(32)
+    }
+    let unavailable = extra.is_none() || exact.is_none() || state.failed
+    PhraseSearchResult {
+        phrases: selected,
+        session: "",
+        message: if unavailable { "Search incomplete. Try again." } else { "No matching expressions" },
+    }
+}

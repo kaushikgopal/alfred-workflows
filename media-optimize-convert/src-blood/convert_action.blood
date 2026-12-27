@@ -1,0 +1,183 @@
+namespace media_optimize_convert;
+
+pub fn run_convert_action(argv: [str]) -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    let target_raw = if argv.len() > 0 && !argv[0].is_empty() {
+        argv[0].clone()
+    } else {
+        std.sys.Env.var("target_format") ?? ""
+    }
+    let target_fmt = parse_format(target_raw)
+
+    let raw_files: Vec<str> = if argv.len() > 1 {
+        let v: Vec<str> = []
+        for i in 1u64..argv.len() {
+            v.push(argv[i].clone())
+        }
+        v
+    } else {
+        match std.sys.Env.var("selected_files") {
+            .Some(sf) if !sf.is_empty() => [sf],
+            _ => [],
+        }
+    }
+
+    let paths = parse_file_args(raw_files.view_of())
+    let default_lossless = target_fmt == "pdf" && paths.len() > 1
+    let lossless_env = std.sys.Env.var("lossless") ?? ""
+    let lossless = parse_bool(lossless_env, default_lossless)
+
+    if paths.is_empty() {
+        emit_alfred_output("Convert", "No media files were passed.", "")
+        return 0u8
+    }
+
+    let tools = detect_tools()
+    let is_opt = target_fmt == "optimize"
+    let max_size_mb: Option<f64> = if target_fmt == "pdf" {
+        parse_max_size_mb(std.sys.Env.var("max_size_mb") ?? "")
+    } else {
+        .None
+    }
+
+    let cfg = OperationConfig {
+        mode: if is_opt { .Optimize } else { .Convert },
+        target_format: target_fmt.clone(),
+        quality: .None,
+        lossless,
+        keep_exif: true,
+        skip_if_larger: is_opt,
+        max_size_mb,
+    }
+
+    let batch = run_batch(paths.view_of(), cfg, tools, false, { cand => path_exists_fs(cand) })
+
+    match batch {
+        .Pdf { plans, result: pdf_res, .. } => {
+            if pdf_res.ok {
+                if pdf_res.output_path is .Some(out_path) {
+                    let page_word = if pdf_res.page_count == 1 { "page" } else { "pages" }
+                    let first_ok_plan: Option<PlannedItem> = .None
+                    let err_count: u64 = 0
+                    for pr in pdf_res.page_results {
+                        if pr.ok && first_ok_plan.is_none() {
+                            first_ok_plan = .Some(pr.plan.clone())
+                        }
+                        if !pr.ok {
+                            err_count += 1
+                        }
+                    }
+                    let fp = first_ok_plan ?? plans[0].clone()
+                    let is_single_shrink = plans.len() == 1 && fp.source.media_kind == .Pdf && !fp.lossless
+                    let title = if is_single_shrink {
+                        "Created Smaller PDF (${pdf_res.page_count} $page_word)"
+                    } else if pdf_res.page_count == 1 {
+                        "Converted ${fp.source.filename}"
+                    } else {
+                        "Created PDF (${pdf_res.page_count} $page_word)"
+                    }
+                    let err_suffix = if err_count > 0 { " · $err_count skipped" } else { "" }
+                    emit_alfred_output(
+                        title,
+                        "Saved ${pdf_res.output_filename} (${pdf_res.message})$err_suffix",
+                        out_path,
+                    )
+                    return 0u8
+                }
+            }
+            emit_alfred_output("Failed: Create PDF", pdf_res.message, "")
+            0u8
+        },
+        .Items { results, .. } => {
+            if results.len() == 1 {
+                match results[0] {
+                    .Saved { plan, output_path, message, .. } => {
+                        let out_name = basename(output_path)
+                        let title = if is_opt { "Optimized ${plan.source.filename}" } else { "Converted ${plan.source.filename}" }
+                        emit_alfred_output(title, "Saved $out_name ($message)", output_path)
+                    },
+                    .SavedPages { plan, output_paths, message, .. } => {
+                        let first_p = if !output_paths.is_empty() { output_paths[0].clone() } else { "" }
+                        let out_name = basename(if !first_p.is_empty() { first_p.clone() } else { plan.output_filename.clone() })
+                        let saved_desc = if output_paths.len() > 1 {
+                            "Saved ${output_paths.len()} files ($out_name… · $message)"
+                        } else {
+                            "Saved $out_name ($message)"
+                        }
+                        let title = if is_opt { "Optimized ${plan.source.filename}" } else { "Converted ${plan.source.filename}" }
+                        emit_alfred_output(title, saved_desc, first_p)
+                    },
+                    .Skipped { plan, message, .. } => {
+                        emit_alfred_output("Skipped ${plan.source.filename}", message, "")
+                    },
+                    .Failed { plan, message, .. } => {
+                        emit_alfred_output("Failed: ${plan.source.filename}", message, "")
+                    },
+                    .Measured { plan, message, .. } => {
+                        emit_alfred_output("Measured ${plan.source.filename}", message, "")
+                    },
+                }
+                return 0u8
+            }
+
+            let ok_count: u64 = 0
+            let skip_count: u64 = 0
+            let err_count: u64 = 0
+            let total_in: u64 = 0
+            let total_out: u64 = 0
+            let first_err: str = ""
+            let partial_msgs: Vec<str> = []
+
+            for r in results {
+                match r {
+                    .Saved { plan, output_bytes, .. } => {
+                        ok_count += 1
+                        total_in += plan.source.size_bytes
+                        total_out += output_bytes
+                    },
+                    .SavedPages { plan, output_bytes, .. } => {
+                        ok_count += 1
+                        total_in += plan.source.size_bytes
+                        total_out += output_bytes
+                    },
+                    .Skipped { .. } => skip_count += 1,
+                    .Failed { saved_page_paths, message, .. } => {
+                        err_count += 1
+                        if first_err.is_empty() {
+                            first_err = message.clone()
+                        }
+                        if !saved_page_paths.is_empty() {
+                            partial_msgs.push(message.clone())
+                        }
+                    },
+                    .Measured { .. } => (),
+                }
+            }
+
+            let parts: Vec<str> = []
+            if ok_count > 0 {
+                let delta = format_delta(total_in, total_out)
+                let in_s = format_bytes(total_in)
+                let out_s = format_bytes(total_out)
+                parts.push("$ok_count saved ($in_s → $out_s, $delta)")
+            }
+            if skip_count > 0 {
+                parts.push("$skip_count skipped")
+            }
+            if err_count > 0 {
+                let detail = if !partial_msgs.is_empty() {
+                    std.text.join(partial_msgs, " · ")
+                } else {
+                    first_err
+                }
+                parts.push("$err_count failed ($detail)")
+            }
+
+            let fmt_label = format_label(target_fmt)
+            let base_title = if is_opt { "Optimize" } else { "Convert to $fmt_label" }
+            let title = if err_count == 0 { base_title } else { "$base_title (with errors)" }
+            let text = if parts.is_empty() { "Nothing to do" } else { std.text.join(parts, " · ") }
+            emit_alfred_output(title, text, "")
+            0u8
+        },
+    }
+}

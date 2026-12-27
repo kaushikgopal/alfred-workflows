@@ -1,0 +1,161 @@
+namespace media_optimize_convert;
+
+@derive(Eq, Copy, Show)
+pub enum MediaKind {
+    Image,
+    Video,
+    Pdf,
+}
+
+pub struct MediaInfo {
+    pub path: str,
+    pub filename: str,
+    pub size_bytes: u64,
+    pub ext: str,
+    pub format_name: str,
+    pub media_kind: MediaKind,
+    pub width: Option<u64>,
+    pub height: Option<u64>,
+    pub page_count: Option<u64>,
+    pub duration_sec: Option<f64>,
+    pub has_audio: bool,
+    pub has_alpha: bool,
+    pub is_animated: bool,
+    pub icc_profile: Option<str>,
+    pub error: Option<str>,
+}
+
+pub struct AvailableTools {
+    pub sips: Option<str>,
+    pub cwebp: Option<str>,
+    pub dwebp: Option<str>,
+    pub gif2webp: Option<str>,
+    pub webpmux: Option<str>,
+    pub magick: Option<str>,
+    pub oxipng: Option<str>,
+    pub pngquant: Option<str>,
+    pub ffmpeg: Option<str>,
+    pub ffprobe: Option<str>,
+    pub gs: Option<str>,
+    pub qpdf: Option<str>,
+    pub pdftoppm: Option<str>,
+    pub pdfinfo: Option<str>,
+    pub pdfimages: Option<str>,
+    pub pdfunite: Option<str>,
+}
+
+pub fn empty_tools() -> AvailableTools {
+    AvailableTools {
+        sips: .None,
+        cwebp: .None,
+        dwebp: .None,
+        gif2webp: .None,
+        webpmux: .None,
+        magick: .None,
+        oxipng: .None,
+        pngquant: .None,
+        ffmpeg: .None,
+        ffprobe: .None,
+        gs: .None,
+        qpdf: .None,
+        pdftoppm: .None,
+        pdfinfo: .None,
+        pdfimages: .None,
+        pdfunite: .None,
+    }
+}
+
+@derive(Eq, Copy, Show)
+pub enum OperationMode {
+    Convert,
+    Optimize,
+}
+
+pub struct OperationConfig {
+    pub mode: OperationMode,
+    pub target_format: str,
+    pub quality: Option<u64>,
+    pub lossless: bool,
+    pub keep_exif: bool,
+    pub skip_if_larger: bool,
+    pub max_size_mb: Option<f64>,
+}
+
+pub struct PlannedItem {
+    pub source: MediaInfo,
+    pub effective_format: str,
+    pub output_path: str,
+    pub output_filename: str,
+    pub quality: Option<u64>,
+    pub lossless: bool,
+    pub mode_label: str,
+    pub warnings: Vec<str>,
+    pub blocking_error: Option<str>,
+}
+
+pub enum ExecutionResult {
+    Measured {
+        plan: PlannedItem,
+        page_count: Option<u64>,
+        output_bytes: u64,
+        message: str,
+    },
+    Saved {
+        plan: PlannedItem,
+        output_path: str,
+        output_bytes: u64,
+        message: str,
+    },
+    SavedPages {
+        plan: PlannedItem,
+        output_paths: Vec<str>,
+        page_count: u64,
+        output_bytes: u64,
+        message: str,
+    },
+    Skipped {
+        plan: PlannedItem,
+        output_bytes: u64,
+        message: str,
+    },
+    Failed {
+        plan: PlannedItem,
+        saved_page_paths: Vec<str>,
+        message: str,
+    },
+}
+
+pub struct PdfPageResult {
+    pub plan: PlannedItem,
+    pub page_number: Option<u64>,
+    pub ok: bool,
+    pub encoded_bytes: Option<u64>,
+    pub used_quality: Option<u64>,
+    pub resized_max_dim: Option<u64>,
+    pub message: str,
+}
+
+pub struct PdfBatchResult {
+    pub ok: bool,
+    pub output_path: Option<str>,
+    pub output_filename: str,
+    pub output_bytes: Option<u64>,
+    pub total_input_bytes: u64,
+    pub page_count: u64,
+    pub per_image_budget_bytes: Option<u64>,
+    pub page_results: Vec<PdfPageResult>,
+    pub message: str,
+}
+
+pub enum BatchRun {
+    Pdf {
+        items: Vec<MediaInfo>,
+        plans: Vec<PlannedItem>,
+        result: PdfBatchResult,
+    },
+    Items {
+        items: Vec<MediaInfo>,
+        plans: Vec<PlannedItem>,
+        results: Vec<ExecutionResult>,
+    },
+}

@@ -1,0 +1,731 @@
+namespace emoji_search
+
+pub struct TagOverride {
+    pub add: Vec<str>
+    pub remove: Vec<str>
+}
+
+pub struct CatalogItem {
+    pub uid: str
+    pub title: str
+    pub subtitle: str
+    pub has_subtitle: bool
+    pub arg: str
+    pub icon_path: str
+    pub has_icon: bool
+}
+
+pub struct ResolvedTags {
+    pub built_in: Vec<str>
+    pub kept_built_in: Vec<str>
+    pub custom: Vec<str>
+    pub removed: Vec<str>
+    pub effective: Vec<str>
+    pub has_overrides: bool
+}
+
+pub enum TagAction {
+    Add(str)
+    Remove(str)
+    Reset
+}
+
+pub struct AddResult {
+    pub map: Map<str, TagOverride>
+    pub added: Vec<str>
+}
+
+pub struct RemoveResult {
+    pub map: Map<str, TagOverride>
+    pub removed: bool
+}
+
+pub struct ResetResult {
+    pub map: Map<str, TagOverride>
+    pub changed: bool
+}
+
+pub fn is_json_ws(b: u8) -> bool {
+    b == ' ' || b == '\t' || b == '\n' || b == '\r'
+}
+
+pub fn is_ascii_ws(b: u8) -> bool {
+    b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == 11 || b == 12
+}
+
+pub fn decode_utf8(bytes: [u8], at: u64) -> (u32, u64) {
+    let b0: u8 = bytes[at]
+    if b0 < 0x80 {
+        return (b0.to_u32(), 1)
+    }
+    if (b0 & 0xE0) == 0xC0 && at + 1 < bytes.len() {
+        let cp: u32 = ((b0 & 0x1F).to_u32() << 6) | (bytes[at + 1] & 0x3F).to_u32()
+        return (cp, 2)
+    }
+    if (b0 & 0xF0) == 0xE0 && at + 2 < bytes.len() {
+        let cp: u32 = ((b0 & 0x0F).to_u32() << 12)
+            | ((bytes[at + 1] & 0x3F).to_u32() << 6)
+            | (bytes[at + 2] & 0x3F).to_u32()
+        return (cp, 3)
+    }
+    if (b0 & 0xF8) == 0xF0 && at + 3 < bytes.len() {
+        let cp: u32 = ((b0 & 0x07).to_u32() << 18)
+            | ((bytes[at + 1] & 0x3F).to_u32() << 12)
+            | ((bytes[at + 2] & 0x3F).to_u32() << 6)
+            | (bytes[at + 3] & 0x3F).to_u32()
+        return (cp, 4)
+    }
+    (0xFFFD, 1)
+}
+
+pub fn is_unicode_ws(cp: u32) -> bool {
+    if cp < 128 {
+        return is_ascii_ws(cp.to_u8())
+    }
+    if cp == 0x00A0 || cp == 0xFEFF {
+        return true
+    }
+    match std.text.Char.check(cp) {
+        .Some(ch) => std.text.is_whitespace(ch)
+        .None => false
+    }
+}
+
+pub fn trim_unicode(s: str) -> view str {
+    let b: [u8] = s
+    let start: u64 = 0
+    while start < b.len() {
+        let step = decode_utf8(b, start)
+        if !is_unicode_ws(step.0) { break }
+        start += step.1
+    }
+    let end: u64 = start
+    let pos: u64 = start
+    while pos < b.len() {
+        let step = decode_utf8(b, pos)
+        pos += step.1
+        if !is_unicode_ws(step.0) {
+            end = pos
+        }
+    }
+    s[start..end]
+}
+
+pub fn lower_unicode(s: str) -> str {
+    let raw: [u8] = s
+    let out: std.bytes.Bytes = std.bytes.Bytes.with_capacity(raw.len())
+    let i: u64 = 0
+    while i < raw.len() {
+        let step = decode_utf8(raw, i)
+        let cp: u32 = step.0
+        i += step.1
+        if cp < 128 {
+            out.push_byte(std.text.ascii_lower(cp.to_u8()))
+        } else {
+            match std.text.Char.check(cp) {
+                .Some(ch) => {
+                    let low: std.text.Char = std.text.lower_char(ch)
+                    let _ = out.push_scalar(low)
+                }
+                .None => {
+                    let _ = out.push_scalar(0xFFFD)
+                }
+            }
+        }
+    }
+    out.into_str_lossy()
+}
+
+pub fn normalize_tag(raw: [u8]) -> str {
+    let out: std.bytes.Bytes = std.bytes.Bytes.with_capacity(raw.len())
+    let i: u64 = 0
+    let pending_space: bool = false
+    while i < raw.len() {
+        let step = decode_utf8(raw, i)
+        let cp: u32 = step.0
+        i += step.1
+        if is_unicode_ws(cp) {
+            if !out.is_empty() {
+                pending_space = true
+            }
+            continue
+        }
+        if pending_space {
+            out.push_byte(' ')
+            pending_space = false
+        }
+        if cp < 128 {
+            out.push_byte(std.text.ascii_lower(cp.to_u8()))
+        } else {
+            match std.text.Char.check(cp) {
+                .Some(ch) => {
+                    let low: std.text.Char = std.text.lower_char(ch)
+                    let _ = out.push_scalar(low)
+                }
+                .None => {
+                    let _ = out.push_scalar(0xFFFD)
+                }
+            }
+        }
+    }
+    out.into_str_lossy()
+}
+
+pub fn push_unique_tag(mut list: Vec<str>, move tag: str) {
+    if tag.is_empty() { return }
+    for existing in list {
+        if existing == tag { return }
+    }
+    list.push(move tag)
+}
+
+pub fn dedupe_tags(list: Vec<str>) -> Vec<str> {
+    let out: Vec<str> = []
+    for raw in list {
+        let tag: str = normalize_tag(raw)
+        push_unique_tag(mut out, move tag)
+    }
+    out
+}
+
+pub fn vec_contains_str(list: Vec<str>, needle: str) -> bool {
+    for item in list {
+        if item == needle { return true }
+    }
+    false
+}
+
+pub fn parse_tag_input(raw: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let bytes: [u8] = raw
+    let start: u64 = 0
+    for i in 0..bytes.len() {
+        if bytes[i] == ',' {
+            let tag: str = normalize_tag(bytes[start..i])
+            push_unique_tag(mut out, move tag)
+            start = i + 1
+        }
+    }
+    let last: str = normalize_tag(bytes[start..])
+    push_unique_tag(mut out, move last)
+    out
+}
+
+pub fn decode_tag_action(action: str) -> Option<TagAction> {
+    if action.starts_with("add:") {
+        return .Some(.Add(action[4..].clone()))
+    }
+    if action.starts_with("remove:") {
+        return .Some(.Remove(action[7..].clone()))
+    }
+    if action == "reset" {
+        return .Some(.Reset)
+    }
+    .None
+}
+
+pub fn tags_prefix_len(sub: [u8]) -> Option<u64> {
+    if sub.len() < 5 { return .None }
+    if !std.bytes.eq_ignore_ascii_case(sub, 0, 5, "tags:") { return .None }
+    let i: u64 = 5
+    while i < sub.len() {
+        let step = decode_utf8(sub, i)
+        if !is_unicode_ws(step.0) { break }
+        i += step.1
+    }
+    .Some(i)
+}
+
+pub fn extract_built_in_tags(sub: [u8], prefix_end: u64, mut out: Vec<str>) {
+    out.clear()
+    let rest: [u8] = sub[prefix_end..]
+    let trimmed_start: u64 = 0
+    while trimmed_start < rest.len() {
+        let step = decode_utf8(rest, trimmed_start)
+        if !is_unicode_ws(step.0) { break }
+        trimmed_start += step.1
+    }
+    if trimmed_start >= rest.len() { return }
+    let body: [u8] = rest[trimmed_start..]
+    if std.bytes.find_byte_opt(body, ',').is_some() {
+        let start: u64 = 0
+        for i in 0..body.len() {
+            if body[i] == ',' {
+                let tag: str = normalize_tag(body[start..i])
+                push_unique_tag(mut out, move tag)
+                start = i + 1
+            }
+        }
+        let last: str = normalize_tag(body[start..])
+        push_unique_tag(mut out, move last)
+    } else {
+        let i: u64 = 0
+        let in_word: bool = false
+        let word_start: u64 = 0
+        while i < body.len() {
+            let step = decode_utf8(body, i)
+            if is_unicode_ws(step.0) {
+                if in_word {
+                    let tag: str = normalize_tag(body[word_start..i])
+                    push_unique_tag(mut out, move tag)
+                    in_word = false
+                }
+            } else if !in_word {
+                word_start = i
+                in_word = true
+            }
+            i += step.1
+        }
+        if in_word {
+            let tag: str = normalize_tag(body[word_start..])
+            push_unique_tag(mut out, move tag)
+        }
+    }
+}
+
+pub fn extract_built_in_tags_from_str(sub: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let bytes: [u8] = sub
+    if tags_prefix_len(bytes) is .Some(prefix_end) {
+        extract_built_in_tags(bytes, prefix_end, mut out)
+    }
+    out
+}
+
+pub fn resolve_tags(item: CatalogItem, custom_tags: Map<str, TagOverride>) -> ResolvedTags {
+    let built_in: Vec<str> = if item.has_subtitle {
+        extract_built_in_tags_from_str(item.subtitle)
+    } else {
+        []
+    }
+    let ov_add: Vec<str> = []
+    let ov_remove: Vec<str> = []
+    if custom_tags.get_view(item.arg) is .Some(ov) {
+        ov_add = dedupe_tags(ov.add)
+        ov_remove = dedupe_tags(ov.remove)
+    }
+
+    let kept_built_in: Vec<str> = []
+    for t in built_in {
+        if !vec_contains_str(ov_remove, t) {
+            kept_built_in.push(t.clone())
+        }
+    }
+
+    let custom: Vec<str> = []
+    for t in ov_add {
+        if !vec_contains_str(kept_built_in, t) {
+            custom.push(t.clone())
+        }
+    }
+
+    let effective: Vec<str> = []
+    for t in kept_built_in {
+        effective.push(t.clone())
+    }
+    for t in custom {
+        effective.push(t.clone())
+    }
+
+    let has_overrides: bool = !ov_add.is_empty() || !ov_remove.is_empty()
+    ResolvedTags {
+        built_in: move built_in,
+        kept_built_in: move kept_built_in,
+        custom: move custom,
+        removed: move ov_remove,
+        effective: move effective,
+        has_overrides,
+    }
+}
+
+priv fn clone_str_vec(src: Vec<str>) -> Vec<str> {
+    let out: Vec<str> = Vec.with_capacity(src.len())
+    for s in src {
+        out.push(s.clone())
+    }
+    out
+}
+
+pub fn clone_tag_map(src: Map<str, TagOverride>) -> Map<str, TagOverride> {
+    let out: Map<str, TagOverride> = Map.new()
+    for k in src.keys_view() {
+        if src.get_view(k) is .Some(v) {
+            out.insert(
+                k.clone(),
+                TagOverride {
+                    add: clone_str_vec(v.add),
+                    remove: clone_str_vec(v.remove),
+                },
+            )
+        }
+    }
+    out
+}
+
+priv fn set_tag_entry(mut map: Map<str, TagOverride>, move glyph: str, add: Vec<str>, remove: Vec<str>) {
+    let clean_add: Vec<str> = dedupe_tags(add)
+    let clean_remove: Vec<str> = dedupe_tags(remove)
+    if clean_add.is_empty() && clean_remove.is_empty() {
+        let _ = map.remove(glyph)
+    } else {
+        map.insert(move glyph, TagOverride { add: move clean_add, remove: move clean_remove })
+    }
+}
+
+pub fn add_tags(custom_tags: Map<str, TagOverride>, item: CatalogItem, raw_input: str) -> AddResult {
+    let next: Map<str, TagOverride> = clone_tag_map(custom_tags)
+    let incoming: Vec<str> = parse_tag_input(raw_input)
+    if incoming.is_empty() {
+        return AddResult { map: move next, added: [] }
+    }
+
+    let built_in: Vec<str> = if item.has_subtitle {
+        extract_built_in_tags_from_str(item.subtitle)
+    } else {
+        []
+    }
+    let add_list: Vec<str> = []
+    let remove_list: Vec<str> = []
+    if next.get_view(item.arg) is .Some(cur) {
+        add_list = dedupe_tags(cur.add)
+        remove_list = dedupe_tags(cur.remove)
+    }
+
+    let added: Vec<str> = []
+    for tag in incoming {
+        if vec_contains_str(remove_list, tag) {
+            let filtered: Vec<str> = []
+            for r in remove_list {
+                if r != tag {
+                    filtered.push(r.clone())
+                }
+            }
+            remove_list = move filtered
+            added.push(tag.clone())
+            continue
+        }
+        if !vec_contains_str(built_in, tag) && !vec_contains_str(add_list, tag) {
+            add_list.push(tag.clone())
+            added.push(tag.clone())
+        }
+    }
+
+    set_tag_entry(mut next, item.arg.clone(), add_list, remove_list)
+    AddResult { map: move next, added: move added }
+}
+
+pub fn remove_tag(custom_tags: Map<str, TagOverride>, item: CatalogItem, raw_tag: str) -> RemoveResult {
+    let next: Map<str, TagOverride> = clone_tag_map(custom_tags)
+    let tag: str = normalize_tag(raw_tag)
+    if tag.is_empty() {
+        return RemoveResult { map: move next, removed: false }
+    }
+
+    let built_in: Vec<str> = if item.has_subtitle {
+        extract_built_in_tags_from_str(item.subtitle)
+    } else {
+        []
+    }
+    let cur_add: Vec<str> = []
+    let cur_remove: Vec<str> = []
+    if next.get_view(item.arg) is .Some(cur) {
+        cur_add = dedupe_tags(cur.add)
+        cur_remove = dedupe_tags(cur.remove)
+    }
+
+    let removed: bool = false
+    let next_add: Vec<str> = []
+    for t in cur_add {
+        if t == tag {
+            removed = true
+        } else {
+            next_add.push(t.clone())
+        }
+    }
+    if !removed && vec_contains_str(built_in, tag) && !vec_contains_str(cur_remove, tag) {
+        cur_remove.push(tag.clone())
+        removed = true
+    }
+
+    set_tag_entry(mut next, item.arg.clone(), next_add, cur_remove)
+    RemoveResult { map: move next, removed }
+}
+
+pub fn reset_tags(custom_tags: Map<str, TagOverride>, glyph: str) -> ResetResult {
+    let next: Map<str, TagOverride> = clone_tag_map(custom_tags)
+    let changed: bool = next.remove(glyph).is_some()
+    ResetResult { map: move next, changed }
+}
+
+priv fn next_utf16_unit(bytes: [u8], idx: u64, pending_low: u16) -> (u16, u64, u16) {
+    if pending_low != 0 {
+        return (pending_low, idx, 0)
+    }
+    let step = decode_utf8(bytes, idx)
+    let cp: u32 = step.0
+    let next_idx: u64 = idx + step.1
+    if cp <= 0xFFFF {
+        return (cp.to_u16(), next_idx, 0)
+    }
+    let v: u32 = cp - 0x10000
+    let hi: u16 = (0xD800 + (v >> 10)).to_u16()
+    let lo: u16 = (0xDC00 + (v & 0x3FF)).to_u16()
+    (hi, next_idx, lo)
+}
+
+// Matches JavaScript's Array.prototype.sort() UTF-16 code unit ordering.
+pub fn cmp_utf16(a: str, b: str) -> Ordering {
+    let ab: [u8] = a
+    let bb: [u8] = b
+    let ai: u64 = 0
+    let bi: u64 = 0
+    let alow: u16 = 0
+    let blow: u16 = 0
+    loop {
+        let a_done: bool = ai >= ab.len() && alow == 0
+        let b_done: bool = bi >= bb.len() && blow == 0
+        if a_done && b_done { return .Equal }
+        if a_done { return .Less }
+        if b_done { return .Greater }
+        let ua = next_utf16_unit(ab, ai, alow)
+        ai = ua.1
+        alow = ua.2
+        let ub = next_utf16_unit(bb, bi, blow)
+        bi = ub.1
+        blow = ub.2
+        if ua.0 < ub.0 { return .Less }
+        if ua.0 > ub.0 { return .Greater }
+    }
+}
+
+pub fn push_joined(mut out: std.bytes.Bytes, list: Vec<str>, sep: [u8]) {
+    for i in 0..list.len() {
+        if i > 0 {
+            out.push_bytes(sep)
+        }
+        out.push_str(list[i])
+    }
+}
+
+priv fn join_str_vec(list: Vec<str>, sep: [u8]) -> str {
+    let buf: std.bytes.Bytes = std.bytes.Bytes.new()
+    push_joined(mut buf, list, sep)
+    buf.into_str_lossy()
+}
+
+priv fn push_pretty_str_array(mut out: std.bytes.Bytes, list: Vec<str>) {
+    if list.is_empty() {
+        out.push_bytes(b"[]")
+        return
+    }
+    out.push_bytes(b"[\n")
+    for i in 0..list.len() {
+        out.push_bytes(b"      ")
+        std.json.push_str(mut out, list[i])
+        if i + 1 < list.len() {
+            out.push_byte(',')
+        }
+        out.push_byte('\n')
+    }
+    out.push_bytes(b"    ]")
+}
+
+// Formats matching JSON.stringify(sorted, null, 2) + "\n".
+pub fn format_custom_tags_json(map: Map<str, TagOverride>) -> std.bytes.Bytes {
+    let out: std.bytes.Bytes = std.bytes.Bytes.with_capacity(256)
+    let keys: Vec<str> = Vec.with_capacity(map.len())
+    for k in map.keys_view() {
+        keys.push(k.clone())
+    }
+    if keys.is_empty() {
+        out.push_bytes(b"{}\n")
+        return out
+    }
+    keys.sort_by { a, b => cmp_utf16(a, b) }
+    out.push_bytes(b"{\n")
+    for i in 0..keys.len() {
+        let key: str = keys[i]
+        out.push_bytes(b"  ")
+        std.json.push_str(mut out, key)
+        out.push_bytes(b": {\n    \"add\": ")
+        if map.get_view(key) is .Some(ov) {
+            push_pretty_str_array(mut out, ov.add)
+            out.push_bytes(b",\n    \"remove\": ")
+            push_pretty_str_array(mut out, ov.remove)
+        } else {
+            out.push_bytes(b"[],\n    \"remove\": []")
+        }
+        out.push_bytes(b"\n  }")
+        if i + 1 < keys.len() {
+            out.push_byte(',')
+        }
+        out.push_byte('\n')
+    }
+    out.push_bytes(b"}\n")
+    out
+}
+
+priv fn push_icon_field(mut out: std.bytes.Bytes, item: CatalogItem) {
+    if !item.has_icon { return }
+    out.push_bytes(b",\"icon\":{\"path\":")
+    std.json.push_str(mut out, item.icon_path)
+    out.push_byte('}')
+}
+
+priv fn push_error_item(mut out: std.bytes.Bytes, title: str, subtitle: str) {
+    out.push_bytes(b"{\"title\":")
+    std.json.push_str(mut out, title)
+    out.push_bytes(b",\"subtitle\":")
+    std.json.push_str(mut out, subtitle)
+    out.push_bytes(b",\"valid\":false}")
+}
+
+priv fn push_editor_tag_row(
+    mut out: std.bytes.Bytes,
+    tag: str,
+    is_custom: bool,
+    item_title: str,
+    mut first: bool,
+) {
+    if !first { out.push_byte(',') }
+    first = false
+    let sub: str = if is_custom {
+        "Custom tag · Hold ⌥↵ to remove"
+    } else {
+        "Built-in tag · Hold ⌥↵ to remove"
+    }
+    let alt_arg: str = "remove:${tag}"
+    let alt_sub: str = "Remove \"${tag}\" from ${item_title}"
+    out.push_bytes(b"{\"title\":")
+    std.json.push_str(mut out, tag)
+    out.push_bytes(b",\"subtitle\":")
+    std.json.push_str(mut out, sub)
+    out.push_bytes(b",\"valid\":false,\"mods\":{\"alt\":{\"valid\":true,\"arg\":")
+    std.json.push_str(mut out, alt_arg)
+    out.push_bytes(b",\"subtitle\":")
+    std.json.push_str(mut out, alt_sub)
+    out.push_bytes(b"}}}")
+}
+
+pub fn push_tag_editor_json(
+    maybe_item: Option<CatalogItem>,
+    custom_tags: Map<str, TagOverride>,
+    custom_warning: Option<str>,
+    env_tag_error: str,
+    raw_query: str,
+    mut out: std.bytes.Bytes,
+) {
+    let effective_error: str = if !env_tag_error.is_empty() {
+        env_tag_error
+    } else {
+        custom_warning ?? ""
+    }
+
+    out.push_bytes(b"{\"items\":[")
+    let first: bool = true
+    if !effective_error.is_empty() {
+        push_error_item(mut out, "Could not save tags", effective_error)
+        first = false
+    }
+
+    if custom_warning.is_some() {
+        out.push_bytes(b"]}\n")
+        return
+    }
+
+    let .Some(item) = maybe_item else {
+        if !first { out.push_byte(',') }
+        push_error_item(
+            mut out,
+            "No emoji selected",
+            "Trigger with ⌘↵ on any emoji or symbol in Emoji Search",
+        )
+        out.push_bytes(b"]}\n")
+        return
+    }
+
+    let query: view str = trim_unicode(raw_query)
+    let resolved: ResolvedTags = resolve_tags(item, custom_tags)
+
+    if !query.is_empty() {
+        let typed: Vec<str> = parse_tag_input(query.clone())
+        let new_tags: Vec<str> = []
+        for t in typed {
+            if !vec_contains_str(resolved.effective, t) {
+                new_tags.push(t.clone())
+            }
+        }
+        if !new_tags.is_empty() {
+            if !first { out.push_byte(',') }
+            first = false
+            let label: str = join_str_vec(new_tags, b", ")
+            let arg_val: str = "add:${join_str_vec(new_tags, b",")}"
+            let title: str = "Add \"${label}\" to ${item.title}"
+            let sub: str = if new_tags.len() == 1 {
+                "Press ↵ to save (1 new tag)"
+            } else {
+                "Press ↵ to save (${new_tags.len()} new tags)"
+            }
+            out.push_bytes(b"{\"title\":")
+            std.json.push_str(mut out, title)
+            out.push_bytes(b",\"subtitle\":")
+            std.json.push_str(mut out, sub)
+            out.push_bytes(b",\"arg\":")
+            std.json.push_str(mut out, arg_val)
+            out.push_bytes(b",\"valid\":true")
+            push_icon_field(mut out, item)
+            out.push_byte('}')
+        } else if !typed.is_empty() {
+            if !first { out.push_byte(',') }
+            first = false
+            let label: str = join_str_vec(typed, b", ")
+            let title: str = "\"${label}\" already on ${item.title}"
+            out.push_bytes(b"{\"title\":")
+            std.json.push_str(mut out, title)
+            out.push_str(",\"subtitle\":\"Type another tag to add, or press ⌥↵ on a matching tag below to remove it\",\"valid\":false")
+            push_icon_field(mut out, item)
+            out.push_byte('}')
+        }
+    } else {
+        if !first { out.push_byte(',') }
+        first = false
+        let count: u64 = resolved.effective.len()
+        let unit: str = if count == 1 { "tag" } else { "tags" }
+        let title: str = "${item.title} — ${count} ${unit}"
+        out.push_bytes(b"{\"title\":")
+        std.json.push_str(mut out, title)
+        out.push_str(",\"subtitle\":\"Type to add tag(s) (comma-separated) · ⌥↵ on a tag below to remove · Esc to finish\",\"valid\":false")
+        push_icon_field(mut out, item)
+        out.push_byte('}')
+    }
+
+    let filter_needle: str = lower_unicode(query.clone())
+    for tag in resolved.custom {
+        if !filter_needle.is_empty() && !tag.contains(filter_needle) { continue }
+        push_editor_tag_row(mut out, tag, true, item.title, mut first)
+    }
+    for tag in resolved.kept_built_in {
+        if !filter_needle.is_empty() && !tag.contains(filter_needle) { continue }
+        push_editor_tag_row(mut out, tag, false, item.title, mut first)
+    }
+
+    if resolved.has_overrides && (filter_needle.is_empty() || "reset".contains(filter_needle)) {
+        if !first { out.push_byte(',') }
+        let parts: Vec<str> = []
+        if !resolved.custom.is_empty() {
+            parts.push("${resolved.custom.len()} added")
+        }
+        if !resolved.removed.is_empty() {
+            parts.push("${resolved.removed.len()} removed")
+        }
+        let parts_str: str = join_str_vec(parts, b", ")
+        let sub: str = "Undo ${parts_str} for ${item.title}"
+        out.push_bytes(b"{\"title\":\"Reset tags to defaults\",\"subtitle\":")
+        std.json.push_str(mut out, sub)
+        out.push_bytes(b",\"arg\":\"reset\",\"valid\":true")
+        push_icon_field(mut out, item)
+        out.push_byte('}')
+    }
+
+    out.push_bytes(b"]}\n")
+}

@@ -1,0 +1,699 @@
+namespace define_word
+
+priv struct Phrase {
+    pub title: str
+    pub source: str // "Wiktionary" | "Datamuse" | "Free Dictionary API"
+    pub kind: str
+    pub definitions: Vec<str>
+    pub example: Option<str>
+}
+
+priv fn is_word_byte(b: u8) -> bool {
+    std.text.is_ascii_alnum(b) || b == '_'
+}
+
+priv fn contains_word_ci(haystack: str, needle_lower: str) -> bool {
+    let low = std.text.ascii_lower_str(haystack)
+    let hb: [u8] = low
+    let nb: [u8] = needle_lower
+    if nb.len() == 0 || nb.len() > hb.len() { return false }
+    let limit = hb.len() - nb.len()
+    for i in 0u64..=limit {
+        let ok: bool = true
+        for j in 0u64..nb.len() {
+            if hb[i + j] != nb[j] {
+                ok = false
+                break
+            }
+        }
+        if ok {
+            let left_ok = i == 0 || !is_word_byte(hb[i - 1])
+            let right_ok = i + nb.len() == hb.len() || !is_word_byte(hb[i + nb.len()])
+            if left_ok && right_ok {
+                return true
+            }
+        }
+    }
+    false
+}
+
+priv fn kind_of(labels: str) -> Option<str> {
+    if contains_word_ci(labels, "simile") { return .Some("Simile") }
+    if contains_word_ci(labels, "proverb") { return .Some("Proverb") }
+    if contains_word_ci(labels, "idiomatic") { return .Some("Idiom") }
+    if contains_word_ci(labels, "metaphor") || contains_word_ci(labels, "metaphorical") {
+        return .Some("Metaphor")
+    }
+    if contains_word_ci(labels, "figurative") || contains_word_ci(labels, "figuratively") {
+        return .Some("Figurative")
+    }
+    .None
+}
+
+priv fn select_phrases(query: str, phrases: Vec<Phrase>) -> Vec<Phrase> {
+    let words = extract_word_tokens(normalize_text(query))
+    let seen: Set<str> = Set.new()
+    let out: Vec<Phrase> = []
+
+    for i in 0u64..phrases.len() {
+        let p = phrases[i]
+        let key = normalize_text(p.title)
+        let tokens = extract_word_tokens(key)
+        if tokens.len() < 2 || seen.contains(key) { continue }
+
+        // Consume each match so "fire fire" requires two occurrences, in any positions.
+        let matched: bool = true
+        let used: Vec<bool> = Vec.filled(tokens.len(), false)
+        for wi in 0u64..words.len() {
+            let w = words[wi]
+            let found: bool = false
+            for ti in 0u64..tokens.len() {
+                if !used[ti] && tokens[ti] == w {
+                    used[ti] = true
+                    found = true
+                    break
+                }
+            }
+            if !found {
+                matched = false
+                break
+            }
+        }
+        if matched {
+            let _ = seen.insert(key)
+            out.push(Phrase {
+                title: p.title.clone(),
+                source: p.source.clone(),
+                kind: p.kind.clone(),
+                definitions: p.definitions.clone(),
+                example: p.example.clone(),
+            })
+        }
+    }
+    out
+}
+
+priv fn find_ci_from(s: str, needle_lower: str, start: u64) -> Option<u64> {
+    let low = std.text.ascii_lower_str(s)
+    match try low.find_from(needle_lower, start) {
+        .Ok(idx) => .Some(idx),
+        .Err(_) => .None,
+    }
+}
+
+/// Strips <ref ...>...</ref> spans (case-insensitive).
+priv fn strip_refs(input: str) -> str {
+    let out = std.bytes.Bytes.with_capacity(input.len())
+    let bytes: [u8] = input
+    let pos: u64 = 0
+    while pos < bytes.len() {
+        match find_ci_from(input, "<ref", pos) {
+            .None => {
+                out.push_bytes(bytes[pos..])
+                break
+            },
+            .Some(start) => {
+                let after = start + 4
+                let valid_tag = after >= bytes.len() || !is_word_byte(bytes[after])
+                if !valid_tag {
+                    out.push_bytes(bytes[pos..after])
+                    pos = after
+                    continue
+                }
+                match find_ci_from(input, "</ref>", after) {
+                    .Some(end_idx) => {
+                        out.push_bytes(bytes[pos..start])
+                        pos = end_idx + 6
+                    },
+                    .None => {
+                        out.push_bytes(bytes[pos..])
+                        break
+                    },
+                }
+            },
+        }
+    }
+    out.to_str() ?? input.clone()
+}
+
+/// Replaces [[target#section|label]] with label (or target if no label).
+priv fn unwrap_wikilinks(input: str) -> str {
+    let out = std.bytes.Bytes.with_capacity(input.len())
+    let bytes: [u8] = input
+    let pos: u64 = 0
+    while pos < bytes.len() {
+        match try input.find_from("[[", pos) {
+            .Err(_) => {
+                out.push_bytes(bytes[pos..])
+                break
+            },
+            .Ok(start) => {
+                match try input.find_from("]]", start + 2) {
+                    .Err(_) => {
+                        out.push_bytes(bytes[pos..])
+                        break
+                    },
+                    .Ok(end_idx) => {
+                        let inner_v: view str = input[start + 2..end_idx]
+                        out.push_bytes(bytes[pos..start])
+                        let label_v: view str = match try inner_v.find("|") {
+                            .Ok(pipe) => inner_v[pipe + 1..],
+                            .Err(_) => match try inner_v.find("#") {
+                                .Ok(hash) => inner_v[0..hash],
+                                .Err(_) => inner_v,
+                            },
+                        }
+                        if label_v.is_empty() {
+                            out.push_bytes(bytes[start..end_idx + 2])
+                        } else {
+                            out.push_str(label_v)
+                        }
+                        pos = end_idx + 2
+                    },
+                }
+            },
+        }
+    }
+    out.to_str() ?? input.clone()
+}
+
+/// Removes runs of two or more ASCII single quotes ('' / ''').
+priv fn strip_wiki_quotes(input: str) -> str {
+    let bytes: [u8] = input
+    let out = std.bytes.Bytes.with_capacity(bytes.len())
+    let i: u64 = 0
+    while i < bytes.len() {
+        if bytes[i] == '\'' {
+            let j: u64 = i
+            while j < bytes.len() && bytes[j] == '\'' {
+                j += 1
+            }
+            if j - i == 1 {
+                out.push_byte('\'')
+            }
+            i = j
+        } else {
+            out.push_byte(bytes[i])
+            i += 1
+        }
+    }
+    out.to_str() ?? input.clone()
+}
+
+priv fn expand_simple_template(inner: str) -> Option<str> {
+    let pipe_idx = match try inner.find("|") {
+        .Ok(p) => p,
+        .Err(_) => return .None,
+    }
+    let name_v: view str = inner[0..pipe_idx]
+    let name = std.text.ascii_lower_str(name_v.trim())
+    let rest_v: view str = inner[pipe_idx + 1..]
+
+    if name == "lb" || name == "label" || name == "senseid" ||
+        name == "qualifier" || name == "q" || name == "i" || name == "gloss" {
+        return .Some("")
+    }
+
+    if name == "l" || name == "m" || name == "w" || name == "link" {
+        let arg_v: view str = if rest_v.starts_with("en|") { rest_v[3..] } else { rest_v }
+        if !arg_v.contains("|") && !arg_v.is_empty() {
+            return .Some(arg_v.to_owned())
+        }
+        return .None
+    }
+
+    if name == "syn of" || name == "synonym of" ||
+        name == "alternative form of" || name == "alt form" {
+        if rest_v.starts_with("en|") {
+            let arg_v: view str = rest_v[3..]
+            if !arg_v.contains("|") && !arg_v.is_empty() {
+                return .Some("See $arg_v")
+            }
+        }
+        return .None
+    }
+
+    .None
+}
+
+priv fn expand_templates(input: str) -> str {
+    let out = std.bytes.Bytes.with_capacity(input.len())
+    let bytes: [u8] = input
+    let pos: u64 = 0
+    while pos < bytes.len() {
+        match try input.find_from("{{", pos) {
+            .Err(_) => {
+                out.push_bytes(bytes[pos..])
+                break
+            },
+            .Ok(start) => {
+                match try input.find_from("}}", start + 2) {
+                    .Err(_) => {
+                        out.push_bytes(bytes[pos..])
+                        break
+                    },
+                    .Ok(end_idx) => {
+                        let inner_v: view str = input[start + 2..end_idx]
+                        if inner_v.contains("{{") {
+                            out.push_bytes(bytes[pos..start + 2])
+                            pos = start + 2
+                            continue
+                        }
+                        out.push_bytes(bytes[pos..start])
+                        match expand_simple_template(inner_v.to_owned()) {
+                            .Some(rep) => out.push_str(rep),
+                            .None => out.push_bytes(bytes[start..end_idx + 2]),
+                        }
+                        pos = end_idx + 2
+                    },
+                }
+            },
+        }
+    }
+    out.to_str() ?? input.clone()
+}
+
+/// Only render plain text. Unknown templates are not reliable glosses.
+priv fn plain_text(raw: str) -> str {
+    let s1 = strip_refs(raw)
+    let s2 = unwrap_wikilinks(s1)
+    let s3 = strip_wiki_quotes(s2)
+    let s4 = expand_templates(s3)
+    let s5 = s4.replace("&amp;", "&")
+    let text = collapse_spaces(s5)
+    if text.contains("{{") || text.contains("}}") || text.contains("[[") || text.contains("<ref") {
+        return ""
+    }
+    text
+}
+
+priv fn extract_english_section(content: str) -> str {
+    let lines = content.lines()
+    let in_english: bool = false
+    let buf: Vec<str> = []
+    for i in 0u64..lines.len() {
+        let line = lines[i]
+        let trimmed = line.trim()
+        if !in_english {
+            if trimmed.starts_with("==") && trimmed.ends_with("==") && trimmed.len() >= 4 {
+                let inner_v: view str = trimmed[2..trimmed.len() - 2]
+                if inner_v.trim() == "English" {
+                    in_english = true
+                }
+            }
+        } else {
+            // Stop at the next level-2 heading (`==Foo==` but not `===Foo===`).
+            if line.starts_with("==") && !line.starts_with("===") {
+                break
+            }
+            buf.push(line.clone())
+        }
+    }
+    join_strs(buf, "\n")
+}
+
+priv fn extract_en_labels(line: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let bytes: [u8] = line
+    let pos: u64 = 0
+    while pos < bytes.len() {
+        match try line.find_from("{{", pos) {
+            .Err(_) => break,
+            .Ok(start) => {
+                match try line.find_from("}}", start + 2) {
+                    .Err(_) => break,
+                    .Ok(end_idx) => {
+                        let inner_v: view str = line[start + 2..end_idx]
+                        let inner = inner_v.to_owned()
+                        let low = std.text.ascii_lower_str(inner)
+                        if low.starts_with("lb|en|") || low.starts_with("label|en|") {
+                            out.push_byte(' ')
+                            out.push_str(inner)
+                        }
+                        pos = end_idx + 2
+                    },
+                }
+            },
+        }
+    }
+    out.to_str() ?? ""
+}
+
+priv fn strip_named_template_params(s: str) -> str {
+    let bytes: [u8] = s
+    for i in 0u64..bytes.len() {
+        if bytes[i] == '|' {
+            let j: u64 = i + 1
+            let has_key: bool = false
+            while j < bytes.len() && is_word_byte(bytes[j]) {
+                has_key = true
+                j += 1
+            }
+            if has_key && j < bytes.len() && bytes[j] == '=' {
+                let head: view str = s[0..i]
+                return head.to_owned()
+            }
+        }
+    }
+    s.clone()
+}
+
+priv fn extract_usex_from_line(line: str) -> Option<str> {
+    if !line.starts_with("#:") { return .None }
+    let rest_v: view str = line[2..]
+    let trimmed = rest_v.trim()
+    if !trimmed.starts_with("{{") || !trimmed.ends_with("}}") || trimmed.len() < 4 {
+        return .None
+    }
+    let inner_v: view str = trimmed[2..trimmed.len() - 2]
+    let inner = inner_v.to_owned()
+    let low = std.text.ascii_lower_str(inner)
+    let prefix_len: u64 = if low.starts_with("ux|en|") {
+        6
+    } else if low.starts_with("uxi|en|") {
+        7
+    } else if low.starts_with("usex|en|") {
+        8
+    } else {
+        return .None
+    }
+    let body_v: view str = inner_v[prefix_len..]
+    let clean = plain_text(strip_named_template_params(body_v.to_owned()))
+    if clean.is_empty() { .None } else { .Some(clean) }
+}
+
+priv fn has_proverb_heading(english: str) -> bool {
+    let lines = english.lines()
+    for i in 0u64..lines.len() {
+        let low = std.text.ascii_lower_str(lines[i])
+        if low.contains("===proverb===") {
+            return true
+        }
+    }
+    false
+}
+
+priv struct WikiSense {
+    pub definition: str
+    pub kind: Option<str>
+    pub example: Option<str>
+}
+
+priv fn wiki_phrase(title: str, content: str) -> Phrase {
+    let english = extract_english_section(content)
+    let lines = english.lines()
+    let senses: Vec<WikiSense> = []
+
+    let i: u64 = 0
+    while i < lines.len() {
+        let line = lines[i]
+        if line.starts_with("# ") {
+            let def_raw_v: view str = line[2..]
+            let def_raw = def_raw_v.to_owned()
+            let definition = plain_text(def_raw)
+            let example: Option<str> = .None
+            let j: u64 = i + 1
+            while j < lines.len() && !lines[j].starts_with("# ") {
+                if example.is_none() {
+                    if extract_usex_from_line(lines[j]) is .Some(ex) {
+                        example = .Some(ex)
+                    }
+                }
+                j += 1
+            }
+            if !definition.is_empty() {
+                let labels = extract_en_labels(def_raw)
+                senses.push(WikiSense {
+                    definition,
+                    kind: kind_of(labels),
+                    example,
+                })
+            }
+            i = j
+        } else {
+            i += 1
+        }
+    }
+
+    let marked: Vec<WikiSense> = []
+    for si in 0u64..senses.len() {
+        if senses[si].kind.is_some() {
+            marked.push(WikiSense {
+                definition: senses[si].definition.clone(),
+                kind: senses[si].kind.clone(),
+                example: senses[si].example.clone(),
+            })
+        }
+    }
+    let selected = if !marked.is_empty() { marked } else { senses }
+
+    let defs: Vec<str> = []
+    let max_defs: u64 = if selected.len() < 4 { selected.len() } else { 4 }
+    for di in 0u64..max_defs {
+        defs.push(selected[di].definition.clone())
+    }
+
+    let kind = if !selected.is_empty() {
+        match selected[0].kind {
+            .Some(k) => k.clone(),
+            .None => if has_proverb_heading(english) { "Proverb" } else { "Expression" },
+        }
+    } else if has_proverb_heading(english) {
+        "Proverb"
+    } else {
+        "Expression"
+    }
+
+    let example: Option<str> = if !selected.is_empty() { selected[0].example.clone() } else { .None }
+
+    Phrase {
+        title: title.clone(),
+        source: "Wiktionary",
+        kind,
+        definitions: defs,
+        example,
+    }
+}
+
+priv struct IndexedPhrase {
+    pub index: i64
+    pub phrase: Phrase
+}
+
+/// `.None` means the source could not answer; `.Some([])` means empty search success.
+priv fn wiktionary_phrases_text(body: str) -> Option<Vec<Phrase>> {
+    let data = match try std.json.Value.parse(body) {
+        .Ok(v) => v,
+        .Err(_) => return .None,
+    }
+    match data {
+        .Object { .. } => {},
+        _ => return .None,
+    }
+    if json_has_key(data, "error") { return .None }
+    if !json_has_key(data, "query") {
+        if json_obj_bool(data, "batchcomplete") == .Some(true) {
+            return .Some([])
+        }
+        return .None
+    }
+    let .Some(query_val) = json_obj_field_view(data, "query") else { return .None }
+    let .Some(pages_val) = json_obj_field_view(query_val, "pages") else { return .None }
+    let rows: Vec<IndexedPhrase> = []
+    let page_count: u64 = 0
+
+    match pages_val {
+        .List { items } => {
+            page_count = items.len()
+            for i in 0u64..items.len() {
+                let page = items.get(i)
+                let .Some(title) = json_obj_str(page, "title") else { continue }
+                let .Some(index) = json_obj_i64(page, "index") else { continue }
+                let .Some(revs) = json_obj_field_view(page, "revisions") else { continue }
+                let raw_content: Option<str> = match revs {
+                    .List { items: ritems } => {
+                        if ritems.len() == 0 {
+                            .None
+                        } else {
+                            let r0 = ritems.get(0)
+                            if json_obj_field_view(r0, "slots") is .Some(slots) {
+                                if json_obj_field_view(slots, "main") is .Some(main_slot) {
+                                    json_obj_str(main_slot, "content")
+                                } else {
+                                    .None
+                                }
+                            } else {
+                                .None
+                            }
+                        }
+                    },
+                    _ => .None,
+                }
+                let .Some(raw) = raw_content else { continue }
+                rows.push(IndexedPhrase { index, phrase: wiki_phrase(title, raw) })
+            }
+        },
+        _ => return .None,
+    }
+
+    if page_count > 0 && rows.is_empty() { return .None }
+    rows.sort_by { a, b => a.index.cmp(b.index) }
+
+    let out: Vec<Phrase> = Vec.with_capacity(rows.len())
+    for i in 0u64..rows.len() {
+        out.push(rows[i].phrase.clone())
+    }
+    .Some(out)
+}
+
+priv struct KindDef {
+    pub kind: str
+    pub definition: str
+}
+
+/// Parses "(n.) (idiomatic) Some def" or "(idiomatic) Some def" into kind + definition.
+priv fn parse_datamuse_kind_def(def: str) -> Option<KindDef> {
+    let s = def.trim()
+    // Strip optional leading "(pos.) " prefix added by format_datamuse_def
+    let after_pos: str = if s.starts_with("(") {
+        match try s.find(".) ") {
+            .Ok(idx) => {
+                let tail: view str = s[idx + 3..]
+                tail.to_owned()
+            },
+            .Err(_) => s.clone(),
+        }
+    } else {
+        s.clone()
+    }
+    if !after_pos.starts_with("(") { return .None }
+    let close_idx = match try after_pos.find(")") {
+        .Ok(idx) => idx,
+        .Err(_) => return .None,
+    }
+    let label_v: view str = after_pos[1..close_idx]
+    let .Some(kind) = kind_of(label_v.to_owned()) else { return .None }
+    let rest_v: view str = after_pos[close_idx + 1..]
+    let body = rest_v.trim()
+    if body.is_empty() { return .None }
+    .Some(KindDef { kind, definition: body })
+}
+
+priv fn datamuse_phrases_text(body: str) -> Option<Vec<Phrase>> {
+    let val = match try std.json.Value.parse(body) {
+        .Ok(v) => v,
+        .Err(_) => return .None,
+    }
+    let raw_len: u64 = match val {
+        .List { items } => items.len(),
+        _ => return .None,
+    }
+    let words = parse_datamuse_payload_value(val)
+    if raw_len > 0 && words.is_empty() { return .None }
+
+    let out: Vec<Phrase> = []
+    for i in 0u64..words.len() {
+        let w = words[i]
+        let defs: Vec<str> = []
+        let first_kind: Option<str> = .None
+        for j in 0u64..w.defs.len() {
+            if parse_datamuse_kind_def(w.defs[j]) is .Some(kd) {
+                if first_kind.is_none() {
+                    first_kind = .Some(kd.kind)
+                }
+                if defs.len() < 4 {
+                    defs.push(kd.definition)
+                }
+            }
+        }
+        if first_kind is .Some(kind) {
+            out.push(Phrase {
+                title: w.word.clone(),
+                source: "Datamuse",
+                kind,
+                definitions: defs,
+                example: .None,
+            })
+        }
+    }
+    .Some(out)
+}
+
+priv fn strip_leading_paren_label(s: str) -> str {
+    if !s.starts_with("(") { return s.clone() }
+    match try s.find(") ") {
+        .Ok(idx) => {
+            let tail: view str = s[idx + 2..]
+            tail.to_owned()
+        },
+        .Err(_) => s.clone(),
+    }
+}
+
+priv fn dictionary_phrase_text(title: str, body: str) -> Option<Vec<Phrase>> {
+    let data = match try std.json.Value.parse(body) {
+        .Ok(v) => v,
+        .Err(_) => return .None,
+    }
+    let .Some(entries_val) = json_obj_field_view(data, "entries") else { return .None }
+    match entries_val {
+        .List { items: entries } => {
+            for ei in 0u64..entries.len() {
+                let entry = entries.get(ei)
+                let .Some(senses_val) = json_obj_field_view(entry, "senses") else { return .None }
+                let pos = json_obj_str(entry, "partOfSpeech") ?? ""
+                match senses_val {
+                    .List { items: senses } => {
+                        for si in 0u64..senses.len() {
+                            let sense = senses.get(si)
+                            let .Some(def_str) = json_obj_str(sense, "definition") else { return .None }
+                            if def_str.trim().is_empty() { return .None }
+                            let label_parts: Vec<str> = [pos.clone()]
+                            if json_obj_field_view(sense, "tags") is .Some(tags_val) {
+                                match tags_val {
+                                    .List { items: tags } => {
+                                        for ti in 0u64..tags.len() {
+                                            match tags.get(ti) {
+                                                .Str { value: ts } => label_parts.push(ts.clone()),
+                                                _ => return .None,
+                                            }
+                                        }
+                                    },
+                                    _ => return .None,
+                                }
+                            }
+                            let labels = join_strs(label_parts, " ")
+                            if kind_of(labels) is .Some(kind) {
+                                let example: Option<str> = .None
+                                if json_obj_field_view(sense, "examples") is .Some(ex_val) {
+                                    match ex_val {
+                                        .List { items: exs } => {
+                                            if exs.len() > 0 {
+                                                match exs.get(0) {
+                                                    .Str { value: ex_s } => example = .Some(ex_s.clone()),
+                                                    _ => {},
+                                                }
+                                            }
+                                        },
+                                        _ => {},
+                                    }
+                                }
+                                let clean_def = strip_leading_paren_label(def_str)
+                                return .Some([Phrase {
+                                    title: title.clone(),
+                                    source: "Free Dictionary API",
+                                    kind,
+                                    definitions: [clean_def],
+                                    example,
+                                }])
+                            }
+                        }
+                    },
+                    _ => return .None,
+                }
+            }
+            .Some([])
+        },
+        _ => .None,
+    }
+}

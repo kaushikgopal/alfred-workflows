@@ -24,6 +24,9 @@ fi
 for slug in "$@"; do
   src="$REPO/$slug/workflow"
   [ -f "$src/info.plist" ] || { echo "Error: $src/info.plist not found" >&2; exit 1; }
+  if [ -f "$REPO/$slug/src-blood/package.blood" ]; then
+    "$REPO/scripts/build-blood.sh" "$slug"
+  fi
   bundle=$(/usr/bin/plutil -extract bundleid raw -o - "$src/info.plist")
   version=$(/usr/bin/plutil -extract version raw -o - "$src/info.plist")
 

@@ -1,0 +1,45 @@
+namespace define_word
+
+test "sha256_hex matches FIPS 180-4 test vectors" {
+    assert sha256_hex("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    assert sha256_hex("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    assert sha256_hex("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq") ==
+        "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+}
+
+test "is_sha256_html_name matches only 64 lowercase hex chars plus .html" {
+    let valid = "${sha256_hex("hello")}.html"
+    assert is_sha256_html_name(valid)
+    assert !is_sha256_html_name("unrelated.html")
+    assert !is_sha256_html_name("abc.html")
+    assert !is_sha256_html_name("${sha256_hex("hello")}.json")
+}
+
+test "trim_cache protects active files and ignores unrelated files" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("dw-trim-")?
+        let dir = tmp.path()
+        defer std.r#test.TempDir.close_quiet(move tmp)
+
+        let active_name = "${sha256_hex("active")}.html"
+        std.sys.write_text(std.path.join(dir, active_name), "active")?
+        std.sys.write_text(std.path.join(dir, "unrelated.html"), "keep")?
+
+        for i in 0u64..205 {
+            let b = std.bytes.Bytes.with_capacity(69)
+            b.push_hex(i, 64, std.enc.Case.Lower)
+            b.push_str(".html")
+            let name = b.to_str() ?? ""
+            std.sys.write_text(std.path.join(dir, name), "old")?
+        }
+
+        let active: Set<str> = Set.new()
+        let _ = active.insert(active_name.clone())
+        trim_cache(dir, is_sha256_html_name, active)?
+
+        assert std.sys.Fs.exists(std.path.join(dir, active_name))?
+        assert std.sys.Fs.exists(std.path.join(dir, "unrelated.html"))?
+        let entries = std.sys.Fs.list(dir)?
+        assert entries.len() == 201
+    }
+}

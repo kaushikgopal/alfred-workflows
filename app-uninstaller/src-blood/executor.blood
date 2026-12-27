@@ -1,0 +1,273 @@
+namespace app_uninstaller;
+
+// Side-effecting execution layer: quit app, move items to macOS Trash via Finder (NEVER rm -rf), unlink Homebrew Cask.
+
+pub struct BrewUnlinkOutcome {
+    pub ok: bool,
+    pub error: Option<str>,
+}
+
+fn first_line(s: str) -> str {
+    let t = s.trim()
+    if (t.is_empty()) {
+        return ""
+    }
+    let idx = (try t.find("\n")).ok()
+    match idx {
+        .Some(pos) => {
+            let head: view str = t[0u64..pos]
+            head.to_owned().trim()
+        },
+        .None => t,
+    }
+}
+
+pub fn quit_application(app: AppBundle) -> bool needs { std.sys.Process, std.sys.Clock } {
+    let script = match app.bundle_id.clone() {
+        .Some(_) => "on run argv\n  tell application id (item 1 of argv) to quit\nend run",
+        .None => "on run argv\n  tell application (POSIX file (item 1 of argv) as text) to quit\nend run",
+    }
+    let arg = match app.bundle_id.clone() {
+        .Some(bid) => bid,
+        .None => app.path.clone(),
+    }
+    let cmd = std.sys.command("/usr/bin/osascript")
+    cmd.args = ["-e", script, arg]
+    cmd.timeout_ns = 6_000_000_000u64
+    let _sent = try {
+        let _ = std.sys.Process.run(cmd)?
+        true
+    } catch {
+        std.sys.Nonzero { .. } => false,
+        std.sys.IoError { .. } => false,
+    }
+
+    for _ in 0u64..10u64 {
+        if (!is_app_running(app.path)) {
+            return true
+        }
+        std.sys.Clock.sleep(std.time.Duration { ns: 250_000_000i64 })
+    }
+    !is_app_running(app.path)
+}
+
+fn finder_delete_batch(paths: Vec<str>) -> Option<str> needs { std.sys.Process } {
+    let script = "on run argv\n  set fileList to {}\n  repeat with p in argv\n    set end of fileList to (POSIX file (contents of p)) as alias\n  end repeat\n  tell application \"Finder\" to delete fileList\nend run"
+    let args: Vec<str> = ["-e", script]
+    for i in 0u64..paths.len() {
+        args.push(paths[i].clone())
+    }
+    let cmd = std.sys.command("/usr/bin/osascript")
+    cmd.args = args
+    cmd.timeout_ns = 60_000_000_000u64
+    try {
+        let _ = std.sys.Process.run(cmd)?
+        .None
+    } catch {
+        std.sys.Nonzero { output } => {
+            let line = first_line(output.stderr)
+            if (line.is_empty()) {
+                .Some("Failed to move to Trash")
+            } else {
+                .Some(line)
+            }
+        },
+        std.sys.IoError { kind, path } => {
+            .Some("Could not run $path ($kind)")
+        },
+    }
+}
+
+pub fn move_to_trash_via_finder(paths: Vec<str>) -> Vec<ItemOutcome> needs { std.sys.Fs, std.sys.Process } {
+    if (paths.is_empty()) {
+        return []
+    }
+    // Fast path: move all items in a single Finder transaction (single auth prompt if needed).
+    let batch_err = finder_delete_batch(paths)
+    if (batch_err is .None) {
+        let ok_outcomes: Vec<ItemOutcome> = []
+        for i in 0u64..paths.len() {
+            ok_outcomes.push(ItemOutcome {
+                path: paths[i].clone(),
+                status: .Trashed,
+                message: "Moved to Trash",
+            })
+        }
+        return ok_outcomes
+    }
+
+    // Fallback: move individually so one missing/locked item does not block the rest.
+    let outcomes: Vec<ItemOutcome> = []
+    for i in 0u64..paths.len() {
+        let p = paths[i]
+        let exists = (try std.sys.Fs.exists(p)).ok() ?? false
+        if (!exists) {
+            outcomes.push(ItemOutcome {
+                path: p.clone(),
+                status: .Skipped,
+                message: "Already removed",
+            })
+            continue
+        }
+        let single_err = finder_delete_batch([p.clone()])
+        match single_err {
+            .None => outcomes.push(ItemOutcome {
+                path: p.clone(),
+                status: .Trashed,
+                message: "Moved to Trash",
+            }),
+            .Some(msg) => outcomes.push(ItemOutcome {
+                path: p.clone(),
+                status: .Error,
+                message: msg,
+            }),
+        }
+    }
+    outcomes
+}
+
+pub fn unlink_homebrew_cask(token: str) -> BrewUnlinkOutcome needs { std.sys.Env, std.sys.Process } {
+    let cur_path = std.sys.Env.var("PATH") ?? "/usr/bin:/bin:/usr/sbin:/sbin"
+    let new_path = "/opt/homebrew/bin:/usr/local/bin:$cur_path"
+    let env_entries = std.os.environ_bytes()
+    let env_list: Vec<str> = []
+    for i in 0u64..env_entries.len() {
+        if ((try env_entries[i].to_str()).ok() is .Some(entry)) {
+            if (!entry.starts_with("PATH=")
+                && !entry.starts_with("HOMEBREW_NO_AUTO_UPDATE=")
+                && !entry.starts_with("HOMEBREW_NO_ENV_HINTS=")) {
+                env_list.push(entry)
+            }
+        }
+    }
+    env_list.push("PATH=$new_path")
+    env_list.push("HOMEBREW_NO_AUTO_UPDATE=1")
+    env_list.push("HOMEBREW_NO_ENV_HINTS=1")
+
+    let cmd = std.sys.command("brew")
+    cmd.args = ["uninstall", "--cask", "--force", token.clone()]
+    cmd.env = .Some(env_list)
+    cmd.timeout_ns = 30_000_000_000u64
+    try {
+        let _ = std.sys.Process.run(cmd)?
+        BrewUnlinkOutcome { ok: true, error: .None }
+    } catch {
+        std.sys.Nonzero { output } => {
+            let line = first_line(output.stderr)
+            let msg = if (line.is_empty()) {
+                "brew uninstall --cask $token failed"
+            } else {
+                line
+            }
+            BrewUnlinkOutcome { ok: false, error: .Some(msg) }
+        },
+        std.sys.IoError { path, .. } => {
+            BrewUnlinkOutcome { ok: false, error: .Some("Could not run $path") }
+        },
+    }
+}
+
+pub fn execute_uninstall(
+    plan: UninstallPlan,
+    config: UninstallConfig,
+) -> UninstallResult needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Clock } {
+    if (plan.blocking_error is .Some(reason)) {
+        let blocked: Vec<ItemOutcome> = []
+        for i in 0u64..plan.artifacts.len() {
+            blocked.push(ItemOutcome {
+                path: plan.artifacts[i].path.clone(),
+                status: .Error,
+                message: reason.clone(),
+            })
+        }
+        return UninstallResult {
+            outcomes: blocked,
+            quit_attempted: false,
+            quit_succeeded: false,
+            brew_unlinked: false,
+            brew_error: .None,
+        }
+    }
+
+    let quit_attempted = false
+    let quit_succeeded = true
+    if (plan.app.is_running && config.quit_if_running) {
+        quit_attempted = true
+        quit_succeeded = quit_application(plan.app)
+        if (!quit_succeeded) {
+            let failed_quit: Vec<ItemOutcome> = []
+            for i in 0u64..plan.artifacts.len() {
+                failed_quit.push(ItemOutcome {
+                    path: plan.artifacts[i].path.clone(),
+                    status: .Error,
+                    message: "App did not quit — quit it manually and retry",
+                })
+            }
+            return UninstallResult {
+                outcomes: failed_quit,
+                quit_attempted: true,
+                quit_succeeded: false,
+                brew_unlinked: false,
+                brew_error: .None,
+            }
+        }
+    }
+
+    let existing_paths: Vec<str> = []
+    let outcome_map: Map<str, ItemOutcome> = Map.new()
+    for i in 0u64..plan.artifacts.len() {
+        let p = plan.artifacts[i].path
+        let ex = (try std.sys.Fs.exists(p)).ok() ?? false
+        if (ex) {
+            existing_paths.push(p.clone())
+        } else {
+            outcome_map.insert(p.clone(), ItemOutcome {
+                path: p.clone(),
+                status: .Skipped,
+                message: "Already removed",
+            })
+        }
+    }
+
+    let trash_outcomes = move_to_trash_via_finder(existing_paths)
+    for i in 0u64..trash_outcomes.len() {
+        let o = trash_outcomes[i]
+        outcome_map.insert(o.path.clone(), ItemOutcome {
+            path: o.path.clone(),
+            status: o.status,
+            message: o.message.clone(),
+        })
+    }
+
+    let ordered: Vec<ItemOutcome> = []
+    for i in 0u64..plan.artifacts.len() {
+        let p = plan.artifacts[i].path
+        let o = match outcome_map.get_view(p) {
+            .Some(v) => ItemOutcome { path: v.path.clone(), status: v.status, message: v.message.clone() },
+            .None => ItemOutcome { path: p.clone(), status: .Error, message: "Unknown status" },
+        }
+        ordered.push(o)
+    }
+
+    let brew_unlinked = false
+    let brew_error: Option<str> = .None
+    if (config.unlink_homebrew_cask) {
+        if (plan.app.homebrew_cask.clone() is .Some(cask)) {
+            if (outcome_map.get_view(plan.app.path) is .Some(app_out)) {
+                if (app_out.status == .Trashed || app_out.status == .Skipped) {
+                    let bres = unlink_homebrew_cask(cask)
+                    brew_unlinked = bres.ok
+                    brew_error = bres.error
+                }
+            }
+        }
+    }
+
+    UninstallResult {
+        outcomes: ordered,
+        quit_attempted: quit_attempted,
+        quit_succeeded: quit_succeeded,
+        brew_unlinked: brew_unlinked,
+        brew_error: brew_error,
+    }
+}

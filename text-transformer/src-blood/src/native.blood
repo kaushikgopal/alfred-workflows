@@ -1,0 +1,83 @@
+namespace text_transformer;
+
+pub struct TransformError {
+    pub message: str
+}
+
+extern service NativeBridge {
+    fn cf_apply_transform(text: [u8], transform_id: u32, reverse: bool) -> u64 = "tt_cf_apply_transform"
+    fn cf_case(text: [u8], mode: u32) -> u64 = "tt_cf_case"
+    fn cf_xml(text: [u8], unescape: bool) -> u64 = "tt_cf_xml"
+    fn icu_is_letter_or_number(cp: u32) -> bool = "tt_icu_is_letter_or_number"
+    fn run_command(text: [u8], cmd_id: u32) -> u64 = "tt_run_command"
+    fn result_status(handle: u64) -> i32 = "tt_result_status"
+    fn result_len(handle: u64) -> u64 = "tt_result_len"
+    fn result_copy_and_free(handle: u64, mut dst: [u8]) -> u64 = "tt_result_copy_and_free"
+}
+
+priv fn take_handle(handle: u64) -> str needs { NativeBridge } fails { TransformError } {
+    if handle == 0u64 {
+        fail TransformError { message: "Out of memory" }
+    }
+    let status: i32 = NativeBridge.result_status(handle)
+    let len: u64 = NativeBridge.result_len(handle)
+    let out: Vec<u8> = if len == 0u64 { Vec.new() } else { Vec.filled<u8>(len, 0u8) }
+    let copied: u64 = NativeBridge.result_copy_and_free(handle, mut out)
+    let text: str = if copied == 0u64 {
+        ""
+    } else {
+        std.text.from_utf8(out) catch {
+            std.Malformed { .. } => {
+                fail TransformError { message: "Invalid UTF-8 output" }
+            }
+        }
+    }
+    if status != 0i32 {
+        fail TransformError { message: text }
+    }
+    text
+}
+
+pub fn cf_apply_transform(text: str, transform_id: u32, reverse: bool) -> str needs { NativeBridge } fails { TransformError } {
+    let h: u64 = NativeBridge.cf_apply_transform(text, transform_id, reverse)
+    take_handle(h)?
+}
+
+pub fn cf_uppercase(text: str) -> str needs { NativeBridge } fails { TransformError } {
+    let h: u64 = NativeBridge.cf_case(text, 0u32)
+    take_handle(h)?
+}
+
+pub fn cf_lowercase(text: str) -> str needs { NativeBridge } fails { TransformError } {
+    let h: u64 = NativeBridge.cf_case(text, 1u32)
+    take_handle(h)?
+}
+
+pub fn cf_normalize_nfc(text: str) -> str needs { NativeBridge } fails { TransformError } {
+    let h: u64 = NativeBridge.cf_case(text, 2u32)
+    take_handle(h)?
+}
+
+pub fn cf_xml_escape(text: str) -> str needs { NativeBridge } fails { TransformError } {
+    let h: u64 = NativeBridge.cf_xml(text, false)
+    take_handle(h)?
+}
+
+pub fn cf_xml_unescape(text: str) -> str needs { NativeBridge } fails { TransformError } {
+    let h: u64 = NativeBridge.cf_xml(text, true)
+    take_handle(h)?
+}
+
+pub fn is_unicode_letter_or_number(cp: u32) -> bool needs { NativeBridge } {
+    if cp < 128u32 {
+        return (cp >= 65u32 && cp <= 90u32)
+            || (cp >= 97u32 && cp <= 122u32)
+            || (cp >= 48u32 && cp <= 57u32)
+    }
+    NativeBridge.icu_is_letter_or_number(cp)
+}
+
+pub fn run_native_command(text: str, cmd_id: u32) -> str needs { NativeBridge } fails { TransformError } {
+    let h: u64 = NativeBridge.run_command(text, cmd_id)
+    take_handle(h)?
+}

@@ -1,0 +1,337 @@
+namespace text_transformer;
+
+priv fn is_ascii_lower(b: u8) -> bool {
+    b >= 97u8 && b <= 122u8
+}
+
+priv fn is_ascii_upper(b: u8) -> bool {
+    b >= 65u8 && b <= 90u8
+}
+
+priv fn is_unreserved_url_byte(b: u8) -> bool {
+    (b >= 65u8 && b <= 90u8)
+        || (b >= 97u8 && b <= 122u8)
+        || (b >= 48u8 && b <= 57u8)
+        || b == 45u8  // -
+        || b == 95u8  // _
+        || b == 46u8  // .
+        || b == 126u8 // ~
+}
+
+priv fn tokenise(text: str) -> Vec<str> needs { NativeBridge } fails { TransformError } {
+    // 1. Split ([a-z])([A-Z]) -> $1 $2
+    let n: u64 = text.len()
+    let step1: std.bytes.Bytes = std.bytes.Bytes.with_capacity(n + 8u64)
+    let i: u64 = 0u64
+    while i < n {
+        let b: u8 = text.byte(i)
+        step1.push_byte(b)
+        if is_ascii_lower(b) && i + 1u64 < n && is_ascii_upper(text.byte(i + 1u64)) {
+            step1.push_byte(32u8)
+        }
+        i += 1u64
+    }
+    let s1: str = step1.to_str() catch { std.Malformed { .. } => text.clone() }
+
+    // 2. Split ([A-Z]+)([A-Z][a-z]) -> $1 $2
+    let n1: u64 = s1.len()
+    let step2: std.bytes.Bytes = std.bytes.Bytes.with_capacity(n1 + 8u64)
+    let j: u64 = 0u64
+    while j < n1 {
+        let b: u8 = s1.byte(j)
+        if is_ascii_upper(b)
+            && j > 0u64
+            && is_ascii_upper(s1.byte(j - 1u64))
+            && j + 1u64 < n1
+            && is_ascii_lower(s1.byte(j + 1u64))
+        {
+            step2.push_byte(32u8)
+        }
+        step2.push_byte(b)
+        j += 1u64
+    }
+    let s2: str = step2.to_str() catch { std.Malformed { .. } => s1 }
+
+    // 3. Replace /[\s_\-]+/g with ' '
+    let n2: u64 = s2.len()
+    let step3: std.bytes.Bytes = std.bytes.Bytes.with_capacity(n2)
+    let k: u64 = 0u64
+    let in_sep: bool = false
+    while k < n2 {
+        let d: std.text.Decoded = std.text.decode_char(s2, k)
+        let is_sep: bool = is_js_whitespace(d.c) || d.c == 95u32 || d.c == 45u32
+        if is_sep {
+            if !in_sep {
+                step3.push_byte(32u8)
+                in_sep = true
+            }
+        } else {
+            step3.push_bytes(s2[k..(k + d.len)])
+            in_sep = false
+        }
+        k += d.len
+    }
+    let s3: str = step3.to_str() catch { std.Malformed { .. } => s2 }
+    let trimmed: str = js_trim(s3)
+    if trimmed.is_empty() {
+        let empty: Vec<str> = Vec.new()
+        empty.push("")
+        return empty
+    }
+    let lowered: str = cf_lowercase(trimmed)?
+    lowered.split(" ")
+}
+
+priv fn capitalize(word: str) -> str needs { NativeBridge } fails { TransformError } {
+    if word.is_empty() {
+        return ""
+    }
+    let d: std.text.Decoded = std.text.decode_char(word, 0u64)
+    let head: str = word[0..d.len].clone()
+    let up: str = cf_uppercase(head)?
+    if d.len < word.len() {
+        up.push(word[d.len..word.len()])
+    }
+    up
+}
+
+priv fn rot13(text: str) -> str {
+    let n: u64 = text.len()
+    let out: Vec<u8> = Vec.with_capacity(n)
+    let i: u64 = 0u64
+    while i < n {
+        let b: u8 = text.byte(i)
+        if b >= 65u8 && b <= 90u8 {
+            out.push(((b - 65u8 + 13u8) % 26u8) + 65u8)
+        } else if b >= 97u8 && b <= 122u8 {
+            out.push(((b - 97u8 + 13u8) % 26u8) + 97u8)
+        } else {
+            out.push(b)
+        }
+        i += 1u64
+    }
+    std.text.from_utf8(out) catch { std.Malformed { .. } => text.clone() }
+}
+
+priv fn bytes_to_str(out: std.bytes.Bytes) -> str fails { TransformError } {
+    out.to_str() catch {
+        std.Malformed { .. } => {
+            fail TransformError { message: "Invalid UTF-8 output" }
+        }
+    }
+}
+
+priv fn url_encode(text: str) -> str needs { NativeBridge } fails { TransformError } {
+    let normalized: str = cf_normalize_nfc(text)?
+    let n: u64 = normalized.len()
+    let out: std.bytes.Bytes = std.bytes.Bytes.with_capacity(n)
+    let i: u64 = 0u64
+    while i < n {
+        let b: u8 = normalized.byte(i)
+        if is_unreserved_url_byte(b) {
+            out.push_byte(b)
+        } else {
+            out.push_byte(37u8) // %
+            out.push_byte(std.enc.hex_digit_upper((b >> 4).to_u64()))
+            out.push_byte(std.enc.hex_digit_upper((b & 15u8).to_u64()))
+        }
+        i += 1u64
+    }
+    bytes_to_str(out)?
+}
+
+priv fn url_decode(text: str) -> str fails { TransformError } {
+    let n: u64 = text.len()
+    let out: Vec<u8> = Vec.with_capacity(n)
+    let i: u64 = 0u64
+    while i < n {
+        let b: u8 = text.byte(i)
+        if b == 37u8 { // %
+            if i + 2u64 >= n {
+                fail TransformError { message: "URI malformed" }
+            }
+            let hi = std.enc.hex_nibble(text.byte(i + 1u64))
+            let lo = std.enc.hex_nibble(text.byte(i + 2u64))
+            let .Some(h) = hi else { fail TransformError { message: "URI malformed" } }
+            let .Some(l) = lo else { fail TransformError { message: "URI malformed" } }
+            out.push((h << 4) | l)
+            i += 3u64
+        } else {
+            out.push(b)
+            i += 1u64
+        }
+    }
+    std.text.from_utf8(out) catch {
+        std.Malformed { .. } => {
+            fail TransformError { message: "URI malformed" }
+        }
+    }
+}
+
+priv fn base64_decode(text: str) -> str needs { NativeBridge } fails { TransformError } {
+    let stripped: Vec<u8> = Vec.with_capacity(text.len())
+    let n: u64 = text.len()
+    let i: u64 = 0u64
+    while i < n {
+        let b: u8 = text.byte(i)
+        if b != 32u8 && b != 9u8 && b != 10u8 && b != 13u8 {
+            stripped.push(b)
+        }
+        i += 1u64
+    }
+    if stripped.is_empty() {
+        return ""
+    }
+    try {
+        let decoded: Vec<u8> = std.enc.base64_decode_vec(stripped, .Standard)?
+        std.text.from_utf8(decoded)?
+    } catch {
+        std.Malformed { .. } => {
+            // Fall back to /usr/bin/base64 --decode for exact OS error message and quirks.
+            run_native_command(text, 5u32)?
+        }
+    }
+}
+
+priv fn json_minify(text: str) -> str fails { TransformError } {
+    // Validate first with std.json.Doc.parse
+    let _doc = std.json.Doc.parse(text) catch {
+        e => {
+            fail TransformError { message: e.format_in(text) }
+        }
+    }
+    let n: u64 = text.len()
+    let out: std.bytes.Bytes = std.bytes.Bytes.with_capacity(n)
+    let in_str: bool = false
+    let escaped: bool = false
+    let i: u64 = 0u64
+    while i < n {
+        let b: u8 = text.byte(i)
+        if in_str {
+            out.push_byte(b)
+            if escaped {
+                escaped = false
+            } else if b == 92u8 { // backslash
+                escaped = true
+            } else if b == 34u8 { // quote
+                in_str = false
+            }
+        } else if b != 32u8 && b != 9u8 && b != 10u8 && b != 13u8 {
+            out.push_byte(b)
+            if b == 34u8 {
+                in_str = true
+            }
+        }
+        i += 1u64
+    }
+    bytes_to_str(out)?
+}
+
+priv fn json_beautify(text: str) -> str fails { TransformError } {
+    std.json.format_pretty(text) catch {
+        e => {
+            fail TransformError { message: e.format_in(text) }
+        }
+    }
+}
+
+pub fn apply_transform(name: str, input: str) -> str needs { NativeBridge } fails { TransformError } {
+    if name.is_empty() {
+        fail TransformError { message: "No transformation selected" }
+    }
+    match name {
+        // Pure / in-process transforms
+        "text" => input.clone(),
+        "uppercase" => cf_uppercase(input)?,
+        "lowercase" => cf_lowercase(input)?,
+        "unwrap" => unwrap_lines(input),
+        "stripClean" => strip_clean(input),
+        "camelCase" => {
+            let tokens: Vec<str> = tokenise(input)?
+            let out: std.bytes.Bytes = std.bytes.Bytes.new()
+            for i in 0..tokens.len() {
+                let w: str = tokens[i]
+                if i == 0u64 {
+                    out.push_str(w)
+                } else {
+                    out.push_str(capitalize(w)?)
+                }
+            }
+            bytes_to_str(out)?
+        },
+        "pascalCase" => {
+            let tokens: Vec<str> = tokenise(input)?
+            let out: std.bytes.Bytes = std.bytes.Bytes.new()
+            for w in tokens {
+                out.push_str(capitalize(w)?)
+            }
+            bytes_to_str(out)?
+        },
+        "snakeCase" => std.text.join(tokenise(input)?, "_"),
+        "kebabCase" => std.text.join(tokenise(input)?, "-"),
+        "jsonBeautify" => json_beautify(input)?,
+        "jsonMinify" => json_minify(input)?,
+        "urlEncode" => url_encode(input)?,
+        "urlDecode" => url_decode(input)?,
+        "xmlEncode" => cf_xml_escape(input)?,
+        "xmlDecode" => cf_xml_unescape(input)?,
+
+        // Formerly subprocess transforms now running in-process
+        "base64Encode" => std.enc.base64_str(input, .Standard),
+        "base64Decode" => base64_decode(input)?,
+        "sha256Encode" => {
+            let digest: [u8; 32] = std.crypto.sha256(input)
+            std.enc.hex_str(digest)
+        },
+        "sha512Encode" => {
+            let digest: [u8; 64] = std.crypto.sha512(input)
+            std.enc.hex_str(digest)
+        },
+        "md5Encode" => {
+            let digest: [u8; 16] = std.crypto.md5(input)
+            std.enc.hex_str(digest)
+        },
+        "rot13Encode" => rot13(input),
+
+        // Subprocess-backed transforms (exact macOS tool parity)
+        "sort" => run_native_command(input, 0u32)?,
+        "sortReverse" => run_native_command(input, 1u32)?,
+        "randomiseLines" => run_native_command(input, 2u32)?,
+        "htmlEncode" => run_native_command(input, 3u32)?,
+        "htmlDecode" => run_native_command(input, 4u32)?,
+
+        // CoreFoundation / ICU transforms (28)
+        "xmlHexEscape" => cf_apply_transform(input, 0u32, false)?,
+        "xmlHexUnescape" => cf_apply_transform(input, 0u32, true)?,
+        "unicodeCharToName" => cf_apply_transform(input, 1u32, false)?,
+        "unicodeNameToChar" => cf_apply_transform(input, 1u32, true)?,
+        "stripDiacritics" => cf_apply_transform(input, 2u32, false)?,
+        "stripCombiningMarks" => cf_apply_transform(input, 3u32, false)?,
+        "transliterateToLatin" => cf_apply_transform(input, 4u32, false)?,
+        "latinToArabic" => cf_apply_transform(input, 5u32, false)?,
+        "arabicToLatin" => cf_apply_transform(input, 5u32, true)?,
+        "latinToCyrillic" => cf_apply_transform(input, 6u32, false)?,
+        "cyrillicToLatin" => cf_apply_transform(input, 6u32, true)?,
+        "latinToGreek" => cf_apply_transform(input, 7u32, false)?,
+        "greekToLatin" => cf_apply_transform(input, 7u32, true)?,
+        "latinToHangul" => cf_apply_transform(input, 8u32, false)?,
+        "hangulToLatin" => cf_apply_transform(input, 8u32, true)?,
+        "latinToHebrew" => cf_apply_transform(input, 9u32, false)?,
+        "hebrewToLatin" => cf_apply_transform(input, 9u32, true)?,
+        "latinToHiragana" => cf_apply_transform(input, 10u32, false)?,
+        "hiraganaToLatin" => cf_apply_transform(input, 10u32, true)?,
+        "latinToKatakana" => cf_apply_transform(input, 11u32, false)?,
+        "katakanaToLatin" => cf_apply_transform(input, 11u32, true)?,
+        "latinToThai" => cf_apply_transform(input, 12u32, false)?,
+        "thaiToLatin" => cf_apply_transform(input, 12u32, true)?,
+        "hiraganaToKatakana" => cf_apply_transform(input, 13u32, false)?,
+        "katakanaToHiragana" => cf_apply_transform(input, 13u32, true)?,
+        "mandarinToLatin" => cf_apply_transform(input, 14u32, false)?,
+        "cjkFullToHalf" => cf_apply_transform(input, 15u32, false)?,
+        "cjkHalfToFull" => cf_apply_transform(input, 15u32, true)?,
+
+        _ => {
+            fail TransformError { message: "Failed to generate textual output" }
+        },
+    }
+}

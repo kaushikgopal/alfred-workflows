@@ -1,0 +1,26 @@
+namespace media_optimize_convert;
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.is_empty() {
+            emit_alfred_output("Media Optimize & Convert", "Missing subcommand (expected convert-filter, convert-action, optimize-action, or ui).", "")
+            return 0u8
+        }
+        let sub = args[0].clone()
+        let rest: Vec<str> = []
+        for i in 1u64..args.len() {
+            rest.push(args[i].clone())
+        }
+        match sub {
+            "convert-filter" => run_convert_filter(rest.view_of()),
+            "convert-action" => run_convert_action(rest.view_of()),
+            "optimize-action" => run_optimize_action(rest.view_of()),
+            "ui" => run_ui_bridge(rest.view_of()),
+            _ => {
+                emit_alfred_output("Media Optimize & Convert", "Unknown subcommand: $sub", "")
+                1u8
+            },
+        }
+    }
+}

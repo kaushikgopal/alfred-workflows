@@ -1,0 +1,142 @@
+namespace emoji_search
+
+priv fn lightning_item() -> CatalogItem {
+    CatalogItem {
+        uid: "26A1",
+        title: "High Voltage Sign ⚡",
+        subtitle: "Tags: danger, electric, electricity, high, lightning, nature, thunder, thunderbolt, voltage, zap",
+        has_subtitle: true,
+        arg: "⚡",
+        icon_path: "icons/26a1.svg",
+        has_icon: true,
+    }
+}
+
+test "extract_built_in_tags handles comma, spaced, and non-tag subtitles" {
+    let comma: Vec<str> = extract_built_in_tags_from_str("Tags: arrow, right, forward, next, direction")
+    assert(comma.len() == 5)
+    assert(comma[0] == "arrow")
+    assert(comma[4] == "direction")
+
+    let spaced: Vec<str> = extract_built_in_tags_from_str("Tags: arrow up left diagonal northwest")
+    assert(spaced.len() == 5)
+    assert(spaced[0] == "arrow")
+    assert(spaced[4] == "northwest")
+
+    let none: Vec<str> = extract_built_in_tags_from_str("U+017E · Latin Extended-A")
+    assert(none.is_empty())
+}
+
+test "normalize_tag trims, collapses whitespace, and lowercases" {
+    assert(normalize_tag("  Fast   Power  ") == "fast power")
+    assert(normalize_tag("\tQUICK\u{00A0}BOLT\n") == "quick bolt")
+    assert(normalize_tag("   ") == "")
+}
+
+test "add_tags, remove_tag, and reset_tags compose and prune empty entries" {
+    let item: CatalogItem = lightning_item()
+    let r1: AddResult = add_tags(Map.new(), item, " Fast, power , zap , fast ")
+    assert(r1.added.len() == 2)
+    assert(r1.added[0] == "fast")
+    assert(r1.added[1] == "power")
+
+    let r2: RemoveResult = remove_tag(r1.map, item, "fast")
+    assert(r2.removed)
+    assert(r2.map.get_view("⚡") is .Some(ov2) && ov2.add.len() == 1 && ov2.add[0] == "power")
+
+    let r3: RemoveResult = remove_tag(r2.map, item, "danger")
+    assert(r3.removed)
+    assert(r3.map.get_view("⚡") is .Some(ov3) && ov3.remove.len() == 1 && ov3.remove[0] == "danger")
+
+    let r4: AddResult = add_tags(r3.map, item, "danger")
+    assert(r4.added.len() == 1 && r4.added[0] == "danger")
+    assert(r4.map.get_view("⚡") is .Some(ov4) && ov4.add.len() == 1 && ov4.remove.is_empty())
+
+    let r5: RemoveResult = remove_tag(r4.map, item, "power")
+    assert(r5.removed)
+    assert(!r5.map.contains("⚡"))
+
+    let r6: ResetResult = reset_tags(r3.map, "⚡")
+    assert(r6.changed)
+    assert(!r6.map.contains("⚡"))
+}
+
+test "decode_tag_action handles add, remove, reset, and unknown" {
+    assert(decode_tag_action("add:fast,bolt") is .Some(.Add(v)) && v == "fast,bolt")
+    assert(decode_tag_action("remove:fast") is .Some(.Remove(v)) && v == "fast")
+    assert(decode_tag_action("reset") is .Some(.Reset))
+    assert(decode_tag_action("noop").is_none())
+}
+
+test "format_custom_tags_json sorts keys by UTF-16 order and matches pretty 2-space format" {
+    let m: Map<str, TagOverride> = Map.new()
+    m.insert("🧪", TagOverride { add: ["lab"], remove: [] })
+    m.insert("⚡", TagOverride { add: ["quickbolt"], remove: [] })
+    let out: std.bytes.Bytes = format_custom_tags_json(m)
+    let expected: str = "{\n  \"⚡\": {\n    \"add\": [\n      \"quickbolt\"\n    ],\n    \"remove\": []\n  },\n  \"🧪\": {\n    \"add\": [\n      \"lab\"\n    ],\n    \"remove\": []\n  }\n}\n"
+    assert(out.into_str_lossy() == expected)
+
+    let empty_out: std.bytes.Bytes = format_custom_tags_json(Map.new())
+    assert(empty_out.into_str_lossy() == "{}\n")
+}
+
+test "cmp_utf16 matches JavaScript UTF-16 order for BMP private-use vs supplementary" {
+    // U+E000 (0xE000) > U+1F9EA (high surrogate 0xD83E) in UTF-16.
+    assert(cmp_utf16("🧪", "\u{E000}") is .Less)
+    assert(cmp_utf16("⚡", "🧪") is .Less)
+    assert(cmp_utf16("a", "a") is .Equal)
+}
+
+test "parse_custom_tags_bytes supports object and legacy array forms and rejects bad roots" {
+    let ok_bytes: [u8] = "{\"⚡\":{\"add\":[\"Fast\",\"fast\"],\"remove\":[\"Danger\"]},\"ž\":[\"Czech\"]}"
+    let parsed: Result<Map<str, TagOverride>, std.json.Bad> = try {
+        parse_custom_tags_bytes(ok_bytes)?
+    }
+    let .Ok(map) = parsed else { assert(false); return }
+    assert(map.get_view("⚡") is .Some(bolt) && bolt.add.len() == 1 && bolt.add[0] == "fast" && bolt.remove[0] == "danger")
+    assert(map.get_view("ž") is .Some(z) && z.add.len() == 1 && z.add[0] == "czech" && z.remove.is_empty())
+
+    for bad in ["[]", "null", "\"str\"", "{\"a\":"] {
+        let r: Result<Map<str, TagOverride>, std.json.Bad> = try {
+            parse_custom_tags_bytes(bad)?
+        }
+        assert(r.is_err())
+    }
+}
+
+test "push_tag_editor_json handles missing item, errors, add, dup, filter, and reset" {
+    let out: std.bytes.Bytes = std.bytes.Bytes.new()
+    push_tag_editor_json(.None, Map.new(), .None, "", "", mut out)
+    let no_sel: str = out.into_str_lossy()
+    assert(no_sel.contains("\"No emoji selected\""))
+
+    let out2: std.bytes.Bytes = std.bytes.Bytes.new()
+    push_tag_editor_json(.Some(lightning_item()), Map.new(), .Some("Invalid custom tags file"), "", "", mut out2)
+    let broken: str = out2.into_str_lossy()
+    assert(broken == "{\"items\":[{\"title\":\"Could not save tags\",\"subtitle\":\"Invalid custom tags file\",\"valid\":false}]}\n")
+
+    let custom: Map<str, TagOverride> = Map.new()
+    custom.insert("⚡", TagOverride { add: ["fast"], remove: [] })
+    let out3: std.bytes.Bytes = std.bytes.Bytes.new()
+    push_tag_editor_json(.Some(lightning_item()), custom, .None, "", "bolt, speed", mut out3)
+    let add_json: str = out3.into_str_lossy()
+    assert(add_json.contains("\"arg\":\"add:bolt,speed\""))
+    assert(!add_json.contains("\"title\":\"Reset tags to defaults\""))
+
+    let out_empty: std.bytes.Bytes = std.bytes.Bytes.new()
+    push_tag_editor_json(.Some(lightning_item()), custom, .None, "", "", mut out_empty)
+    let empty_json: str = out_empty.into_str_lossy()
+    assert(empty_json.contains("\"title\":\"Reset tags to defaults\""))
+    assert(empty_json.contains("\"subtitle\":\"Custom tag · Hold ⌥↵ to remove\""))
+
+    let out_res: std.bytes.Bytes = std.bytes.Bytes.new()
+    push_tag_editor_json(.Some(lightning_item()), custom, .None, "", "res", mut out_res)
+    let res_json: str = out_res.into_str_lossy()
+    assert(res_json.contains("\"title\":\"Reset tags to defaults\""))
+
+    let out4: std.bytes.Bytes = std.bytes.Bytes.new()
+    push_tag_editor_json(.Some(lightning_item()), custom, .None, "", "zap", mut out4)
+    let dup_json: str = out4.into_str_lossy()
+    assert(dup_json.contains("already on High Voltage Sign ⚡"))
+    assert(dup_json.contains("\"arg\":\"remove:zap\""))
+}

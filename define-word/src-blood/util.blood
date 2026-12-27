@@ -1,0 +1,315 @@
+namespace define_word
+
+priv fn wall_ms() -> i64 needs { std.sys.Clock } {
+    std.sys.Clock.wall().ns / 1_000_000
+}
+
+priv fn is_truthy_env(value: Option<str>, default_value: bool) -> bool {
+    let .Some(raw) = value else { return default_value }
+    let trimmed = raw.trim()
+    if trimmed.is_empty() { return default_value }
+    let low = std.text.ascii_lower_str(trimmed)
+    trimmed != "0" && low != "false"
+}
+
+priv fn is_unreserved_uri(b: u8) -> bool {
+    std.text.is_ascii_alnum(b) ||
+    b == '-' || b == '_' || b == '.' || b == '!' || b == '~' ||
+    b == '*' || b == '\'' || b == '(' || b == ')'
+}
+
+/// Equivalent to JavaScript's encodeURIComponent.
+priv fn encode_uri_component(s: str) -> str {
+    let bytes: [u8] = s
+    let out = std.bytes.Bytes.with_capacity(bytes.len())
+    for i in 0u64..bytes.len() {
+        let b = bytes[i]
+        if is_unreserved_uri(b) {
+            out.push_byte(b)
+        } else {
+            out.push_byte('%')
+            out.push_hex(b.to_u64(), 2, std.enc.Case.Upper)
+        }
+    }
+    out.to_str() ?? ""
+}
+
+/// Equivalent to URLSearchParams value encoding (spaces as '+').
+priv fn encode_query_param(s: str) -> str {
+    let bytes: [u8] = s
+    let out = std.bytes.Bytes.with_capacity(bytes.len())
+    for i in 0u64..bytes.len() {
+        let b = bytes[i]
+        if b == ' ' {
+            out.push_byte('+')
+        } else if std.text.is_ascii_alnum(b) || b == '-' || b == '_' || b == '.' || b == '*' {
+            out.push_byte(b)
+        } else {
+            out.push_byte('%')
+            out.push_hex(b.to_u64(), 2, std.enc.Case.Upper)
+        }
+    }
+    out.to_str() ?? ""
+}
+
+priv fn escape_html(text: str) -> str {
+    let bytes: [u8] = text
+    let out = std.bytes.Bytes.with_capacity(bytes.len())
+    for i in 0u64..bytes.len() {
+        match bytes[i] {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            b => out.push_byte(b),
+        }
+    }
+    out.to_str() ?? ""
+}
+
+priv fn push_json_field_str(mut out: std.bytes.Bytes, key: str, val: str, first: bool) {
+    if !first { out.push_byte(',') }
+    std.json.push_str(mut out, key)
+    out.push_byte(':')
+    std.json.push_str(mut out, val)
+}
+
+priv fn push_json_field_bool(mut out: std.bytes.Bytes, key: str, val: bool, first: bool) {
+    if !first { out.push_byte(',') }
+    std.json.push_str(mut out, key)
+    out.push_byte(':')
+    out.push_str(if val { "true" } else { "false" })
+}
+
+priv fn push_json_field_raw(mut out: std.bytes.Bytes, key: str, raw: str, first: bool) {
+    if !first { out.push_byte(',') }
+    std.json.push_str(mut out, key)
+    out.push_byte(':')
+    out.push_str(raw)
+}
+
+priv fn push_json_str_array(mut out: std.bytes.Bytes, items: Vec<str>) {
+    out.push_byte('[')
+    for i in 0u64..items.len() {
+        if i > 0 { out.push_byte(',') }
+        std.json.push_str(mut out, items[i])
+    }
+    out.push_byte(']')
+}
+
+priv fn sanitize_lock_key(query: str) -> str {
+    let trimmed = std.text.ascii_lower_str(query.trim())
+    let bytes: [u8] = trimmed
+    let out = std.bytes.Bytes.with_capacity(bytes.len())
+    for i in 0u64..bytes.len() {
+        let b = bytes[i]
+        if std.text.is_ascii_alnum(b) || b == '_' || b == '-' {
+            out.push_byte(b)
+        } else {
+            out.push_byte('_')
+        }
+    }
+    out.to_str() ?? ""
+}
+
+priv fn is_ascii_hex_lower(b: u8) -> bool {
+    (b >= '0' && b <= '9') || (b >= 'a' && b <= 'f')
+}
+
+priv fn is_sha256_html_name(name: str) -> bool {
+    if name.len() != 69 { return false }
+    if !name.ends_with(".html") { return false }
+    let bytes: [u8] = name
+    for i in 0u64..64 {
+        if !is_ascii_hex_lower(bytes[i]) { return false }
+    }
+    true
+}
+
+priv fn is_json_name(name: str) -> bool {
+    name.ends_with(".json")
+}
+
+priv fn collapse_spaces(s: str) -> str {
+    let out = std.bytes.Bytes.with_capacity(s.len())
+    let in_space: bool = true
+    let chars = std.text.chars(s)
+    loop {
+        let .Some(c) = chars.next() else { break }
+        if std.text.is_whitespace(c) {
+            if !in_space {
+                out.push_byte(' ')
+                in_space = true
+            }
+        } else {
+            let tmp: str = ""
+            std.text.push_char(mut tmp, c)
+            out.push_str(tmp)
+            in_space = false
+        }
+    }
+    let result = out.to_str() ?? ""
+    result.trim()
+}
+
+/// Replaces curly right apostrophe (U+2019) with ASCII '\'' and normalizes whitespace.
+priv fn normalize_curly_apostrophe(s: str) -> str {
+    s.replace("\u{2019}", "'")
+}
+
+priv fn is_combining_mark(c: u32) -> bool {
+    // Unicode combining diacritical marks & common extending marks
+    (c >= 0x0300 && c <= 0x036F) ||
+    (c >= 0x1AB0 && c <= 0x1AFF) ||
+    (c >= 0x1DC0 && c <= 0x1DFF) ||
+    (c >= 0x20D0 && c <= 0x20FF) ||
+    (c >= 0xFE20 && c <= 0xFE2F)
+}
+
+priv fn is_letter_or_mark(c: std.text.Char) -> bool {
+    std.text.is_alphabetic(c) || is_combining_mark(c)
+}
+
+/// Extracts contiguous sequences of Unicode letters/marks (\p{L}\p{M}+).
+priv fn extract_word_tokens(text: str) -> Vec<str> {
+    let tokens: Vec<str> = []
+    let cur: str = ""
+    let chars = std.text.chars(text)
+    loop {
+        let .Some(c) = chars.next() else { break }
+        if is_letter_or_mark(c) {
+            std.text.push_char(mut cur, c)
+        } else if !cur.is_empty() {
+            tokens.push(cur)
+            cur = ""
+        }
+    }
+    if !cur.is_empty() {
+        tokens.push(cur)
+    }
+    tokens
+}
+
+/// Lowercases a string using std.text.lower and normalizes curly apostrophe + whitespace.
+priv fn normalize_text(s: str) -> str {
+    let low = std.text.lower(s)
+    collapse_spaces(normalize_curly_apostrophe(low))
+}
+
+/// Joins strings with a separator.
+priv fn join_strs(items: Vec<str>, sep: str) -> str {
+    std.text.join(items, sep)
+}
+
+/// Returns a human-readable message for IoError.
+priv fn io_error_msg(e: std.sys.IoError) -> str {
+    let kind_str = match e.kind {
+        .NotFound => "not found",
+        .Denied => "permission denied",
+        .Exists => "already exists",
+        .NotDir => "not a directory",
+        .IsDir => "is a directory",
+        .Invalid => "invalid",
+        .NotEmpty => "directory not empty",
+        .TimedOut => "timed out",
+        .BrokenPipe => "broken pipe",
+        .UnexpectedEof => "unexpected EOF",
+        .WouldBlock => "would block",
+        .NotPermitted => "not permitted",
+        .Other { code } => "OS error $code",
+    }
+    if e.path.is_empty() { kind_str } else { "${e.path}: $kind_str" }
+}
+
+/// Performs an HTTPS/HTTP GET via /usr/bin/curl (using macOS system TLS, never Blood's unaudited TLS).
+/// Returns `.Some(body)` on HTTP 2xx success, `.None` on network/timeout/non-2xx failure.
+priv fn curl_get(
+    url: str,
+    user_agent: str,
+    max_time_secs: str,
+) -> Option<str> needs { std.sys.Process } {
+    let args: Vec<str> = [
+        "-fsSL",
+        "--max-time",
+        max_time_secs.clone(),
+        "-A",
+        user_agent.clone(),
+        url.clone(),
+    ]
+    let cmd = std.sys.Command {
+        program: "/usr/bin/curl",
+        args,
+        cwd: "",
+        stdout: .Capture,
+        stderr: .Null,
+        timeout_ns: 3_000_000_000u64,
+    }
+    let output = try { std.sys.Process.run_status(cmd)? } catch {
+        std.sys.IoError { .. } => return .None,
+    }
+    if output.timed_out { return .None }
+    match output.status {
+        .Code { code } => if code == 0 { .Some(output.stdout) } else { .None },
+        _ => .None,
+    }
+}
+
+priv fn alfred_error_json(title: str, subtitle: str) -> str {
+    let out = std.bytes.Bytes.with_capacity(128)
+    out.push_str(r#"{"items":[{"title":"#)
+    std.json.push_str(mut out, title)
+    out.push_str(r#","subtitle":"#)
+    std.json.push_str(mut out, subtitle)
+    out.push_str(r#","valid":false}]}"#)
+    out.to_str() ?? r#"{"items":[]}"#
+}
+
+priv fn json_obj_field_view(v: view std.json.Value, key: str) -> Option<view std.json.Value> {
+    match v {
+        .Object { keys, values } => {
+            for i in 0u64..keys.len() {
+                if keys.get(i) == key {
+                    return .Some(values.get(i))
+                }
+            }
+            .None
+        },
+        _ => .None,
+    }
+}
+
+priv fn json_obj_str(v: view std.json.Value, key: str) -> Option<str> {
+    let .Some(fv) = json_obj_field_view(v, key) else { return .None }
+    match fv {
+        .Str { value } => .Some(value.clone()),
+        _ => .None,
+    }
+}
+
+priv fn json_obj_bool(v: view std.json.Value, key: str) -> Option<bool> {
+    let .Some(fv) = json_obj_field_view(v, key) else { return .None }
+    match fv {
+        .Bool { value } => .Some(value),
+        _ => .None,
+    }
+}
+
+priv fn json_obj_i64(v: view std.json.Value, key: str) -> Option<i64> {
+    let .Some(fv) = json_obj_field_view(v, key) else { return .None }
+    match fv {
+        .Number { value } => (try std.num.parse_i64(value.text)).ok(),
+        _ => .None,
+    }
+}
+
+priv fn json_obj_f64(v: view std.json.Value, key: str) -> Option<f64> {
+    let .Some(fv) = json_obj_field_view(v, key) else { return .None }
+    match fv {
+        .Number { value } => (try std.num.parse_f64(value.text)).ok(),
+        _ => .None,
+    }
+}
+
+priv fn json_has_key(v: view std.json.Value, key: str) -> bool {
+    json_obj_field_view(v, key).is_some()
+}

@@ -1,0 +1,18 @@
+namespace media_optimize_convert;
+
+pub fn run_batch(
+    paths: [str],
+    config: OperationConfig,
+    tools: AvailableTools,
+    dry_run_measure: bool,
+    exists_fn: |str| -> bool,
+) -> BatchRun needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    let items = probe_media_batch(paths, tools.clone())
+    let plans = plan_batch(items.view_of(), config.clone(), tools.clone(), exists_fn)
+    if config.mode == .Convert && config.target_format == "pdf" {
+        let result = execute_pdf_batch(plans.view_of(), config, tools, dry_run_measure)
+        return .Pdf { items, plans, result }
+    }
+    let results = execute_batch(plans.view_of(), config, tools, dry_run_measure)
+    .Items { items, plans, results }
+}

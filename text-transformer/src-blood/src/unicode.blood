@@ -1,0 +1,167 @@
+namespace text_transformer;
+
+/// Exact ECMA-262 `\s` (WhiteSpace + LineTerminator).
+/// Includes Tab, LF, VT, FF, CR, Space, NBSP, Ogham space mark,
+/// En quad..Hair space, LS (U+2028), PS (U+2029), NNBSP, MMSP, IDSP, BOM (U+FEFF).
+pub fn is_js_whitespace(cp: u32) -> bool {
+    if cp <= 32u32 {
+        cp == 32u32 || (cp >= 9u32 && cp <= 13u32)
+    } else if cp < 160u32 {
+        false
+    } else if cp == 160u32 || cp == 5760u32 || cp == 8239u32 || cp == 8287u32 || cp == 12288u32 || cp == 65279u32 {
+        true
+    } else if cp >= 8192u32 && cp <= 8202u32 {
+        true
+    } else {
+        cp == 8232u32 || cp == 8233u32
+    }
+}
+
+/// ECMA-262 `[^\S\r\n]`: whitespace except CR (13) and LF (10).
+pub fn is_horizontal_ws(cp: u32) -> bool {
+    is_js_whitespace(cp) && cp != 10u32 && cp != 13u32
+}
+
+/// `[^\S\r\n\u2028\u2029]`: whitespace except CR, LF, LS, PS.
+pub fn is_inline_ws(cp: u32) -> bool {
+    is_js_whitespace(cp) && cp != 10u32 && cp != 13u32 && cp != 8232u32 && cp != 8233u32
+}
+
+/// Exact JS `String.prototype.trimEnd()`.
+pub fn js_trim_end(s: str) -> str {
+    let n: u64 = s.len()
+    let end: u64 = n
+    let i: u64 = 0u64
+    while i < n {
+        let d: std.text.Decoded = std.text.decode_char(s, i)
+        if !is_js_whitespace(d.c) {
+            end = i + d.len
+        }
+        i += d.len
+    }
+    if end == 0u64 {
+        return ""
+    }
+    if end == n {
+        return s.clone()
+    }
+    s[0..end].clone()
+}
+
+/// Exact JS `String.prototype.trim()` (returns true if trimmed length is 0).
+pub fn is_js_blank(s: str) -> bool {
+    let n: u64 = s.len()
+    let i: u64 = 0u64
+    while i < n {
+        let d: std.text.Decoded = std.text.decode_char(s, i)
+        if !is_js_whitespace(d.c) {
+            return false
+        }
+        i += d.len
+    }
+    true
+}
+
+/// Exact JS `String.prototype.trim()`.
+pub fn js_trim(s: str) -> str {
+    let n: u64 = s.len()
+    let start: u64 = n
+    let end: u64 = 0u64
+    let i: u64 = 0u64
+    while i < n {
+        let d: std.text.Decoded = std.text.decode_char(s, i)
+        if !is_js_whitespace(d.c) {
+            if start == n {
+                start = i
+            }
+            end = i + d.len
+        }
+        i += d.len
+    }
+    if start == n {
+        return ""
+    }
+    if start == 0u64 && end == n {
+        return s.clone()
+    }
+    s[start..end].clone()
+}
+
+pub fn trim_trailing_horizontal(s: str) -> str {
+    let n: u64 = s.len()
+    let end: u64 = 0u64
+    let i: u64 = 0u64
+    while i < n {
+        let d: std.text.Decoded = std.text.decode_char(s, i)
+        if !is_horizontal_ws(d.c) {
+            end = i + d.len
+        }
+        i += d.len
+    }
+    if end == 0u64 {
+        return ""
+    }
+    if end == n {
+        return s.clone()
+    }
+    s[0..end].clone()
+}
+
+pub fn trim_horizontal(s: str) -> str {
+    let n: u64 = s.len()
+    let start: u64 = n
+    let end: u64 = 0u64
+    let i: u64 = 0u64
+    while i < n {
+        let d: std.text.Decoded = std.text.decode_char(s, i)
+        if !is_horizontal_ws(d.c) {
+            if start == n {
+                start = i
+            }
+            end = i + d.len
+        }
+        i += d.len
+    }
+    if start == n {
+        return ""
+    }
+    if start == 0u64 && end == n {
+        return s.clone()
+    }
+    s[start..end].clone()
+}
+
+/// Drops `count` leading Unicode code points (for whitespace-only prefixes,
+/// each code point is BMP so this matches UTF-16 `.slice(count)`).
+pub fn drop_leading_chars(s: str, count: u64) -> str {
+    let n: u64 = s.len()
+    let i: u64 = 0u64
+    let dropped: u64 = 0u64
+    while i < n && dropped < count {
+        let d: std.text.Decoded = std.text.decode_char(s, i)
+        i += d.len
+        dropped += 1u64
+    }
+    if i >= n {
+        ""
+    } else if i == 0u64 {
+        s.clone()
+    } else {
+        s[i..n].clone()
+    }
+}
+
+pub fn count_leading_horizontal_ws(s: str) -> u64 {
+    let n: u64 = s.len()
+    let i: u64 = 0u64
+    let count: u64 = 0u64
+    while i < n {
+        let d: std.text.Decoded = std.text.decode_char(s, i)
+        if !is_horizontal_ws(d.c) {
+            return count
+        }
+        i += d.len
+        count += 1u64
+    }
+    count
+}

@@ -1,0 +1,150 @@
+namespace media_optimize_convert;
+
+fn is_format_token_char(b: u8) -> bool {
+    std.text.is_ascii_alnum(b) || b == '_' || b == '-'
+}
+
+pub fn match_format_token(token: str) -> Option<str> {
+    let lower = std.text.ascii_lower_str(token)
+    if !lower.starts_with("format:") {
+        return .None
+    }
+    let rest = lower[7..lower.len()]
+    if rest.is_empty() {
+        return .None
+    }
+    let bytes: [u8] = rest
+    for b in bytes {
+        if !is_format_token_char(b) {
+            return .None
+        }
+    }
+    .Some(rest.clone())
+}
+
+pub fn split_raw_args(raw_args: [str]) -> Vec<str> {
+    let out: Vec<str> = []
+    for item in raw_args {
+        if item.is_empty() {
+            continue
+        }
+        let stripped = item.trim()
+        if stripped.starts_with("[") && stripped.ends_with("]") {
+            let parsed_arr = false
+            let cur = std.json.Cursor.new(stripped)
+            if (try cur.kind()) is .Ok(.Array) {
+                let c = cur
+                let ok = true
+                let tmp: Vec<str> = []
+                loop {
+                    match (try c.next_elem()) {
+                        .Ok(.Some(elem)) => {
+                            if (try elem.as_str()) is .Ok(s) {
+                                let t = s.trim()
+                                if !t.is_empty() {
+                                    tmp.push(t)
+                                }
+                            }
+                        },
+                        .Ok(.None) => break,
+                        .Err(_) => {
+                            ok = false
+                            break
+                        },
+                    }
+                }
+                if ok {
+                    out.append_move(move tmp)
+                    parsed_arr = true
+                }
+            }
+            if parsed_arr {
+                continue
+            }
+        }
+        if item.contains("\t") {
+            for part in item.split("\t") {
+                let t = part.trim()
+                if !t.is_empty() {
+                    out.push(t)
+                }
+            }
+        } else {
+            out.push(item.clone())
+        }
+    }
+    out
+}
+
+pub fn extract_requested_format(raw_args: [str]) -> Option<str> {
+    let tokens = split_raw_args(raw_args)
+    for tok in tokens {
+        if match_format_token(tok) is .Some(fmt) {
+            return .Some(fmt)
+        }
+    }
+    .None
+}
+
+pub fn parse_file_args(raw_args: [str]) -> Vec<str> {
+    let tokens = split_raw_args(raw_args)
+    let seen: Set<str> = Set.new()
+    let unique: Vec<str> = []
+    for tok in tokens {
+        if match_format_token(tok).is_some() {
+            continue
+        }
+        if !seen.contains(tok) {
+            let _ = seen.insert(tok.clone())
+            unique.push(tok.clone())
+        }
+    }
+    unique
+}
+
+pub fn parse_bool(val: str, default_val: bool) -> bool {
+    if val.is_empty() {
+        return default_val
+    }
+    let s = std.text.ascii_lower_str(val.trim())
+    if s.is_empty() {
+        return default_val
+    }
+    s == "1" || s == "true" || s == "yes" || s == "on"
+}
+
+pub fn parse_format(val: str) -> str {
+    if val.is_empty() {
+        return "webp"
+    }
+    let s = val.trim()
+    if s.starts_with("{") && s.ends_with("}") {
+        let cur = std.json.Cursor.new(s)
+        if (try cur.opt_str("value")) is .Ok(.Some(v)) {
+            if !v.is_empty() {
+                return std.text.ascii_lower_str(v)
+            }
+        }
+    }
+    std.text.ascii_lower_str(s)
+}
+
+pub fn parse_quality(val: str, fmt: str) -> Option<u64> {
+    let trimmed = val.trim()
+    if !trimmed.is_empty() {
+        if (try std.num.parse_f64(trimmed)) is .Ok(f) {
+            if std.f64.is_finite(f) {
+                let t = std.f64.trunc(f)
+                let clamped = if t < 1.0 {
+                    1u64
+                } else if t > 100.0 {
+                    100u64
+                } else {
+                    t.to_u64()
+                }
+                return .Some(clamped)
+            }
+        }
+    }
+    default_quality(fmt)
+}

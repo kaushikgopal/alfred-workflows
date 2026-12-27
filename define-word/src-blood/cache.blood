@@ -1,0 +1,48 @@
+namespace define_word
+
+const MAX_CACHE_ENTRIES: u64 = 200
+
+struct CacheEntry {
+    name: str
+    mtime_ns: i64
+}
+
+/// Evicts oldest matching cache entries past MAX_CACHE_ENTRIES while protecting `active`.
+priv fn trim_cache(
+    dir: str,
+    matches: str -> bool,
+    active: Set<str>,
+) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let entries = std.sys.Fs.list(dir)?
+    let matching: Vec<str> = []
+    for i in 0u64..entries.len() {
+        let name = entries[i].name
+        if matches(name) {
+            matching.push(name.clone())
+        }
+    }
+    if matching.len() <= MAX_CACHE_ENTRIES {
+        return
+    }
+    let excess: u64 = matching.len() - MAX_CACHE_ENTRIES
+
+    let stale: Vec<CacheEntry> = []
+    for i in 0u64..matching.len() {
+        let name = matching[i]
+        if active.contains(name) { continue }
+        let full = std.path.join(dir, name)
+        let mtime_ns: i64 = match try std.sys.Fs.stat(full) {
+            .Ok(st) => st.modified.ns,
+            .Err(_) => 0i64,
+        }
+        stale.push(CacheEntry { name: name.clone(), mtime_ns })
+    }
+
+    stale.sort_by { a, b => a.mtime_ns.cmp(b.mtime_ns) }
+
+    let to_remove: u64 = if excess < stale.len() { excess } else { stale.len() }
+    for i in 0u64..to_remove {
+        let full = std.path.join(dir, stale[i].name)
+        let _ = try std.sys.Fs.remove(full)
+    }
+}

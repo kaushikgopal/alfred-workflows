@@ -1,0 +1,758 @@
+namespace media_optimize_convert;
+
+pub fn build_gs_optimize_args(
+    src: str,
+    dst: str,
+    quality: Option<u64>,
+    lossless: bool,
+) -> Vec<str> {
+    let args: Vec<str> = [
+        "-sDEVICE=pdfwrite",
+        "-dCompatibilityLevel=1.4",
+        "-dNOPAUSE",
+        "-dQUIET",
+        "-dBATCH",
+        "-dSAFER",
+        "-dDetectDuplicateImages=true",
+        "-dCompressFonts=true",
+        "-dSubsetFonts=true",
+    ]
+    if lossless {
+        args.push("-dPDFSETTINGS=/default")
+        args.push("-dDownsampleColorImages=false")
+        args.push("-dDownsampleGrayImages=false")
+        args.push("-dDownsampleMonoImages=false")
+    } else {
+        let preset = match quality {
+            .Some(q) if q >= 90 => "/printer",
+            .Some(q) if q < 70 => "/screen",
+            _ => "/ebook",
+        }
+        args.push("-dPDFSETTINGS=$preset")
+    }
+    args.push("-sOutputFile=$dst")
+    args.push(src.clone())
+    args
+}
+
+pub fn push_magick_strip_metadata_keep_icc(mut cmd: Vec<str>) {
+    cmd.push("+profile")
+    cmd.push("exif,xmp,iptc")
+    let props: Vec<str> = [
+        "comment", "label", "caption", "Author", "Title", "Description",
+        "Copyright", "Software", "Source", "Disclaimer", "Warning", "Comment",
+        "Creation Time",
+    ]
+    for name in props {
+        cmd.push("+set")
+        cmd.push(name.clone())
+    }
+    cmd.push("-define")
+    cmd.push("png:exclude-chunk=tEXt,iTXt,eXIf,tIME")
+}
+
+fn h264_crf(quality: u64) -> u64 {
+    let c = if quality < 1 { 1u64 } else if quality > 100 { 100u64 } else { quality }
+    std.f64.round(51.0 - (c.to_f64() / 100.0) * 35.0).to_u64()
+}
+
+fn vp9_crf(quality: u64) -> u64 {
+    let c = if quality < 1 { 1u64 } else if quality > 100 { 100u64 } else { quality }
+    std.f64.round(63.0 - (c.to_f64() / 100.0) * 41.0).to_u64()
+}
+
+pub fn build_ffmpeg_args(
+    src: str,
+    dst: str,
+    dst_fmt: str,
+    quality: Option<u64>,
+    lossless: bool,
+    keep_metadata: bool,
+) -> Vec<str> {
+    let args: Vec<str> = ["-y", "-i", src.clone()]
+    if dst_fmt == "gif" {
+        args.push("-vf")
+        args.push("fps=15,scale='min(800,iw)':-1:flags=lanczos,split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=5")
+        args.push("-loop")
+        args.push("0")
+    } else if dst_fmt == "webp" {
+        args.push("-vf")
+        args.push("fps=15,scale='min(800,iw)':-1:flags=lanczos")
+        args.push("-c:v")
+        args.push("libwebp")
+        args.push("-lossless")
+        args.push(if lossless { "1" } else { "0" })
+        if !lossless {
+            let q = quality ?? 86u64
+            args.push("-q:v")
+            args.push("$q")
+        }
+        args.push("-loop")
+        args.push("0")
+        args.push("-an")
+    } else if dst_fmt == "webm" {
+        args.push("-c:v")
+        args.push("libvpx-vp9")
+        if lossless {
+            args.push("-lossless")
+            args.push("1")
+        } else {
+            let crf = vp9_crf(quality ?? 80u64)
+            args.push("-crf")
+            args.push("$crf")
+            args.push("-b:v")
+            args.push("0")
+        }
+        args.push("-row-mt")
+        args.push("1")
+        args.push("-deadline")
+        args.push("good")
+        args.push("-cpu-used")
+        args.push("2")
+        args.push("-pix_fmt")
+        args.push("yuv420p")
+        args.push("-c:a")
+        args.push("libopus")
+        args.push("-b:a")
+        args.push("128k")
+    } else {
+        let crf = if lossless { 0u64 } else { h264_crf(quality ?? 80u64) }
+        args.push("-vf")
+        args.push("scale=trunc(iw/2)*2:trunc(ih/2)*2")
+        args.push("-c:v")
+        args.push("libx264")
+        args.push("-crf")
+        args.push("$crf")
+        args.push("-preset")
+        args.push("medium")
+        args.push("-pix_fmt")
+        args.push("yuv420p")
+        if dst_fmt == "mp4" || dst_fmt == "mov" {
+            args.push("-movflags")
+            args.push("+faststart")
+        }
+        args.push("-c:a")
+        args.push("aac")
+        args.push("-b:a")
+        args.push("128k")
+    }
+
+    if keep_metadata {
+        args.push("-map_metadata")
+        args.push("0")
+    } else {
+        args.push("-map_metadata")
+        args.push("-1")
+        args.push("-map_metadata:s")
+        args.push("-1")
+    }
+    args.push(dst.clone())
+    args
+}
+
+fn sips_convert(
+    sips_bin: str,
+    src: str,
+    dst: str,
+    target_fmt: str,
+    quality: Option<u64>,
+    lossless: bool,
+) -> (bool, str) needs { std.sys.Process } {
+    let args: Vec<str> = ["-s", "format", target_fmt.clone()]
+    if target_fmt == "jpeg" || target_fmt == "heic" || target_fmt == "avif" {
+        if lossless && (target_fmt == "heic" || target_fmt == "avif") {
+            args.push("-s")
+            args.push("formatOptions")
+            args.push("100")
+        } else if quality is .Some(q) {
+            args.push("-s")
+            args.push("formatOptions")
+            args.push("$q")
+        }
+    }
+    args.push(src.clone())
+    args.push("--out")
+    args.push(dst.clone())
+    let (code, err) = run_command(sips_bin, args)
+    (code == 0, err)
+}
+
+pub fn encode_to_temp(
+    plan: PlannedItem,
+    config: OperationConfig,
+    tools: AvailableTools,
+    work_dir: str,
+) -> (Option<str>, Option<str>) needs { std.sys.Fs, std.sys.Process } {
+    let src = plan.source.path
+    let src_fmt = plan.source.format_name
+    let dst_fmt = plan.effective_format
+    let raw_ext = extname(plan.output_filename)
+    let ext = if raw_ext.is_empty() { ".$dst_fmt" } else { raw_ext }
+    let tmp_out = join_path(work_dir, "out$ext")
+    let keep_exif = config.keep_exif
+
+    // 0a. PDF best-effort optimization -> gs (or qpdf fallback)
+    if plan.source.media_kind == .Pdf && dst_fmt == "pdf" {
+        if !keep_exif {
+            return (.None, .Some("Cannot guarantee metadata removal when optimizing a PDF"))
+        }
+        if tools.gs is .Some(gs_bin) {
+            let args = build_gs_optimize_args(src, tmp_out, plan.quality, plan.lossless)
+            let (code, err) = run_command(gs_bin, args)
+            if code == 0 && path_exists_fs(tmp_out) {
+                return (.Some(tmp_out), .None)
+            }
+            return (.None, .Some(if err.is_empty() { "Ghostscript PDF optimization failed" } else { err }))
+        }
+        if tools.qpdf is .Some(qpdf_bin) {
+            let args: Vec<str> = [
+                "--object-streams=generate",
+                "--recompress-flate",
+                "--compression-level=9",
+                src.clone(),
+                tmp_out.clone(),
+            ]
+            let (code, err) = run_command(qpdf_bin, args)
+            if (code == 0 || code == 3) && path_exists_fs(tmp_out) {
+                return (.Some(tmp_out), .None)
+            }
+            return (.None, .Some(if err.is_empty() { "qpdf optimization failed" } else { err }))
+        }
+        return (.None, .Some("PDF optimization requires Ghostscript (brew install ghostscript)"))
+    }
+
+    // 0b. Video source -> ffmpeg
+    if plan.source.media_kind == .Video {
+        let ffmpeg_bin = match tools.ffmpeg {
+            .Some(b) => b,
+            .None => {
+                let h = missing_hint("ffmpeg")
+                return (.None, .Some("Video conversion requires ffmpeg. $h"))
+            },
+        }
+        let args = build_ffmpeg_args(src, tmp_out, dst_fmt, plan.quality, plan.lossless, keep_exif)
+        let (code, err) = run_command(ffmpeg_bin, args)
+        if code == 0 {
+            return (.Some(tmp_out), .None)
+        }
+        return (.None, .Some(if err.is_empty() { "ffmpeg failed" } else { err }))
+    }
+
+    // 1. Animated GIF -> WebP via gif2webp (or magick)
+    if dst_fmt == "webp" && plan.source.is_animated && src_fmt == "gif" {
+        if tools.gif2webp is .Some(bin) {
+            let args: Vec<str> = ["-quiet", "-mt"]
+            if plan.lossless {
+                args.push("-lossless")
+            } else {
+                let q = plan.quality ?? 86u64
+                args.push("-lossy")
+                args.push("-q")
+                args.push("$q")
+            }
+            args.push(src.clone())
+            args.push("-o")
+            args.push(tmp_out.clone())
+            let (code, err) = run_command(bin, args)
+            if code == 0 {
+                return (.Some(tmp_out), .None)
+            }
+            return (.None, .Some(if err.is_empty() { "gif2webp failed" } else { err }))
+        }
+        if tools.magick is .Some(bin) {
+            let args: Vec<str> = [src.clone()]
+            if !keep_exif {
+                args.push("-strip")
+            }
+            if plan.lossless {
+                args.push("-define")
+                args.push("webp:lossless=true")
+            } else {
+                let q = plan.quality ?? 86u64
+                args.push("-quality")
+                args.push("$q")
+            }
+            args.push(tmp_out.clone())
+            let (code, err) = run_command(bin, args)
+            if code == 0 {
+                return (.Some(tmp_out), .None)
+            }
+            return (.None, .Some(if err.is_empty() { "magick failed" } else { err }))
+        }
+    }
+
+    // 2. Target WebP (still or animated WebP)
+    if dst_fmt == "webp" {
+        if plan.source.is_animated {
+            if tools.magick is .Some(bin) {
+                let args: Vec<str> = [src.clone()]
+                if !keep_exif {
+                    args.push("-strip")
+                }
+                if plan.lossless {
+                    args.push("-define")
+                    args.push("webp:lossless=true")
+                } else {
+                    let q = plan.quality ?? 86u64
+                    args.push("-quality")
+                    args.push("$q")
+                }
+                args.push(tmp_out.clone())
+                let (code, err) = run_command(bin, args)
+                if code == 0 {
+                    return (.Some(tmp_out), .None)
+                }
+                return (.None, .Some(if err.is_empty() { "magick failed" } else { err }))
+            }
+        }
+
+        if tools.cwebp is .Some(cwebp_bin) {
+            let cwebp_input = src.clone()
+            if src_fmt != "png" && src_fmt != "jpeg" && src_fmt != "tiff" && src_fmt != "webp" {
+                let decoded_png = join_path(work_dir, "decoded.png")
+                if src_fmt == "svg" {
+                    if tools.magick is .Some(mb) {
+                        let (code, err) = run_command(mb, ["-background", "none", src.clone(), decoded_png.clone()])
+                        if code != 0 {
+                            return (.None, .Some(if err.is_empty() { "Failed to rasterize SVG" } else { err }))
+                        }
+                    }
+                } else if tools.sips is .Some(sb) {
+                    let (ok, err) = sips_convert(sb, src, decoded_png, "png", .None, true)
+                    if !ok {
+                        return (.None, .Some(if err.is_empty() { "Failed to decode source image" } else { err }))
+                    }
+                } else if tools.magick is .Some(mb) {
+                    let (code, err) = run_command(mb, [src.clone(), decoded_png.clone()])
+                    if code != 0 {
+                        return (.None, .Some(if err.is_empty() { "Failed to decode source image" } else { err }))
+                    }
+                }
+                cwebp_input = decoded_png
+            }
+
+            if !keep_exif && src_fmt == "jpeg" {
+                if tools.magick is .Some(mb) {
+                    let oriented_png = join_path(work_dir, "oriented.png")
+                    let (code, _) = run_command(mb, [src.clone(), "-auto-orient", oriented_png.clone()])
+                    if code == 0 {
+                        cwebp_input = oriented_png
+                    }
+                }
+            }
+
+            let args: Vec<str> = ["-quiet", "-mt", "-m", "4"]
+            if plan.lossless {
+                args.push("-lossless")
+            } else {
+                let q = plan.quality ?? 86u64
+                args.push("-q")
+                args.push("$q")
+                args.push("-alpha_q")
+                args.push("95")
+            }
+            args.push("-metadata")
+            args.push(if keep_exif { "all" } else { "icc" })
+            args.push(cwebp_input)
+            args.push("-o")
+            args.push(tmp_out.clone())
+            let (code, err) = run_command(cwebp_bin, args)
+            if code == 0 {
+                return (.Some(tmp_out), .None)
+            }
+            return (.None, .Some(if err.is_empty() { "cwebp failed" } else { err }))
+        }
+
+        if tools.magick is .Some(bin) {
+            let args: Vec<str> = [src.clone()]
+            if !keep_exif {
+                args.push("-auto-orient")
+                args.push("-strip")
+            }
+            if plan.lossless {
+                args.push("-define")
+                args.push("webp:lossless=true")
+            } else {
+                let q = plan.quality ?? 86u64
+                args.push("-quality")
+                args.push("$q")
+            }
+            args.push(tmp_out.clone())
+            let (code, err) = run_command(bin, args)
+            if code == 0 {
+                return (.Some(tmp_out), .None)
+            }
+            return (.None, .Some(if err.is_empty() { "magick failed" } else { err }))
+        }
+
+        return (.None, .Some("No WebP encoder available (brew install webp)"))
+    }
+
+    // 3. PNG optimization (PNG -> PNG)
+    if dst_fmt == "png" && src_fmt == "png" {
+        if tools.oxipng is .Some(bin) {
+            let args: Vec<str> = ["-o", "4", "--quiet"]
+            if !keep_exif {
+                args.push("--strip")
+                args.push("safe")
+            }
+            args.push("--out")
+            args.push(tmp_out.clone())
+            args.push(src.clone())
+            let (code, err) = run_command(bin, args)
+            if code == 0 {
+                return (.Some(tmp_out), .None)
+            }
+            return (.None, .Some(if err.is_empty() { "oxipng failed" } else { err }))
+        }
+        if tools.magick is .Some(bin) {
+            let args: Vec<str> = [src.clone()]
+            if !keep_exif {
+                push_magick_strip_metadata_keep_icc(mut args)
+            }
+            args.push("-define")
+            args.push("png:compression-level=9")
+            args.push("-define")
+            args.push("png:compression-strategy=1")
+            args.push(tmp_out.clone())
+            let (code, err) = run_command(bin, args)
+            if code == 0 {
+                return (.Some(tmp_out), .None)
+            }
+            return (.None, .Some(if err.is_empty() { "magick PNG compression failed" } else { err }))
+        }
+    }
+
+    // 4. SVG input -> any raster format via magick
+    if src_fmt == "svg" {
+        let mb = match tools.magick {
+            .Some(b) => b,
+            .None => return (.None, .Some("ImageMagick required for SVG input (brew install imagemagick)")),
+        }
+        let args: Vec<str> = ["-background", if dst_fmt == "jpeg" { "white" } else { "none" }, src.clone()]
+        if dst_fmt == "jpeg" {
+            args.push("-alpha")
+            args.push("remove")
+            args.push("-alpha")
+            args.push("off")
+        }
+        if !keep_exif {
+            args.push("-strip")
+        }
+        if plan.quality is .Some(q) && !plan.lossless {
+            args.push("-quality")
+            args.push("$q")
+        }
+        args.push(tmp_out.clone())
+        let (code, err) = run_command(mb, args)
+        if code == 0 {
+            return (.Some(tmp_out), .None)
+        }
+        return (.None, .Some(if err.is_empty() { "magick SVG conversion failed" } else { err }))
+    }
+
+    // 5. Transparent image -> JPEG: flatten cleanly onto white
+    if dst_fmt == "jpeg" && plan.source.has_alpha {
+        if tools.magick is .Some(mb) {
+            let q = plan.quality ?? 85u64
+            let args: Vec<str> = [
+                src.clone(),
+                "-auto-orient",
+                "-background", "white",
+                "-alpha", "remove",
+                "-alpha", "off",
+                "-quality", "$q",
+            ]
+            if !keep_exif {
+                push_magick_strip_metadata_keep_icc(mut args)
+            }
+            args.push(tmp_out.clone())
+            let (code, err) = run_command(mb, args)
+            if code == 0 {
+                return (.Some(tmp_out), .None)
+            }
+            return (.None, .Some(if err.is_empty() { "magick JPEG conversion failed" } else { err }))
+        }
+    }
+
+    // 6. Animated WebP -> GIF via magick
+    if dst_fmt == "gif" && plan.source.is_animated {
+        if tools.magick is .Some(mb) {
+            let args: Vec<str> = [src.clone()]
+            if !keep_exif {
+                args.push("-strip")
+            }
+            args.push(tmp_out.clone())
+            let (code, err) = run_command(mb, args)
+            if code == 0 {
+                return (.Some(tmp_out), .None)
+            }
+            return (.None, .Some(if err.is_empty() { "magick GIF conversion failed" } else { err }))
+        }
+    }
+
+    // 7. Strip profiles and image properties via magick when requested
+    let is_strip_fmt = dst_fmt == "jpeg" || dst_fmt == "png" || dst_fmt == "heic" || dst_fmt == "avif" || dst_fmt == "tiff"
+    if !keep_exif && is_strip_fmt {
+        if tools.magick is .Some(mb) {
+            let args: Vec<str> = [src.clone(), "-auto-orient"]
+            push_magick_strip_metadata_keep_icc(mut args)
+            if plan.quality is .Some(q) && !plan.lossless {
+                args.push("-quality")
+                args.push("$q")
+            }
+            args.push(tmp_out.clone())
+            let (code, err) = run_command(mb, args)
+            if code == 0 {
+                return (.Some(tmp_out), .None)
+            }
+            return (.None, .Some(if err.is_empty() { "Metadata removal failed" } else { err }))
+        }
+    }
+
+    // sips does not guarantee removal of EXIF and other metadata.
+    if !keep_exif {
+        return (.None, .Some("Metadata removal requires ImageMagick for this conversion"))
+    }
+
+    // 8. Native macOS sips
+    if tools.sips is .Some(sb) {
+        let (ok, err) = sips_convert(sb, src, tmp_out, dst_fmt, plan.quality, plan.lossless)
+        if ok {
+            return (.Some(tmp_out), .None)
+        }
+        if tools.magick is .Some(mb) {
+            let args: Vec<str> = [src.clone()]
+            if plan.quality is .Some(q) && !plan.lossless {
+                args.push("-quality")
+                args.push("$q")
+            }
+            args.push(tmp_out.clone())
+            let (code, merr) = run_command(mb, args)
+            if code == 0 {
+                return (.Some(tmp_out), .None)
+            }
+            return (.None, .Some(if !merr.is_empty() { merr } else { err }))
+        }
+        return (.None, .Some(if err.is_empty() { "sips conversion failed" } else { err }))
+    }
+
+    (.None, .Some("No compatible encoder found"))
+}
+
+fn execute_pdf_to_images(
+    plan: PlannedItem,
+    config: OperationConfig,
+    tools: AvailableTools,
+    dry_run_measure: bool,
+    tmp_dir: str,
+) -> ExecutionResult needs { std.sys.Fs, std.sys.Process } {
+    let render_dir = join_path(tmp_dir, "rendered")
+    let (rendered_pngs, render_err) = render_pdf_pages_to_pngs(plan.source.path, render_dir, tools, PDF_RENDER_DPI)
+    if render_err is .Some(re) {
+        return .Failed { plan: plan.clone(), saved_page_paths: [], message: re }
+    }
+    if rendered_pngs.is_empty() {
+        return .Failed { plan: plan.clone(), saved_page_paths: [], message: "No pages could be rendered from PDF" }
+    }
+
+    let dst_fmt = plan.effective_format
+    let target_ext = format_ext(dst_fmt) ?? dst_fmt.clone()
+    let tmp_paths: Vec<str> = []
+
+    for idx in 0u64..rendered_pngs.len() {
+        let png_path = rendered_pngs[idx].clone()
+        if dst_fmt == "png" {
+            tmp_paths.push(png_path)
+            continue
+        }
+        let page_dir = join_path(tmp_dir, "page-$idx")
+        let _ = try std.sys.Fs.make_dir_all(page_dir)
+        let page_src = MediaInfo {
+            path: png_path.clone(),
+            filename: basename(png_path),
+            size_bytes: plan.source.size_bytes,
+            ext: "png",
+            format_name: "png",
+            media_kind: .Image,
+            width: plan.source.width,
+            height: plan.source.height,
+            page_count: .None,
+            duration_sec: .None,
+            has_audio: false,
+            has_alpha: false,
+            is_animated: false,
+            icc_profile: .None,
+            error: .None,
+        }
+        let page_plan = PlannedItem {
+            source: page_src,
+            effective_format: dst_fmt.clone(),
+            output_path: "",
+            output_filename: "page-$idx.$target_ext",
+            quality: plan.quality,
+            lossless: plan.lossless,
+            mode_label: plan.mode_label.clone(),
+            warnings: [],
+            blocking_error: .None,
+        }
+        let (tmp_out, err) = encode_to_temp(page_plan, config, tools, page_dir)
+        match tmp_out {
+            .Some(tp) => tmp_paths.push(tp),
+            .None => {
+                let msg = err ?? "Failed to encode PDF page"
+                return .Failed { plan: plan.clone(), saved_page_paths: [], message: msg }
+            },
+        }
+    }
+
+    let total_out_bytes: u64 = 0
+    for p in tmp_paths {
+        if (try std.sys.Fs.stat_follow_os(std.path.OsPath.from_str(p))) is .Ok(st) {
+            total_out_bytes += st.len
+        }
+    }
+
+    let in_bytes = plan.source.size_bytes
+    let delta = format_delta(in_bytes, total_out_bytes)
+    let page_count = tmp_paths.len()
+    let page_word = if page_count == 1 { "page" } else { "pages" }
+
+    if dry_run_measure {
+        let in_s = format_bytes(in_bytes)
+        let out_s = format_bytes(total_out_bytes)
+        return .Measured {
+            plan: plan.clone(),
+            page_count: .Some(page_count),
+            output_bytes: total_out_bytes,
+            message: "Measured ($page_count $page_word): $in_s → $out_s ($delta)",
+        }
+    }
+
+    let reserved: Set<str> = Set.new()
+    let saved_paths: Vec<str> = []
+    for i in 0u64..tmp_paths.len() {
+        let planned_path = plan_pdf_page_output_path(
+            plan.source.path,
+            i + 1,
+            page_count,
+            target_ext,
+            mut reserved,
+            { cand => path_exists_fs(cand) },
+        )
+        match (try atomic_move_no_clobber(tmp_paths[i], planned_path)) {
+            .Ok(final_path) => saved_paths.push(final_path),
+            .Err(exc) => {
+                let err_msg = "Could not save page image: ${format_io_error(exc)}"
+                let msg = if !saved_paths.is_empty() {
+                    let joined = std.text.join(saved_paths.clone(), ", ")
+                    "Partially saved ${saved_paths.len()} of $page_count pages: $joined · $err_msg"
+                } else {
+                    err_msg
+                }
+                return .Failed { plan: plan.clone(), saved_page_paths: saved_paths, message: msg }
+            },
+        }
+    }
+
+    let in_s = format_bytes(in_bytes)
+    let out_s = format_bytes(total_out_bytes)
+    .SavedPages {
+        plan: plan.clone(),
+        output_paths: saved_paths,
+        page_count,
+        output_bytes: total_out_bytes,
+        message: "$page_count $page_word · $in_s → $out_s ($delta)",
+    }
+}
+
+pub fn execute_item(
+    plan: PlannedItem,
+    config: OperationConfig,
+    tools: AvailableTools,
+    dry_run_measure: bool,
+) -> ExecutionResult needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    if plan.blocking_error is .Some(be) {
+        return .Failed { plan: plan.clone(), saved_page_paths: [], message: be.clone() }
+    }
+
+    let tmp_dir = match (try make_temp_dir("alfred-imgtools-")) {
+        .Ok(d) => d,
+        .Err(err) => return .Failed { plan: plan.clone(), saved_page_paths: [], message: "Could not create temp directory: ${format_io_error(err)}" },
+    }
+    defer {
+        remove_dir_quiet(tmp_dir)
+    }
+
+    if plan.source.media_kind == .Pdf && plan.effective_format != "pdf" {
+        return execute_pdf_to_images(plan, config, tools, dry_run_measure, tmp_dir)
+    }
+
+    let (tmp_out_opt, err_opt) = encode_to_temp(plan.clone(), config, tools, tmp_dir)
+    let tmp_out = match tmp_out_opt {
+        .Some(tp) => {
+            if !path_exists_fs(tp) {
+                let msg = err_opt ?? "Encoding failed"
+                return .Failed { plan: plan.clone(), saved_page_paths: [], message: msg }
+            }
+            tp
+        },
+        .None => {
+            let msg = err_opt ?? "Encoding failed"
+            return .Failed { plan: plan.clone(), saved_page_paths: [], message: msg }
+        },
+    }
+
+    let out_bytes = match (try std.sys.Fs.stat_follow_os(std.path.OsPath.from_str(tmp_out))) {
+        .Ok(st) => st.len,
+        .Err(err) => return .Failed { plan: plan.clone(), saved_page_paths: [], message: "Could not stat output: ${format_io_error(err)}" },
+    }
+    let in_bytes = plan.source.size_bytes
+    let delta = format_delta(in_bytes, out_bytes)
+    let in_s = format_bytes(in_bytes)
+    let out_s = format_bytes(out_bytes)
+
+    if config.skip_if_larger && out_bytes >= in_bytes {
+        return .Skipped {
+            plan: plan.clone(),
+            output_bytes: out_bytes,
+            message: "Already optimal ($in_s → $out_s)",
+        }
+    }
+
+    if dry_run_measure {
+        return .Measured {
+            plan: plan.clone(),
+            page_count: .None,
+            output_bytes: out_bytes,
+            message: "Measured: $in_s → $out_s ($delta)",
+        }
+    }
+
+    match (try atomic_move_no_clobber(tmp_out, plan.output_path)) {
+        .Ok(final_path) => .Saved {
+            plan: plan.clone(),
+            output_path: final_path,
+            output_bytes: out_bytes,
+            message: "$in_s → $out_s ($delta)",
+        },
+        .Err(exc) => .Failed {
+            plan: plan.clone(),
+            saved_page_paths: [],
+            message: "Could not save output: ${format_io_error(exc)}",
+        },
+    }
+}
+
+pub fn execute_batch(
+    plans: [PlannedItem],
+    config: OperationConfig,
+    tools: AvailableTools,
+    dry_run_measure: bool,
+) -> Vec<ExecutionResult> needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    let results: Vec<ExecutionResult> = []
+    for p in plans {
+        results.push(execute_item(p.clone(), config.clone(), tools.clone(), dry_run_measure))
+    }
+    results
+}

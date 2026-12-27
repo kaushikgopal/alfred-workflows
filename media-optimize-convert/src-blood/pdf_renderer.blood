@@ -1,0 +1,295 @@
+namespace media_optimize_convert;
+
+pub const PDF_RENDER_DPI: u64 = 150;
+pub const MIN_NATIVE_DPI: u64 = 72;
+pub const MAX_NATIVE_DPI: u64 = 300;
+
+fn split_whitespace(s: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let bytes: [u8] = s
+    let n = bytes.len()
+    let i: u64 = 0
+    while i < n {
+        while i < n && std.text.is_ascii_space(bytes[i]) {
+            i += 1
+        }
+        let start = i
+        while i < n && !std.text.is_ascii_space(bytes[i]) {
+            i += 1
+        }
+        if i > start {
+            out.push(s[start..i].clone())
+        }
+    }
+    out
+}
+
+pub fn parse_pdf_image_ppi(list_output: str) -> Map<u64, u64> {
+    let ppi_by_page: Map<u64, u64> = Map.new()
+    for line in list_output.lines() {
+        let cols = split_whitespace(line)
+        if cols.len() < 14 || cols[2] != "image" {
+            continue
+        }
+        let page_opt: Option<u64> = try std.num.parse_u64(cols[0])
+        let page = match page_opt {
+            .Some(p) if p >= 1 => p,
+            _ => continue,
+        }
+        let xppi = match (try std.num.parse_f64(cols[12])) {
+            .Ok(v) => v,
+            _ => continue,
+        }
+        let yppi = match (try std.num.parse_f64(cols[13])) {
+            .Ok(v) => v,
+            _ => continue,
+        }
+        let ppi_f = if xppi > yppi { xppi } else { yppi }
+        if !std.f64.is_finite(ppi_f) || ppi_f <= 0.0 {
+            continue
+        }
+        let ppi = std.f64.round(ppi_f).to_u64()
+        let prev = ppi_by_page.lookup(page) ?? 0u64
+        let best = if ppi > prev { ppi } else { prev }
+        ppi_by_page.insert(page, best)
+    }
+    ppi_by_page
+}
+
+pub fn choose_page_render_dpi(image_ppi: Option<u64>) -> u64 {
+    match image_ppi {
+        .None => PDF_RENDER_DPI,
+        .Some(v) => {
+            if v < MIN_NATIVE_DPI {
+                MIN_NATIVE_DPI
+            } else if v > MAX_NATIVE_DPI {
+                MAX_NATIVE_DPI
+            } else {
+                v
+            }
+        },
+    }
+}
+
+fn extract_page_index(filename: str) -> u64 {
+    let s = stem(filename)
+    let bytes: [u8] = s
+    let n = bytes.len()
+    let end = n
+    let start = n
+    while start > 0 && std.text.is_ascii_digit(bytes[start - 1]) {
+        start -= 1
+    }
+    if start == end {
+        return std.u64.MAX
+    }
+    let parsed: Option<u64> = try std.num.parse_u64(s[start..end])
+    parsed ?? std.u64.MAX
+}
+
+fn collect_rendered_pngs(dir: str) -> Vec<str> needs { std.sys.Fs } {
+    let entries = match (try std.sys.Fs.list(dir)) {
+        .Ok(es) => es,
+        .Err(_) => return [],
+    }
+    let names: Vec<str> = []
+    for e in entries {
+        if e.name.ends_with(".png") {
+            names.push(e.name.clone())
+        }
+    }
+    names.sort_by { a, b =>
+        let ia = extract_page_index(a)
+        let ib = extract_page_index(b)
+        if ia < ib {
+            .Less
+        } else if ia > ib {
+            .Greater
+        } else {
+            .Equal
+        }
+    }
+    let paths: Vec<str> = []
+    for name in names {
+        paths.push(join_path(dir, name))
+    }
+    paths
+}
+
+fn clear_pngs(dir: str) needs { std.sys.Fs } {
+    let entries = match (try std.sys.Fs.list(dir)) {
+        .Ok(es) => es,
+        .Err(_) => return,
+    }
+    for e in entries {
+        if e.name.ends_with(".png") {
+            remove_file_quiet(join_path(dir, e.name))
+        }
+    }
+}
+
+pub fn render_pdf_pages_to_pngs(
+    pdf_path: str,
+    out_dir: str,
+    tools: AvailableTools,
+    dpi: u64,
+) -> (Vec<str>, Option<str>) needs { std.sys.Fs, std.sys.Process } {
+    let _ = try std.sys.Fs.make_dir_all(out_dir)
+    let prefix = join_path(out_dir, "page")
+    let err_msg: str = ""
+
+    if tools.pdftoppm is .Some(bin) {
+        let args: Vec<str> = ["-png", "-r", "$dpi", pdf_path.clone(), prefix]
+        let (code, err) = run_command(bin, args)
+        if code == 0 {
+            let files = collect_rendered_pngs(out_dir)
+            if !files.is_empty() {
+                return (files, .None)
+            }
+        }
+        err_msg = if err.is_empty() { "pdftoppm failed to render PDF" } else { err }
+        clear_pngs(out_dir)
+    }
+
+    if tools.gs is .Some(bin) {
+        let out_pattern = join_path(out_dir, "page-%04d.png")
+        let args: Vec<str> = [
+            "-q",
+            "-dNOPAUSE",
+            "-dBATCH",
+            "-dSAFER",
+            "-sDEVICE=png16m",
+            "-r$dpi",
+            "-sOutputFile=$out_pattern",
+            pdf_path.clone(),
+        ]
+        let (code, err) = run_command(bin, args)
+        if code == 0 {
+            let files = collect_rendered_pngs(out_dir)
+            if !files.is_empty() {
+                return (files, .None)
+            }
+        }
+        err_msg = if !err.is_empty() {
+            err
+        } else if !err_msg.is_empty() {
+            err_msg
+        } else {
+            "Ghostscript failed to render PDF"
+        }
+        clear_pngs(out_dir)
+    }
+
+    if tools.magick is .Some(bin) {
+        let out_pattern = join_path(out_dir, "page-%04d.png")
+        let args: Vec<str> = [
+            "-density", "$dpi",
+            pdf_path.clone(),
+            "-background", "white",
+            "-alpha", "remove",
+            "-alpha", "off",
+            out_pattern,
+        ]
+        let (code, err) = run_command(bin, args)
+        if code == 0 {
+            let files = collect_rendered_pngs(out_dir)
+            if !files.is_empty() {
+                return (files, .None)
+            }
+        }
+        err_msg = if !err.is_empty() {
+            err
+        } else if !err_msg.is_empty() {
+            err_msg
+        } else {
+            "ImageMagick failed to render PDF"
+        }
+        clear_pngs(out_dir)
+    }
+
+    let final_err = if err_msg.is_empty() {
+        "No PDF renderer available (brew install poppler)"
+    } else {
+        err_msg
+    }
+    ([], .Some(final_err))
+}
+
+struct DpiRun {
+    first: u64,
+    last: u64,
+    dpi: u64,
+}
+
+pub fn render_pdf_pages_at_native_dpi(
+    pdf_path: str,
+    out_dir: str,
+    tools: AvailableTools,
+    page_count: Option<u64>,
+) -> (Vec<str>, Option<str>) needs { std.sys.Fs, std.sys.Process } {
+    let ppi_by_page: Map<u64, u64> = Map.new()
+    if tools.pdfimages is .Some(bin) {
+        let (code, out) = run_command_stdout(bin, ["-list", pdf_path.clone()])
+        if code == 0 {
+            ppi_by_page = parse_pdf_image_ppi(out)
+        }
+    }
+
+    let has_pdftoppm = tools.pdftoppm.is_some()
+    let pc = page_count ?? 0u64
+    if !has_pdftoppm || pc < 1 {
+        let max_ppi: Option<u64> = .None
+        let keys = ppi_by_page.keys_view()
+        for k in keys {
+            if ppi_by_page.lookup(k) is .Some(v) {
+                max_ppi = match max_ppi {
+                    .None => .Some(v),
+                    .Some(m) => .Some(if v > m { v } else { m }),
+                }
+            }
+        }
+        return render_pdf_pages_to_pngs(pdf_path, out_dir, tools, choose_page_render_dpi(max_ppi))
+    }
+
+    let pdftoppm_bin = tools.pdftoppm ?? ""
+    let _ = try std.sys.Fs.make_dir_all(out_dir)
+    let runs: Vec<DpiRun> = []
+    for page in 1u64..=pc {
+        let dpi = choose_page_render_dpi(ppi_by_page.lookup(page))
+        let merged = false
+        if !runs.is_empty() {
+            let last_idx = runs.len() - 1
+            if runs[last_idx].dpi == dpi && runs[last_idx].last == page - 1 {
+                runs[last_idx].last = page
+                merged = true
+            }
+        }
+        if !merged {
+            runs.push(DpiRun { first: page, last: page, dpi })
+        }
+    }
+
+    let files: Vec<str> = []
+    for i in 0u64..runs.len() {
+        let run = runs[i]
+        let run_dir = join_path(out_dir, "run-$i")
+        let _ = try std.sys.Fs.make_dir_all(run_dir)
+        let args: Vec<str> = [
+            "-png",
+            "-r", "${run.dpi}",
+            "-f", "${run.first}",
+            "-l", "${run.last}",
+            pdf_path.clone(),
+            join_path(run_dir, "page"),
+        ]
+        let (code, _) = run_command(pdftoppm_bin, args)
+        let rendered = if code == 0 { collect_rendered_pngs(run_dir) } else { [] }
+        let expected = (run.last - run.first) + 1
+        if rendered.len() != expected {
+            remove_dir_quiet(out_dir)
+            return render_pdf_pages_to_pngs(pdf_path, out_dir, tools, PDF_RENDER_DPI)
+        }
+        files.append_move(move rendered)
+    }
+    (files, .None)
+}

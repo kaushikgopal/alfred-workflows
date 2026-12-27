@@ -6,3 +6,10 @@ prefs.plist
 *.alfredworkflow
 emoji-search/workflow/icons/*.svg
 world-time/World Time.alfredworkflow
+
+# Compiled Blood binaries (built from <slug>/src-blood/ by scripts/build-blood.sh and CI)
+app-uninstaller/workflow/bin/app-uninstaller
+define-word/workflow/bin/define-word
+emoji-search/workflow/bin/emoji-search
+media-optimize-convert/workflow/bin/media-optimize-convert
+text-transformer/workflow/bin/text-transformer

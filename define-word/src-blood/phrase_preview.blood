@@ -1,0 +1,91 @@
+namespace define_word
+
+priv fn article_url(title: str) -> str {
+    let encoded = encode_uri_component(title.replace(" ", "_"))
+    "https://en.wiktionary.org/wiki/$encoded#English"
+}
+
+priv fn preview_html(phrase: Phrase) -> str {
+    let out = std.bytes.Bytes.with_capacity(1024)
+    let esc_title = escape_html(phrase.title)
+    let esc_kind = escape_html(phrase.kind)
+    let url = article_url(phrase.title)
+
+    out.push_str(r#"<!doctype html><html lang="en"><meta charset="utf-8"><title>"#)
+    out.push_str(esc_title)
+    out.push_str(r#"</title>
+<style>
+:root { color-scheme: light dark; --secondary: #555; --link: #064da5; }
+@media (prefers-color-scheme: dark) { :root { --secondary: #bbb; --link: #8dc4ff; } }
+body { margin: 0 1em; padding: .5em 1em; color: CanvasText; background: Canvas;
+  font: 12pt/1.5 ui-serif, Georgia, serif; max-width: 65ch; overflow-wrap: anywhere; }
+h1 { font-size: 1.6em; line-height: 1.2; margin: 0; }
+em, footer { color: var(--secondary); } ol { padding-left: 1.3em; }
+li + li { margin-top: .5em; } footer { font: 13px/1.5 system-ui; margin-top: 24px; }
+a { color: var(--link); }
+</style><body><h1>"#)
+    out.push_str(esc_title)
+    out.push_str("</h1><em>")
+    out.push_str(esc_kind)
+    out.push_str("</em>\n<ol>")
+    for i in 0u64..phrase.definitions.len() {
+        out.push_str("<li>")
+        out.push_str(escape_html(phrase.definitions[i]))
+        if i == 0 {
+            if phrase.example is .Some(ex) {
+                out.push_str("<br><em>")
+                out.push_str(escape_html(ex))
+                out.push_str("</em>")
+            }
+        }
+        out.push_str("</li>")
+    }
+    out.push_str("</ol>\n<footer><a href=\"")
+    out.push_str(url)
+    out.push_str("\">Wiktionary contributors</a>")
+    if phrase.source != "Wiktionary" {
+        out.push_str(" via ")
+        out.push_str(escape_html(phrase.source))
+    }
+    out.push_str(r#" · Adapted under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></footer></body></html>"#)
+    out.to_str() ?? ""
+}
+
+priv fn encode_phrase_item_json(phrase: Phrase, preview_path: Option<str>) -> str {
+    let arg = article_url(phrase.title)
+    let copy_parts: Vec<str> = [phrase.title.clone()]
+    for i in 0u64..phrase.definitions.len() {
+        copy_parts.push(phrase.definitions[i].clone())
+    }
+    let copy = join_strs(copy_parts, "\n\n")
+    let first_def = if phrase.definitions.is_empty() {
+        "Open in Wiktionary"
+    } else {
+        phrase.definitions[0]
+    }
+    let subtitle = "${phrase.kind} · $first_def"
+    let ql = preview_path ?? arg.clone()
+    let cmd_sub = "Paste \u{201c}${phrase.title}\u{201d}"
+
+    let out = std.bytes.Bytes.with_capacity(256)
+    out.push_byte('{')
+    push_json_field_str(mut out, "uid", arg, true)
+    push_json_field_str(mut out, "title", phrase.title, false)
+    push_json_field_str(mut out, "arg", arg, false)
+    push_json_field_bool(mut out, "valid", true, false)
+    push_json_field_str(mut out, "subtitle", subtitle, false)
+    push_json_field_str(mut out, "quicklookurl", ql, false)
+    out.push_str(r#","text":{"#)
+    push_json_field_str(mut out, "copy", copy, true)
+    push_json_field_str(mut out, "largetype", copy, false)
+    out.push_str(r#"},"mods":{"cmd":{"#)
+    push_json_field_bool(mut out, "valid", true, true)
+    push_json_field_str(mut out, "arg", phrase.title, false)
+    push_json_field_str(mut out, "subtitle", cmd_sub, false)
+    out.push_str(r#"},"ctrl":{"#)
+    push_json_field_bool(mut out, "valid", true, true)
+    push_json_field_str(mut out, "arg", arg, false)
+    push_json_field_str(mut out, "subtitle", phrase.source, false)
+    out.push_str("}}}")
+    out.to_str() ?? "{}"
+}

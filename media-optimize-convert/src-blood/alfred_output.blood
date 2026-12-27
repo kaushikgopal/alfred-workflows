@@ -1,0 +1,26 @@
+namespace media_optimize_convert;
+
+pub fn build_alfred_output_json(title: str, text: str, arg: str) -> str {
+    let w = std.json.Writer.new()
+    w.begin_object()
+    w.key("alfredworkflow")
+    w.begin_object()
+    w.field_str("arg", arg)
+    w.key("variables")
+    w.begin_object()
+    w.field_str("notif_title", title)
+    w.field_str("notif_text", text)
+    w.end_object()
+    w.end_object()
+    w.end_object()
+    w.finish()
+}
+
+pub fn write_stdout_exact(s: str) needs { std.sys.Stdio } {
+    let bytes: [u8] = s
+    let _ = try std.sys.Stdio.write_out(bytes)
+}
+
+pub fn emit_alfred_output(title: str, text: str, arg: str) needs { std.sys.Stdio } {
+    write_stdout_exact(build_alfred_output_json(title, text, arg))
+}

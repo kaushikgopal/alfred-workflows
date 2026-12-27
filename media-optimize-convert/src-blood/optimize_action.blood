@@ -1,0 +1,101 @@
+namespace media_optimize_convert;
+
+pub fn run_optimize_action(argv: [str]) -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    let paths: Vec<str> = []
+    for a in argv {
+        if !a.is_empty() {
+            paths.push(a.clone())
+        }
+    }
+    if paths.is_empty() {
+        emit_alfred_output("Optimize", "No media files were passed.", "")
+        return 0u8
+    }
+
+    let tools = detect_tools()
+    let items = probe_media_batch(paths.view_of(), tools.clone())
+    let cfg = OperationConfig {
+        mode: .Optimize,
+        target_format: "optimize",
+        quality: .None,
+        lossless: false,
+        keep_exif: true,
+        skip_if_larger: true,
+        max_size_mb: .None,
+    }
+    let plans = plan_batch(items.view_of(), cfg.clone(), tools.clone(), { cand => path_exists_fs(cand) })
+    let results = execute_batch(plans.view_of(), cfg, tools, false)
+
+    if results.len() == 1 {
+        match results[0] {
+            .Saved { plan, output_path, message, .. } => {
+                let out_name = basename(output_path)
+                emit_alfred_output("Optimized ${plan.source.filename}", "Saved $out_name ($message)", output_path)
+            },
+            .SavedPages { plan, output_paths, message, .. } => {
+                let first_p = if !output_paths.is_empty() { output_paths[0].clone() } else { "" }
+                let out_name = basename(if !first_p.is_empty() { first_p.clone() } else { plan.output_filename.clone() })
+                emit_alfred_output("Optimized ${plan.source.filename}", "Saved $out_name ($message)", first_p)
+            },
+            .Skipped { plan, message, .. } => {
+                emit_alfred_output("Skipped ${plan.source.filename}", message, "")
+            },
+            .Failed { plan, message, .. } => {
+                emit_alfred_output("Failed: ${plan.source.filename}", message, "")
+            },
+            .Measured { plan, message, .. } => {
+                emit_alfred_output("Measured ${plan.source.filename}", message, "")
+            },
+        }
+        return 0u8
+    }
+
+    let ok_count: u64 = 0
+    let skip_count: u64 = 0
+    let err_count: u64 = 0
+    let total_in: u64 = 0
+    let total_out: u64 = 0
+    let first_err: str = ""
+
+    for r in results {
+        match r {
+            .Saved { plan, output_bytes, .. } => {
+                ok_count += 1
+                total_in += plan.source.size_bytes
+                total_out += output_bytes
+            },
+            .SavedPages { plan, output_bytes, .. } => {
+                ok_count += 1
+                total_in += plan.source.size_bytes
+                total_out += output_bytes
+            },
+            .Skipped { .. } => skip_count += 1,
+            .Failed { message, .. } => {
+                err_count += 1
+                if first_err.is_empty() {
+                    first_err = message.clone()
+                }
+            },
+            .Measured { .. } => (),
+        }
+    }
+
+    let saved = if total_in > total_out { total_in - total_out } else { 0u64 }
+    let parts: Vec<str> = []
+    if ok_count > 0 {
+        let delta = format_delta(total_in, total_out)
+        let saved_s = format_bytes(saved)
+        parts.push("$ok_count optimized (saved $saved_s, $delta)")
+    }
+    if skip_count > 0 {
+        parts.push("$skip_count already optimal")
+    }
+    if err_count > 0 {
+        parts.push("$err_count failed ($first_err)")
+    }
+
+    let title = if err_count == 0 { "Optimize" } else { "Optimize (with errors)" }
+    let text = if parts.is_empty() { "Nothing to do" } else { std.text.join(parts, " · ") }
+    emit_alfred_output(title, text, "")
+    0u8
+}

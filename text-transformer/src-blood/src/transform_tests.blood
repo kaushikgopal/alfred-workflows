@@ -1,0 +1,106 @@
+namespace text_transformer;
+
+priv fn expect_tx(name: str, input: str, expected: str) needs { NativeBridge } {
+    let got: str = apply_transform(name, input) catch {
+        TransformError { .. } => {
+            assert(false)
+            return
+        }
+    }
+    assert(got == expected)
+}
+
+test "pure transforms: unwrap and js whitespace" {
+    assert(unwrap_lines("hello\nworld") == "hello world")
+    assert(unwrap_lines("one\n  two\n\nthree") == "one two\n\nthree")
+    assert(unwrap_lines("a\u{2029}b") == "a\u{2029}b")
+    assert(unwrap_lines("a\r\nb\rc\u{2028}d") == "a b c d")
+    assert(js_trim_end("hello  \u{00A0}\u{FEFF}\r\n") == "hello")
+    assert(is_js_whitespace(0xFEFFu32))
+    assert(!is_js_whitespace(0x0085u32))
+}
+
+test "stripClean gutters, bullets, markers, and edge cases" {
+    provide { NativeBridge } {
+        assert(strip_clean("") == "")
+        assert(strip_clean("│ first  \r\n│   \r│   second\u{2028}  plain  \n│ last\r\n") == "first\r\n\r  second\u{2028}plain\nlast\r\n")
+        assert(strip_clean("> > deep quote\n> > second line") == "> deep quote\n> second line")
+        assert(strip_clean("- first\n- second\n* star\n+ plus") == "- first\n- second\n* star\n+ plus")
+        assert(strip_clean("$ git status\n$ git diff") == "git status\ngit diff")
+        assert(strip_clean("$ lone prompt") == "$ lone prompt")
+        assert(strip_clean("$   first\n% second\n$\n \n% fourth") == "first\n% second\n\n\n% fourth")
+        assert(strip_clean("1. first\n2. second\n3) third") == "first\nsecond\nthird")
+        assert(strip_clean("// one\n// two") == "one\ntwo")
+        assert(strip_clean("[first section]\n[second section]") == "[first section]\n[second section]")
+        assert(strip_clean("  first\n \n    last") == "first\n\n  last")
+    }
+}
+
+test "case, tokenisation, encoding, hashing, and json" {
+    provide { NativeBridge } {
+        expect_tx("uppercase", "Über ßig ǆx", "ÜBER SSIG ǄX")
+        expect_tx("lowercase", "Über XML", "über xml")
+        expect_tx("camelCase", "Über XMLHttp request_ßig ǆx", "überXmlHttpRequestSSigǄx")
+        expect_tx("pascalCase", "Über XMLHttp request_ßig ǆx", "ÜberXmlHttpRequestSSigǄx")
+        expect_tx("snakeCase", "XMLHttpRequest foo-bar", "xml_http_request_foo_bar")
+        expect_tx("kebabCase", "XMLHttpRequest foo_bar", "xml-http-request-foo-bar")
+        expect_tx("base64Encode", "A&B ä", "QSZCIMOk")
+        expect_tx("base64Decode", "QSZCIMOk", "A&B ä")
+        expect_tx("base64Decode", "QSZC\n IMOk", "A&B ä")
+        expect_tx("sha256Encode", "abc", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        expect_tx("sha512Encode", "abc", "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f")
+        expect_tx("md5Encode", "abc", "900150983cd24fb0d6963f7d28e17f72")
+        expect_tx("rot13Encode", "Hello, World!", "Uryyb, Jbeyq!")
+        expect_tx("urlEncode", "a!b'c(d)e*f ~", "a%21b%27c%28d%29e%2Af%20~")
+        expect_tx("urlDecode", "a%21b%20%C3%A4", "a!b ä")
+        expect_tx("jsonMinify", "{ \"a\" : 1, \"b\" : [ 2 , 3 ] }", "{\"a\":1,\"b\":[2,3]}")
+        expect_tx("jsonBeautify", "{\"a\":1}", "{\n  \"a\": 1\n}")
+        expect_tx("xmlEncode", "<a attr=\"1\">&'</a>", "&lt;a attr=&quot;1&quot;&gt;&amp;&apos;&lt;/a&gt;")
+        expect_tx("xmlDecode", "&lt;a&gt;&amp;&lt;/a&gt;", "<a>&</a>")
+    }
+}
+
+test "corefoundation transforms" {
+    provide { NativeBridge } {
+        expect_tx("xmlHexEscape", "<é>", "<&#xE9;>")
+        expect_tx("xmlHexUnescape", "&#x3C;&#xE9;&#x3E;", "<é>")
+        expect_tx("unicodeCharToName", "é!", "\\N{LATIN SMALL LETTER E WITH ACUTE}!")
+        expect_tx("unicodeNameToChar", "\\N{LATIN SMALL LETTER E WITH ACUTE}!", "é!")
+        expect_tx("stripDiacritics", "Crème brûlée", "Creme brulee")
+        expect_tx("transliterateToLatin", "Москва 東京", "Moskva dōng jīng")
+        expect_tx("mandarinToLatin", "你好", "nǐ hǎo")
+        expect_tx("cjkFullToHalf", "ＡＢＣ１２３", "ABC123")
+        expect_tx("cjkHalfToFull", "ABC123", "ＡＢＣ１２３")
+    }
+}
+
+test "subprocess transforms" {
+    provide { NativeBridge } {
+        let s1: str = apply_transform("sort", "c\na\nb") catch { TransformError { .. } => { assert(false); return } }
+        assert(js_trim_end(s1) == "a\nb\nc")
+        let s2: str = apply_transform("sortReverse", "b\na\nc") catch { TransformError { .. } => { assert(false); return } }
+        assert(js_trim_end(s2) == "c\nb\na")
+        expect_tx("htmlEncode", "Tom & \"Jo\"", "Tom &amp; &quot;Jo&quot;")
+        expect_tx("htmlDecode", "Tom &amp; &quot;Jo&quot;", "Tom & \"Jo\"")
+    }
+}
+
+test "cli response formatting and error cases" {
+    provide { NativeBridge } {
+        let a: Vec<str> = []
+        a.push("text")
+        a.push("original  ")
+        a.push("1")
+        assert(run_transform_json(a) == "{\"update\":{\"ids\":{\"textInput\":{\"text\":\"original  \"},\"textOutput\":{\"text\":\"original\",\"colour\":\"textColor\"}}}}\n")
+
+        let b: Vec<str> = []
+        b.push("notATransformation")
+        b.push("input")
+        assert(run_transform_json(b) == "{\"update\":{\"ids\":{\"textOutput\":{\"text\":\"Failed to generate textual output\",\"colour\":\"systemRedColor\"}}}}\n")
+
+        let c: Vec<str> = []
+        c.push("")
+        c.push("input")
+        assert(run_transform_json(c) == "{\"update\":{\"ids\":{\"textOutput\":{\"text\":\"No transformation selected\",\"colour\":\"systemRedColor\"}}}}\n")
+    }
+}

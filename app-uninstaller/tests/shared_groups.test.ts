@@ -1,30 +1,63 @@
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { it } from "node:test";
-import { buildMatchKeys, buildUninstallPlan, matchEntryName } from "../workflow/lib/matcher.ts";
-import type { AppBundle, ArtifactCategory, DiscoveredArtifact } from "../workflow/lib/model.ts";
+import { promisify } from "node:util";
 
-it("keeps shared app group matches out of the default uninstall plan", () => {
-  const app: AppBundle = {
-    path: "/Applications/Example.app" as AppBundle["path"],
-    name: "Example", bundleName: null, executableName: null,
-    bundleId: "com.example.app", version: null, embeddedBundleIds: [],
-    appGroups: ["TEAM123456.com.example.shared"], sizeBytes: 1, isRunning: false,
-    homebrewCask: null, protection: { kind: "none" },
-  };
-  const keys = buildMatchKeys(app);
-  const artifact = (name: string, category: ArtifactCategory): DiscoveredArtifact => {
-    const hit = matchEntryName(name, category, keys);
-    assert.ok(hit);
-    return { path: `/Library/${category}/${name}`, category, sizeBytes: 1, matchReason: hit.reason, requiresAdmin: false };
-  };
-  const exact = artifact("TEAM123456.com.example.shared", "group_containers");
-  const prefix = artifact("TEAM123456.com.example.shared.helper", "group_containers");
-  const preference = artifact("TEAM123456.com.example.shared.plist", "preferences");
-  const bundleGroup = artifact("com.example.app", "group_containers");
-  const cache = artifact("com.example.app", "caches");
-  const plan = buildUninstallPlan(app, [exact, prefix, preference, bundleGroup, cache], {
-    includeLeftovers: true, quitIfRunning: false, unlinkHomebrewCask: false,
-  });
-  assert.deepEqual(plan.artifacts.map(({ path }) => path), [app.path, cache.path]);
-  assert.deepEqual(plan.warnings, ["Shared app group data was kept because other apps may use it."]);
+const execFileAsync = promisify(execFile);
+const BINARY = path.resolve("app-uninstaller/workflow/bin/app-uninstaller");
+
+it("keeps shared app group containers out of the default uninstall plan", async () => {
+  const homeDir = await fs.mkdtemp(path.join(os.tmpdir(), "shared-groups-"));
+  try {
+    const app = path.join(homeDir, "Example.app");
+    const contents = path.join(app, "Contents");
+    await fs.mkdir(contents, { recursive: true });
+    await fs.writeFile(
+      path.join(contents, "Info.plist"),
+      `<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundleDisplayName</key><string>Example</string>
+  <key>CFBundleIdentifier</key><string>com.example.app</string>
+</dict></plist>`,
+    );
+    const groupContainer = path.join(homeDir, "Library/Group Containers/com.example.app");
+    const cache = path.join(homeDir, "Library/Caches/com.example.app");
+    await fs.mkdir(groupContainer, { recursive: true });
+    await fs.mkdir(cache, { recursive: true });
+
+    const { stdout } = await execFileAsync(
+      "/usr/bin/sandbox-exec",
+      [
+        "-p",
+        '(version 1) (allow default) (deny process-exec (literal "/usr/bin/osascript") (literal "/usr/bin/du") (literal "/usr/bin/codesign"))',
+        BINARY,
+        "ui",
+        "init",
+        "1",
+        "0",
+        "0",
+        app,
+      ],
+      { env: { ...process.env, HOME: homeDir }, timeout: 10_000 },
+    );
+    const resp = JSON.parse(stdout) as {
+      update: {
+        ids: {
+          artifact_list: { data: { src: { uid: string }[] } };
+          warning_label: { text: string; hidden: boolean };
+        };
+      };
+    };
+    assert.deepEqual(
+      resp.update.ids.artifact_list.data.src.map((row) => row.uid),
+      [app, cache],
+    );
+    assert.equal(resp.update.ids.warning_label.hidden, false);
+    assert.match(resp.update.ids.warning_label.text, /Shared app group data was kept/);
+  } finally {
+    await fs.rm(homeDir, { recursive: true, force: true });
+  }
 });

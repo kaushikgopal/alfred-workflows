@@ -1,0 +1,650 @@
+namespace app_uninstaller;
+
+// macOS application bundle inspection, fast plist parsing, entitlements, Caskroom detection, and app discovery.
+
+pub struct PlistIdentity {
+    pub display_name: Option<str>,
+    pub bundle_name: Option<str>,
+    pub bundle_id: Option<str>,
+    pub short_version: Option<str>,
+    pub bundle_version: Option<str>,
+    pub executable: Option<str>,
+}
+
+fn empty_plist_identity() -> PlistIdentity {
+    PlistIdentity {
+        display_name: .None,
+        bundle_name: .None,
+        bundle_id: .None,
+        short_version: .None,
+        bundle_version: .None,
+        executable: .None,
+    }
+}
+
+fn non_empty_trimmed(s: str) -> Option<str> {
+    let t = s.trim()
+    if (t.is_empty()) {
+        .None
+    } else {
+        .Some(t)
+    }
+}
+
+fn unescape_xml_basic(s: str) -> Option<str> {
+    if (!s.contains("&")) {
+        return .Some(s.clone())
+    }
+    let b: [u8] = s
+    let out = std.bytes.Bytes.with_capacity(b.len())
+    loop (i: u64 = 0u64) {
+        if (i >= b.len()) {
+            break
+        }
+        if (b[i] == 38u8) {
+            let tail: view str = s[i..b.len()]
+            if (tail.starts_with("&amp;")) {
+                out.push_byte(38u8)
+                continue(i + 5u64)
+            } else if (tail.starts_with("&lt;")) {
+                out.push_byte(60u8)
+                continue(i + 4u64)
+            } else if (tail.starts_with("&gt;")) {
+                out.push_byte(62u8)
+                continue(i + 4u64)
+            } else if (tail.starts_with("&quot;")) {
+                out.push_byte(34u8)
+                continue(i + 6u64)
+            } else if (tail.starts_with("&apos;")) {
+                out.push_byte(39u8)
+                continue(i + 6u64)
+            } else {
+                // Unknown entity: let plutil handle it accurately.
+                return .None
+            }
+        } else {
+            out.push_byte(b[i])
+            continue(i + 1u64)
+        }
+    }
+    (try out.to_str()).ok()
+}
+
+fn is_xml_ws(b: u8) -> bool {
+    b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8
+}
+
+fn skip_xml_ws(bytes: [u8], start: u64) -> u64 {
+    loop (i: u64 = start) {
+        if (i < bytes.len() && is_xml_ws(bytes[i])) {
+            continue(i + 1u64)
+        }
+        return i
+    }
+}
+
+// Fast top-level XML plist <dict> reader for the 6 CFBundle* string keys we care about.
+// Falls back to .None if the plist is binary, malformed, or uses unknown XML entities.
+pub fn parse_plist_xml_identity(xml: str) -> Option<PlistIdentity> {
+    let bytes: [u8] = xml
+    let id = empty_plist_identity()
+    let start_opt = (try xml.find("<dict>")).ok()
+    let pos = match start_opt {
+        .Some(idx) => idx + 6u64,
+        .None => return .None,
+    }
+    let depth: u64 = 1u64
+    loop (at: u64 = pos, d: u64 = depth) {
+        if (at >= bytes.len() || d == 0u64) {
+            break
+        }
+        let cur = skip_xml_ws(bytes, at)
+        if (cur >= bytes.len()) {
+            break
+        }
+        if (bytes[cur] != 60u8) {
+            continue(cur + 1u64, d)
+        }
+        let rest: view str = xml[cur..bytes.len()]
+        if (rest.starts_with("<dict>")) {
+            continue(cur + 6u64, d + 1u64)
+        }
+        if (rest.starts_with("</dict>")) {
+            if (d == 1u64) {
+                break
+            }
+            continue(cur + 7u64, d - 1u64)
+        }
+        if (rest.starts_with("<!--")) {
+            let end_c = (try rest.find("-->")).ok()
+            match end_c {
+                .Some(ec) => continue(cur + ec + 3u64, d),
+                .None => return .None,
+            }
+        }
+        if (d == 1u64 && rest.starts_with("<key>")) {
+            let key_start = cur + 5u64
+            let key_tail: view str = xml[key_start..bytes.len()]
+            let key_end_opt = (try key_tail.find("</key>")).ok()
+            let key_end = match key_end_opt {
+                .Some(ke) => key_start + ke,
+                .None => return .None,
+            }
+            let key_view: view str = xml[key_start..key_end]
+            let key = key_view.to_owned().trim()
+            let after_key = skip_xml_ws(bytes, key_end + 6u64)
+            if (after_key >= bytes.len()) {
+                break
+            }
+            let val_rest: view str = xml[after_key..bytes.len()]
+            if (val_rest.starts_with("<string>")) {
+                let vs = after_key + 8u64
+                let vtail: view str = xml[vs..bytes.len()]
+                let vend_opt = (try vtail.find("</string>")).ok()
+                let vend = match vend_opt {
+                    .Some(ve) => vs + ve,
+                    .None => return .None,
+                }
+                let raw_val_view: view str = xml[vs..vend]
+                let raw_val = raw_val_view.to_owned()
+                if (raw_val.contains("<![CDATA[")) {
+                    return .None
+                }
+                let unescaped = match unescape_xml_basic(raw_val) {
+                    .Some(u) => u,
+                    .None => return .None,
+                }
+                let trimmed = non_empty_trimmed(unescaped)
+                match key {
+                    "CFBundleDisplayName" => { id.display_name = trimmed },
+                    "CFBundleName" => { id.bundle_name = trimmed },
+                    "CFBundleIdentifier" => { id.bundle_id = trimmed },
+                    "CFBundleShortVersionString" => { id.short_version = trimmed },
+                    "CFBundleVersion" => { id.bundle_version = trimmed },
+                    "CFBundleExecutable" => { id.executable = trimmed },
+                    _ => {},
+                }
+                continue(vend + 9u64, d)
+            }
+            continue(after_key, d)
+        }
+        continue(cur + 1u64, d)
+    }
+    .Some(id)
+}
+
+pub fn parse_plist_json_identity(json_text: str) -> Option<PlistIdentity> {
+    let bytes: [u8] = json_text
+    let cur = std.json.Cursor.new(bytes)
+    let id = empty_plist_identity()
+    let kind_res = (try cur.kind()).ok()
+    if (kind_res is .Some(k)) {
+        if (k != .Object) {
+            return .None
+        }
+    } else {
+        return .None
+    }
+    let fields_cur = cur
+    loop {
+        let next_res = (try fields_cur.next_field()).ok()
+        match next_res {
+            .Some(opt_f) => match opt_f {
+                .Some(f) => {
+                    let key_opt = (try f.key_str()).ok()
+                    let val_str = (try f.value.as_str()).ok()
+                    if (key_opt is .Some(k)) {
+                        if (val_str is .Some(v)) {
+                            let tv = non_empty_trimmed(v)
+                            match k {
+                                "CFBundleDisplayName" => { id.display_name = tv },
+                                "CFBundleName" => { id.bundle_name = tv },
+                                "CFBundleIdentifier" => { id.bundle_id = tv },
+                                "CFBundleShortVersionString" => { id.short_version = tv },
+                                "CFBundleVersion" => { id.bundle_version = tv },
+                                "CFBundleExecutable" => { id.executable = tv },
+                                _ => {},
+                            }
+                        }
+                    }
+                    continue
+                },
+                .None => break,
+            },
+            .None => break,
+        }
+    }
+    .Some(id)
+}
+
+fn read_plist_via_plutil(plist_path: str) -> Option<PlistIdentity> needs { std.sys.Process } {
+    let cmd = std.sys.command("/usr/bin/plutil")
+    cmd.args = ["-convert", "json", "-o", "-", plist_path.clone()]
+    cmd.timeout_ns = 4_000_000_000u64
+    let res: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    match res {
+        .Some(out) => parse_plist_json_identity(out.stdout),
+        .None => .None,
+    }
+}
+
+pub fn read_plist_identity(plist_path: str) -> Option<PlistIdentity> needs { std.sys.Fs, std.sys.Process } {
+    let raw_opt = (try std.sys.Fs.read_regular_bounded(plist_path, 2_097_152u64)).ok()
+    match raw_opt {
+        .Some(raw) => {
+            let view_bytes: [u8] = raw.view_of()
+            // Binary plists start with "bplist".
+            if (view_bytes.len() >= 6u64
+                && view_bytes[0] == 98u8
+                && view_bytes[1] == 112u8
+                && view_bytes[2] == 108u8
+                && view_bytes[3] == 105u8
+                && view_bytes[4] == 115u8
+                && view_bytes[5] == 116u8) {
+                return read_plist_via_plutil(plist_path)
+            }
+            let text_opt = (try raw.to_str()).ok()
+            match text_opt {
+                .Some(text) => match parse_plist_xml_identity(text) {
+                    .Some(id) => .Some(id),
+                    .None => read_plist_via_plutil(plist_path),
+                },
+                .None => read_plist_via_plutil(plist_path),
+            }
+        },
+        .None => .None,
+    }
+}
+
+pub struct ResolvedIdentity {
+    pub name: str,
+    pub bundle_name: Option<str>,
+    pub bundle_id: Option<str>,
+    pub version: Option<str>,
+    pub executable: Option<str>,
+}
+
+fn identity_from_plist(app_path: str, move plist: Option<PlistIdentity>) -> ResolvedIdentity {
+    let fallback_name = base_name_without_app_ext(app_path)
+    match move plist {
+        .Some(p) => {
+            let name = match p.display_name {
+                .Some(dn) => dn.clone(),
+                .None => match p.bundle_name.clone() {
+                    .Some(bn) => bn,
+                    .None => fallback_name,
+                },
+            }
+            let version: Option<str> = match p.short_version {
+                .Some(sv) => .Some(sv.clone()),
+                .None => p.bundle_version.clone(),
+            }
+            ResolvedIdentity {
+                name: name,
+                bundle_name: p.bundle_name.clone(),
+                bundle_id: p.bundle_id.clone(),
+                version: version,
+                executable: p.executable.clone(),
+            }
+        },
+        .None => ResolvedIdentity {
+            name: fallback_name,
+            bundle_name: .None,
+            bundle_id: .None,
+            version: .None,
+            executable: .None,
+        },
+    }
+}
+
+pub fn measure_path_bytes(target_path: str) -> u64 needs { std.sys.Fs, std.sys.Process } {
+    let st_opt = (try std.sys.Fs.lstat(target_path)).ok()
+    match st_opt {
+        .Some(st) => {
+            if (st.kind != .Dir) {
+                return st.len
+            }
+            let cmd = std.sys.command("/usr/bin/du")
+            cmd.args = ["-sk", target_path.clone()]
+            cmd.timeout_ns = 8_000_000_000u64
+            let res: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+            match res {
+                .Some(out) => {
+                    let tokens = std.text.split_whitespace(out.stdout.trim())
+                    if (!tokens.is_empty()) {
+                        let kb_opt = (try std.num.parse_u64(tokens[0])).ok()
+                        if (kb_opt is .Some(kb)) {
+                            return kb * 1024u64
+                        }
+                    }
+                    0u64
+                },
+                .None => 0u64,
+            }
+        },
+        .None => 0u64,
+    }
+}
+
+fn extract_embedded_bundle_ids(app_path: str) -> Vec<str> needs { std.sys.Fs, std.sys.Process } {
+    let subdirs: [str; 4] = [
+        "Contents/PlugIns",
+        "Contents/Library/LoginItems",
+        "Contents/XPCServices",
+        "Contents/Helpers",
+    ]
+    let seen: Set<str> = Set.new()
+    let ids: Vec<str> = []
+    for i in 0u64..subdirs.len() {
+        let dir_path = path_join(app_path, subdirs[i])
+        let entries = (try std.sys.Fs.list(dir_path)).ok() ?? []
+        for j in 0u64..entries.len() {
+            let entry = entries[j]
+            if (entry.kind != .Dir) {
+                continue
+            }
+            let plist_path = path_join(path_join(dir_path, entry.name), "Contents/Info.plist")
+            if (read_plist_identity(plist_path) is .Some(pl)) {
+                if (pl.bundle_id is .Some(bid)) {
+                    if (!seen.contains(bid)) {
+                        let _ = seen.insert(bid.clone())
+                        ids.push(bid)
+                    }
+                }
+            }
+        }
+    }
+    ids
+}
+
+pub fn parse_entitlements_app_groups(xml: str) -> Vec<str> {
+    let groups: Vec<str> = []
+    let lower = std.text.ascii_lower_str(xml)
+    let key_needle = "com.apple.security.application-groups"
+    let key_pos_opt = (try lower.find(key_needle)).ok()
+    let after_key = match key_pos_opt {
+        .Some(idx) => idx + key_needle.len(),
+        .None => return groups,
+    }
+    let after_tail: view str = lower[after_key..lower.len()]
+    let array_open_opt = (try after_tail.find("<array>")).ok()
+    let arr_start = match array_open_opt {
+        .Some(idx) => after_key + idx + 7u64,
+        .None => return groups,
+    }
+    let arr_tail: view str = lower[arr_start..lower.len()]
+    let array_close_opt = (try arr_tail.find("</array>")).ok()
+    let arr_end = match array_close_opt {
+        .Some(idx) => arr_start + idx,
+        .None => return groups,
+    }
+    let slice_lower: view str = lower[arr_start..arr_end]
+    let slice_orig: view str = xml[arr_start..arr_end]
+    let sl = slice_lower.to_owned()
+    let so = slice_orig.to_owned()
+    loop (pos: u64 = 0u64) {
+        if (pos >= sl.len()) {
+            break
+        }
+        let rem_l: view str = sl[pos..sl.len()]
+        let open_opt = (try rem_l.find("<string>")).ok()
+        let s_start = match open_opt {
+            .Some(idx) => pos + idx + 8u64,
+            .None => break,
+        }
+        let rem_close: view str = sl[s_start..sl.len()]
+        let close_opt = (try rem_close.find("</string>")).ok()
+        let s_end = match close_opt {
+            .Some(idx) => s_start + idx,
+            .None => break,
+        }
+        let val_view: view str = so[s_start..s_end]
+        let val = val_view.to_owned().trim()
+        if (!val.is_empty()) {
+            groups.push(val)
+        }
+        continue(s_end + 9u64)
+    }
+    groups
+}
+
+fn extract_app_groups(app_path: str) -> Vec<str> needs { std.sys.Process } {
+    let cmd = std.sys.command("/usr/bin/codesign")
+    cmd.args = ["-d", "--entitlements", ":-", app_path.clone()]
+    cmd.timeout_ns = 4_000_000_000u64
+    let res: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    match res {
+        .Some(out) => parse_entitlements_app_groups(out.stdout),
+        .None => [],
+    }
+}
+
+pub fn is_app_running(app_path: str) -> bool needs { std.sys.Process } {
+    let needle = "$app_path/Contents/MacOS/"
+    let cmd = std.sys.command("/usr/bin/pgrep")
+    cmd.args = ["-f", needle]
+    cmd.timeout_ns = 3_000_000_000u64
+    let res: Option<std.sys.Output> = try std.sys.Process.run(cmd)
+    match res {
+        .Some(out) => !out.stdout.trim().is_empty(),
+        .None => false,
+    }
+}
+
+fn default_caskroom_dirs() -> Vec<str> {
+    ["/opt/homebrew/Caskroom", "/usr/local/Caskroom"]
+}
+
+fn cask_version_dir_links_app(token_dir: str, resolved_app: str) -> bool needs { std.sys.Fs } {
+    let versions = (try std.sys.Fs.list(token_dir)).ok() ?? []
+    for i in 0u64..versions.len() {
+        let entry = versions[i]
+        if (entry.kind != .Dir || entry.name.starts_with(".")) {
+            continue
+        }
+        let version_dir = path_join(token_dir, entry.name)
+        let links = (try std.sys.Fs.list(version_dir)).ok() ?? []
+        for j in 0u64..links.len() {
+            let link = links[j]
+            if (link.kind != .Symlink || !link.name.ends_with(".app")) {
+                continue
+            }
+            let candidate = path_join(version_dir, link.name)
+            if ((try std.sys.Fs.read_link(candidate)).ok() is .Some(target)) {
+                let resolved_target = resolve_relative_link(version_dir, target)
+                if (resolved_target == resolved_app) {
+                    return true
+                }
+            }
+        }
+    }
+    false
+}
+
+pub fn detect_homebrew_cask(app_path: str, caskroom_dirs: Vec<str>) -> Option<str> needs { std.sys.Fs } {
+    for i in 0u64..caskroom_dirs.len() {
+        let caskroom = caskroom_dirs[i]
+        let tokens = (try std.sys.Fs.list(caskroom)).ok() ?? []
+        for j in 0u64..tokens.len() {
+            let token_entry = tokens[j]
+            if (token_entry.kind != .Dir || token_entry.name.starts_with(".")) {
+                continue
+            }
+            let token_dir = path_join(caskroom, token_entry.name)
+            if (cask_version_dir_links_app(token_dir, app_path)) {
+                return .Some(token_entry.name.clone())
+            }
+        }
+    }
+    .None
+}
+
+pub fn inspect_app_protection(app_path: str, bundle_id: Option<str>) -> AppProtection needs { std.sys.Fs } {
+    let direct = classify_app_protection(app_path, bundle_id)
+    if (is_protected(direct)) {
+        return direct
+    }
+    if ((try std.sys.Fs.resolve(app_path)).ok() is .Some(resolved)) {
+        let target_prot = classify_app_protection(resolved, .None)
+        if (is_protected(target_prot)) {
+            return target_prot
+        }
+    }
+    direct
+}
+
+pub fn inspect_app_bundle(
+    raw_app_path: str,
+    cwd: str,
+    options: InspectOptions,
+) -> Option<AppBundle> needs { std.sys.Fs, std.sys.Process } {
+    let app_path = normalize_lexical(raw_app_path, cwd)
+    if (!app_path.ends_with(".app")) {
+        return .None
+    }
+    let st_opt = (try std.sys.Fs.stat_follow_os(std.path.OsPath.from_str(app_path))).ok()
+    match st_opt {
+        .Some(st) => {
+            if (st.kind != .Dir) {
+                return .None
+            }
+        },
+        .None => return .None,
+    }
+    let info_plist_path = path_join(app_path, "Contents/Info.plist")
+    let plist = read_plist_identity(info_plist_path)
+    let id = identity_from_plist(app_path, move plist)
+    let embedded = extract_embedded_bundle_ids(app_path)
+    let groups = if (options.check_entitlements) { extract_app_groups(app_path) } else { [] }
+    let size_bytes = measure_path_bytes(app_path)
+    let running = if (options.check_running) { is_app_running(app_path) } else { false }
+    let cask_dirs = match options.caskroom_dirs {
+        .Some(d) => d,
+        .None => default_caskroom_dirs(),
+    }
+    let cask = detect_homebrew_cask(app_path, cask_dirs)
+    let protection = inspect_app_protection(app_path, id.bundle_id)
+
+    .Some(AppBundle {
+        path: app_path,
+        name: id.name,
+        bundle_name: id.bundle_name,
+        executable_name: id.executable,
+        bundle_id: id.bundle_id,
+        version: id.version,
+        embedded_bundle_ids: embedded,
+        app_groups: groups,
+        size_bytes: size_bytes,
+        is_running: running,
+        homebrew_cask: cask,
+        protection: protection,
+    })
+}
+
+// Broadened Mole-style app discovery roots:
+// /Applications, ~/Applications, /Library/Input Methods, ~/Library/Input Methods, /Volumes/*/Applications
+pub fn default_app_roots(home_dir: str) -> Vec<str> needs { std.sys.Fs } {
+    let clean_home = strip_trailing_slashes(home_dir)
+    let roots: Vec<str> = [
+        "/Applications",
+        "$clean_home/Applications",
+        "/Library/Input Methods",
+        "$clean_home/Library/Input Methods",
+    ]
+    let vols = (try std.sys.Fs.list("/Volumes")).ok() ?? []
+    for i in 0u64..vols.len() {
+        let v = vols[i]
+        if (v.name.starts_with(".")) {
+            continue
+        }
+        if (v.kind == .Dir || v.kind == .Symlink) {
+            let vol_root = "/Volumes/${v.name}"
+            if ((try std.sys.Fs.resolve(vol_root)).ok() is .Some(resolved_vol)) {
+                if (resolved_vol == "/") {
+                    continue
+                }
+            }
+            let candidate = "$vol_root/Applications"
+            let ex = (try std.sys.Fs.exists(candidate)).ok() ?? false
+            if (ex) {
+                roots.push(candidate)
+            }
+        }
+    }
+    roots
+}
+
+fn scan_app_dir_depth(
+    dir: str,
+    depth: u64,
+    max_depth: u64,
+    is_root: bool,
+    mut seen: Set<str>,
+    mut out: Vec<str>,
+) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let listing = try std.sys.Fs.list(dir)
+    let entries = match listing {
+        .Ok(es) => es,
+        .Err(e) => {
+            if (e.kind == .NotFound) {
+                return
+            }
+            if (is_root) {
+                fail e
+            }
+            return
+        },
+    }
+    for i in 0u64..entries.len() {
+        let entry = entries[i]
+        if (entry.name.starts_with(".")) {
+            continue
+        }
+        let full = path_join(dir, entry.name)
+        if (ends_with_app_ci(entry.name) && (entry.kind == .Dir || entry.kind == .Symlink)) {
+            if (!seen.contains(full)) {
+                let _ = seen.insert(full.clone())
+                out.push(full)
+            }
+            continue
+        }
+        if (depth < max_depth && entry.kind == .Dir) {
+            scan_app_dir_depth(full, depth + 1u64, max_depth, false, mut seen, mut out)?
+        }
+    }
+}
+
+pub fn list_installed_apps(app_roots: Vec<str>) -> Vec<InstalledAppSummary> needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    let seen: Set<str> = Set.new()
+    let paths: Vec<str> = []
+    for i in 0u64..app_roots.len() {
+        scan_app_dir_depth(app_roots[i], 1u64, 3u64, true, mut seen, mut paths)?
+    }
+
+    let summaries: Vec<InstalledAppSummary> = []
+    for i in 0u64..paths.len() {
+        let app_path = paths[i]
+        let plist = read_plist_identity(path_join(app_path, "Contents/Info.plist"))
+        let id = identity_from_plist(app_path, move plist)
+        let prot = inspect_app_protection(app_path, id.bundle_id)
+        if (is_protected(prot)) {
+            continue
+        }
+        summaries.push(InstalledAppSummary {
+            path: app_path.clone(),
+            name: id.name,
+            bundle_id: id.bundle_id,
+            version: id.version,
+        })
+    }
+
+    summaries.sort_by() { a, b =>
+        let c = str_cmp_ci(a.name, b.name)
+        if (c != .Equal) {
+            return c
+        }
+        str_cmp(a.path, b.path)
+    }
+
+    summaries
+}

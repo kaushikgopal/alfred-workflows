@@ -1,0 +1,5 @@
+Package {
+    name: "emoji_search"
+    entry: "emoji_search.main"
+    caps: [.Env, .Fs, .Stdio]
+}

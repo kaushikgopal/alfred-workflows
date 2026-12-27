@@ -1,0 +1,446 @@
+namespace text_transformer;
+
+struct Line {
+    text: str
+    ending: str
+}
+
+struct PrefixedLine {
+    text: str
+    ending: str
+    has_prefix: bool
+    token: str
+    padding: str
+    content: str
+}
+
+priv fn split_lines_preserving(text: str) -> Vec<Line> {
+    let lines: Vec<Line> = Vec.new()
+    let n: u64 = text.len()
+    let start: u64 = 0u64
+    let i: u64 = 0u64
+    while i < n {
+        let b: u8 = text.byte(i)
+        if b == 13u8 {
+            let line_text: str = if start == i { "" } else { text[start..i].clone() }
+            if i + 1u64 < n && text.byte(i + 1u64) == 10u8 {
+                lines.push(Line { text: line_text, ending: "\r\n" })
+                i += 2u64
+            } else {
+                lines.push(Line { text: line_text, ending: "\r" })
+                i += 1u64
+            }
+            start = i
+        } else if b == 10u8 {
+            let line_text: str = if start == i { "" } else { text[start..i].clone() }
+            lines.push(Line { text: line_text, ending: "\n" })
+            i += 1u64
+            start = i
+        } else if b == 0xE2u8 && i + 2u64 < n && text.byte(i + 1u64) == 0x80u8 && text.byte(i + 2u64) == 0xA8u8 {
+            let line_text: str = if start == i { "" } else { text[start..i].clone() }
+            lines.push(Line { text: line_text, ending: "\u{2028}" })
+            i += 3u64
+            start = i
+        } else {
+            i += 1u64
+        }
+    }
+    let tail: str = if start >= n { "" } else { text[start..n].clone() }
+    lines.push(Line { text: tail, ending: "" })
+    lines
+}
+
+priv fn join_lines(lines: Vec<Line>) -> str {
+    let out: str = ""
+    for line in lines {
+        out.push(line.text)
+        out.push(line.ending)
+    }
+    out
+}
+
+priv fn is_gutter_char(cp: u32) -> bool {
+    cp == 0x007Cu32 || // |
+    cp == 0x003Eu32 || // >
+    cp == 0x2502u32 || // │
+    cp == 0x2503u32 || // ┃
+    cp == 0x2506u32 || // ┆
+    cp == 0x2507u32 || // ┇
+    cp == 0x250Au32 || // ┊
+    cp == 0x250Bu32 || // ┋
+    cp == 0x2551u32 || // ║
+    (cp >= 0x2589u32 && cp <= 0x258Fu32) // ▉▊▋▌▍▎▏
+}
+
+priv fn is_preserved_bullet(token: str) -> bool {
+    token == "-" || token == "*" || token == "+"
+}
+
+priv fn char_len_of(s: str) -> u64 {
+    let n: u64 = s.len()
+    let i: u64 = 0u64
+    let count: u64 = 0u64
+    while i < n {
+        let d: std.text.Decoded = std.text.decode_char(s, i)
+        i += d.len
+        count += 1u64
+    }
+    count
+}
+
+priv fn clean_prefixed_block(parsed: Vec<PrefixedLine>) -> Vec<Line> {
+    let has_common: bool = false
+    let common_pad: u64 = 0u64
+    for line in parsed {
+        if line.has_prefix && !line.content.is_empty() {
+            let plen: u64 = char_len_of(line.padding)
+            if !has_common || plen < common_pad {
+                has_common = true
+                common_pad = plen
+            }
+        }
+    }
+    let out: Vec<Line> = Vec.new()
+    for line in parsed {
+        if !line.has_prefix {
+            out.push(Line { text: trim_horizontal(line.text), ending: line.ending.clone() })
+        } else if line.content.is_empty() {
+            out.push(Line { text: "", ending: line.ending.clone() })
+        } else {
+            let trimmed_pad: str = drop_leading_chars(line.padding, common_pad)
+            let combined: str = trimmed_pad
+            combined.push(line.content)
+            out.push(Line { text: trim_trailing_horizontal(combined), ending: line.ending.clone() })
+        }
+    }
+    out
+}
+
+priv fn strip_line_gutters(lines: Vec<Line>) -> Option<Vec<Line>> {
+    let parsed: Vec<PrefixedLine> = Vec.new()
+    let any_matched: bool = false
+    for line in lines {
+        let n: u64 = line.text.len()
+        let i: u64 = 0u64
+        while i < n {
+            let d: std.text.Decoded = std.text.decode_char(line.text, i)
+            if !is_horizontal_ws(d.c) {
+                break
+            }
+            i += d.len
+        }
+        if i < n {
+            let g: std.text.Decoded = std.text.decode_char(line.text, i)
+            if is_gutter_char(g.c) {
+                any_matched = true
+                let pad_start: u64 = i + g.len
+                let j: u64 = pad_start
+                while j < n {
+                    let pd: std.text.Decoded = std.text.decode_char(line.text, j)
+                    if !is_horizontal_ws(pd.c) {
+                        break
+                    }
+                    j += pd.len
+                }
+                let padding: str = if pad_start == j { "" } else { line.text[pad_start..j].clone() }
+                let content: str = if j >= n { "" } else { line.text[j..n].clone() }
+                parsed.push(PrefixedLine {
+                    text: line.text.clone(),
+                    ending: line.ending.clone(),
+                    has_prefix: true,
+                    token: "",
+                    padding,
+                    content,
+                })
+                continue
+            }
+        }
+        parsed.push(PrefixedLine {
+            text: line.text.clone(),
+            ending: line.ending.clone(),
+            has_prefix: false,
+            token: "",
+            padding: "",
+            content: "",
+        })
+    }
+    if !any_matched {
+        return .None
+    }
+    .Some(clean_prefixed_block(parsed))
+}
+
+priv fn strip_repeated_symbol_prefix(lines: Vec<Line>) -> Option<Vec<Line>> needs { NativeBridge } {
+    let counts: Map<str, u64> = Map.new()
+    let order: Vec<str> = Vec.new()
+    let non_empty_count: u64 = 0u64
+    let parsed: Vec<PrefixedLine> = Vec.new()
+
+    for line in lines {
+        if !is_js_blank(line.text) {
+            non_empty_count += 1u64
+        }
+        let n: u64 = line.text.len()
+        let i: u64 = 0u64
+        while i < n {
+            let d: std.text.Decoded = std.text.decode_char(line.text, i)
+            if !is_horizontal_ws(d.c) {
+                break
+            }
+            i += d.len
+        }
+        let tok_start: u64 = i
+        let sym_count: u64 = 0u64
+        while i < n && sym_count < 3u64 {
+            let d: std.text.Decoded = std.text.decode_char(line.text, i)
+            if is_js_whitespace(d.c) || is_unicode_letter_or_number(d.c) {
+                break
+            }
+            i += d.len
+            sym_count += 1u64
+        }
+        let matched: bool = false
+        let padding: str = ""
+        let content: str = ""
+        if sym_count >= 1u64 {
+            let tok_end: u64 = i
+            if i == n {
+                matched = true
+            } else {
+                let pd: std.text.Decoded = std.text.decode_char(line.text, i)
+                if is_horizontal_ws(pd.c) {
+                    let pad_start: u64 = i
+                    let j: u64 = i + pd.len
+                    while j < n {
+                        let nd: std.text.Decoded = std.text.decode_char(line.text, j)
+                        if !is_horizontal_ws(nd.c) {
+                            break
+                        }
+                        j += nd.len
+                    }
+                    padding = line.text[pad_start..j].clone()
+                    content = if j >= n { "" } else { line.text[j..n].clone() }
+                    matched = true
+                }
+            }
+            if matched {
+                let token: str = line.text[tok_start..tok_end].clone()
+                if is_preserved_bullet(token) {
+                    matched = false
+                } else {
+                    if counts.lookup(token) is .Some(prev) {
+                        counts.insert(token.clone(), prev + 1u64)
+                    } else {
+                        order.push(token.clone())
+                        counts.insert(token.clone(), 1u64)
+                    }
+                    parsed.push(PrefixedLine {
+                        text: line.text.clone(),
+                        ending: line.ending.clone(),
+                        has_prefix: true,
+                        token,
+                        padding,
+                        content,
+                    })
+                    continue
+                }
+            }
+        }
+        parsed.push(PrefixedLine {
+            text: line.text.clone(),
+            ending: line.ending.clone(),
+            has_prefix: false,
+            token: "",
+            padding: "",
+            content: "",
+        })
+    }
+
+    let best_token: str = ""
+    let best_count: u64 = 0u64
+    let has_best: bool = false
+    for tok in order {
+        let count: u64 = counts.lookup(tok) ?? 0u64
+        if count > best_count {
+            best_count = count
+            best_token = tok.clone()
+            has_best = true
+        }
+    }
+
+    if !has_best || best_count < 2u64 || best_count * 2u64 < non_empty_count {
+        return .None
+    }
+
+    let filtered: Vec<PrefixedLine> = Vec.new()
+    for line in move parsed {
+        if line.has_prefix && line.token == best_token {
+            filtered.push(move line)
+        } else {
+            filtered.push(PrefixedLine {
+                text: line.text,
+                ending: line.ending,
+                has_prefix: false,
+                token: "",
+                padding: "",
+                content: "",
+            })
+        }
+    }
+    .Some(clean_prefixed_block(filtered))
+}
+
+/// Strips `/^[^\S\r\n]*(?:#|\/\/|--|[0-9]+[.)])[^\S\r\n]+/` from the start of a line.
+priv fn strip_marker_from_line(s: str) -> str {
+    let n: u64 = s.len()
+    let i: u64 = 0u64
+    while i < n {
+        let d: std.text.Decoded = std.text.decode_char(s, i)
+        if !is_horizontal_ws(d.c) {
+            break
+        }
+        i += d.len
+    }
+    if i >= n {
+        return s.clone()
+    }
+    let b0: u8 = s.byte(i)
+    let after_marker: u64 = 0u64
+    let found: bool = false
+    if b0 == 35u8 { // #
+        after_marker = i + 1u64
+        found = true
+    } else if b0 == 47u8 && i + 1u64 < n && s.byte(i + 1u64) == 47u8 { // //
+        after_marker = i + 2u64
+        found = true
+    } else if b0 == 45u8 && i + 1u64 < n && s.byte(i + 1u64) == 45u8 { // --
+        after_marker = i + 2u64
+        found = true
+    } else if b0 >= 48u8 && b0 <= 57u8 {
+        let j: u64 = i
+        while j < n && s.byte(j) >= 48u8 && s.byte(j) <= 57u8 {
+            j += 1u64
+        }
+        if j < n && (s.byte(j) == 46u8 || s.byte(j) == 41u8) { // . or )
+            after_marker = j + 1u64
+            found = true
+        }
+    }
+    if !found || after_marker >= n {
+        return s.clone()
+    }
+    let first_ws: std.text.Decoded = std.text.decode_char(s, after_marker)
+    if !is_horizontal_ws(first_ws.c) {
+        return s.clone()
+    }
+    let k: u64 = after_marker + first_ws.len
+    while k < n {
+        let d: std.text.Decoded = std.text.decode_char(s, k)
+        if !is_horizontal_ws(d.c) {
+            break
+        }
+        k += d.len
+    }
+    if k >= n { "" } else { s[k..n].clone() }
+}
+
+priv fn trim_line_margins(lines: Vec<Line>) -> Vec<Line> {
+    let has_min: bool = false
+    let min_indent: u64 = 0u64
+    for line in lines {
+        if is_js_blank(line.text) {
+            continue
+        }
+        let indent: u64 = count_leading_horizontal_ws(line.text)
+        if !has_min || indent < min_indent {
+            has_min = true
+            min_indent = indent
+        }
+    }
+    let out: Vec<Line> = Vec.new()
+    for line in lines {
+        if is_js_blank(line.text) {
+            out.push(Line { text: "", ending: line.ending.clone() })
+        } else {
+            let dedented: str = drop_leading_chars(line.text, min_indent)
+            out.push(Line { text: trim_trailing_horizontal(dedented), ending: line.ending.clone() })
+        }
+    }
+    out
+}
+
+priv fn strip_line_markers(lines: Vec<Line>) -> Vec<Line> {
+    let stripped: Vec<Line> = Vec.new()
+    for line in lines {
+        stripped.push(Line { text: strip_marker_from_line(line.text), ending: line.ending.clone() })
+    }
+    trim_line_margins(stripped)
+}
+
+pub fn strip_clean(text: str) -> str needs { NativeBridge } {
+    let lines: Vec<Line> = split_lines_preserving(text)
+    if strip_line_gutters(lines) is .Some(cleaned) {
+        return join_lines(cleaned)
+    }
+    if strip_repeated_symbol_prefix(lines) is .Some(cleaned) {
+        return join_lines(cleaned)
+    }
+    join_lines(strip_line_markers(lines))
+}
+
+/// Exact port of JS:
+/// `text.replace(/(\S)[^\S\r\n\u2028\u2029]*(?:\r\n|[\r\n\u2028])[^\S\r\n\u2028\u2029]*(?=\S)/g, '$1 ')`
+pub fn unwrap_lines(text: str) -> str {
+    let n: u64 = text.len()
+    let out: std.bytes.Bytes = std.bytes.Bytes.with_capacity(n)
+    let i: u64 = 0u64
+    while i < n {
+        let d: std.text.Decoded = std.text.decode_char(text, i)
+        out.push_bytes(text[i..(i + d.len)])
+        if !is_js_whitespace(d.c) {
+            let j: u64 = i + d.len
+            while j < n {
+                let ws: std.text.Decoded = std.text.decode_char(text, j)
+                if !is_inline_ws(ws.c) {
+                    break
+                }
+                j += ws.len
+            }
+            let eol_end: u64 = j
+            let has_eol: bool = false
+            if j < n {
+                let b: u8 = text.byte(j)
+                if b == 13u8 {
+                    has_eol = true
+                    eol_end = if j + 1u64 < n && text.byte(j + 1u64) == 10u8 { j + 2u64 } else { j + 1u64 }
+                } else if b == 10u8 {
+                    has_eol = true
+                    eol_end = j + 1u64
+                } else if b == 0xE2u8 && j + 2u64 < n && text.byte(j + 1u64) == 0x80u8 && text.byte(j + 2u64) == 0xA8u8 {
+                    has_eol = true
+                    eol_end = j + 3u64
+                }
+            }
+            if has_eol {
+                let k: u64 = eol_end
+                while k < n {
+                    let ws: std.text.Decoded = std.text.decode_char(text, k)
+                    if !is_inline_ws(ws.c) {
+                        break
+                    }
+                    k += ws.len
+                }
+                if k < n {
+                    let next: std.text.Decoded = std.text.decode_char(text, k)
+                    if !is_js_whitespace(next.c) {
+                        out.push_byte(32u8)
+                        i = k
+                        continue
+                    }
+                }
+            }
+        }
+        i += d.len
+    }
+    out.to_str() catch { std.Malformed { .. } => text.clone() }
+}

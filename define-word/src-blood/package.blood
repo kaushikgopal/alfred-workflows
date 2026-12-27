@@ -1,0 +1,5 @@
+Package {
+    name: "define_word"
+    version: "2.0.0"
+    entry: "define_word.main"
+}

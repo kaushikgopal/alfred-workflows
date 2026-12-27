@@ -1,0 +1,555 @@
+namespace app_uninstaller;
+
+// Pure matching rules, deduplication, uninstall planning, and Mole-parity app path discovery rules.
+
+pub struct BundleIdMatchKey {
+    pub spelling: str,
+    pub bundle_id_lower: str,
+}
+
+pub struct VendorSubpathKey {
+    pub vendor_lower: str,
+    pub child_lower: str,
+}
+
+pub struct MatchKeys {
+    pub primary_bundle_id: Option<BundleIdMatchKey>,
+    pub embedded_bundle_ids: Vec<BundleIdMatchKey>,
+    pub app_groups: Vec<str>,
+    pub exact_names: Vec<str>,
+    pub vendor_subpaths: Vec<VendorSubpathKey>,
+}
+
+fn is_generic_name(lower: str) -> bool {
+    match lower {
+        "app" | "application" | "applications" | "agent" | "apple" | "audio"
+        | "bin" | "cache" | "caches" | "chat" | "client" | "cloud" | "code"
+        | "config" | "core" | "daemon" | "data" | "demo" | "desktop" | "docs"
+        | "drive" | "editor" | "files" | "free" | "helper" | "home" | "launcher"
+        | "library" | "lite" | "log" | "logs" | "mac" | "macos" | "mail"
+        | "media" | "music" | "notes" | "photos" | "player" | "plugin" | "plugins"
+        | "preferences" | "pro" | "service" | "services" | "settings" | "shared"
+        | "studio" | "sync" | "system" | "temp" | "test" | "text" | "tmp"
+        | "tool" | "tools" | "updater" | "viewer" | "web" => true,
+        _ => false,
+    }
+}
+
+fn is_name_match_category(cat: ArtifactCategory) -> bool {
+    match cat {
+        .ApplicationSupport | .Caches | .Preferences | .Logs | .HttpStorage | .Webkit => true,
+        _ => false,
+    }
+}
+
+fn is_bundle_id_eligible(raw: str) -> bool {
+    let trimmed = raw.trim()
+    if (trimmed.len() < 5u64) {
+        return false
+    }
+    let parts = trimmed.split(".")
+    let non_empty: Vec<str> = []
+    for i in 0u64..parts.len() {
+        let seg = parts[i]
+        if (!seg.is_empty()) {
+            non_empty.push(seg.clone())
+        }
+    }
+    if (non_empty.len() < 2u64) {
+        return false
+    }
+    if (non_empty.len() == 2u64 && non_empty[0].len() <= 3u64 && non_empty[1].len() <= 3u64) {
+        return false
+    }
+    true
+}
+
+fn bundle_id_match_key(raw: Option<str>) -> Option<BundleIdMatchKey> {
+    if (raw is .Some(id)) {
+        let trimmed = id.trim()
+        if (is_bundle_id_eligible(trimmed)) {
+            let lower = std.text.ascii_lower_str(trimmed)
+            return .Some(BundleIdMatchKey { spelling: trimmed, bundle_id_lower: lower })
+        }
+    }
+    .None
+}
+
+fn strip_known_suffix(lower_entry: str) -> str {
+    let suffixes: [str; 7] = [
+        ".plist",
+        ".binarycookies",
+        ".savedstate",
+        ".log",
+        ".crash",
+        ".ips",
+        ".bom",
+    ]
+    for i in 0u64..suffixes.len() {
+        let suf = suffixes[i]
+        if (lower_entry.ends_with(suf)) {
+            let end = lower_entry.len() - suf.len()
+            let stem: view str = lower_entry[0u64..end]
+            return stem.to_owned()
+        }
+    }
+    lower_entry.clone()
+}
+
+fn is_hex_lower(b: u8) -> bool {
+    (b >= 48u8 && b <= 57u8) || (b >= 97u8 && b <= 102u8)
+}
+
+fn is_digit(b: u8) -> bool {
+    b >= 48u8 && b <= 57u8
+}
+
+fn is_alnum_lower(b: u8) -> bool {
+    (b >= 48u8 && b <= 57u8) || (b >= 97u8 && b <= 122u8)
+}
+
+fn is_all_hex(bytes: [u8], from: u64, to: u64) -> bool {
+    for i in from..to {
+        if (!is_hex_lower(bytes[i])) {
+            return false
+        }
+    }
+    true
+}
+
+fn is_all_digits(bytes: [u8], from: u64, to: u64) -> bool {
+    for i in from..to {
+        if (!is_digit(bytes[i])) {
+            return false
+        }
+    }
+    true
+}
+
+// Matches ByHost preference suffixes: ".<uuid>.plist" or ".<12hex>.plist".
+fn is_byhost_plist_suffix(suffix: str) -> bool {
+    if (!suffix.starts_with(".") || !suffix.ends_with(".plist")) {
+        return false
+    }
+    let body_len = suffix.len() - 7u64
+    let bytes: [u8] = suffix
+    if (body_len == 12u64) {
+        return is_all_hex(bytes, 1u64, 13u64)
+    }
+    if (body_len == 36u64) {
+        return is_all_hex(bytes, 1u64, 9u64)
+            && bytes[9] == 45u8
+            && is_all_hex(bytes, 10u64, 14u64)
+            && bytes[14] == 45u8
+            && is_all_hex(bytes, 15u64, 19u64)
+            && bytes[19] == 45u8
+            && is_all_hex(bytes, 20u64, 24u64)
+            && bytes[24] == 45u8
+            && is_all_hex(bytes, 25u64, 37u64)
+    }
+    false
+}
+
+// Matches diagnostic report suffixes: "-YYYY-MM-DD-HHMMSS.crash" or ".ips".
+fn is_diag_report_suffix(suffix: str) -> bool {
+    let ext_len = if (suffix.ends_with(".crash")) {
+        6u64
+    } else if (suffix.ends_with(".ips")) {
+        4u64
+    } else {
+        return false
+    }
+    if (suffix.len() != 18u64 + ext_len) {
+        return false
+    }
+    let b: [u8] = suffix
+    b[0] == 45u8
+        && is_all_digits(b, 1u64, 5u64)
+        && b[5] == 45u8
+        && is_all_digits(b, 6u64, 8u64)
+        && b[8] == 45u8
+        && is_all_digits(b, 9u64, 11u64)
+        && b[11] == 45u8
+        && is_all_digits(b, 12u64, 18u64)
+}
+
+fn has_team_prefix(lower_entry: str) -> bool {
+    if (lower_entry.len() <= 11u64) {
+        return false
+    }
+    let b: [u8] = lower_entry
+    if (b[10] != 46u8) {
+        return false
+    }
+    for i in 0u64..10u64 {
+        if (!is_alnum_lower(b[i])) {
+            return false
+        }
+    }
+    true
+}
+
+fn is_valid_bundle_suffix(cat: ArtifactCategory, suffix: str) -> bool {
+    match cat {
+        .Preferences => suffix == ".plist" || is_byhost_plist_suffix(suffix),
+        .SavedState => suffix == ".savedstate",
+        .HttpStorage => suffix == ".binarycookies",
+        .Logs => suffix == ".log" || suffix == ".crash" || suffix == ".ips" || is_diag_report_suffix(suffix),
+        .LaunchAgents => suffix == ".plist" || suffix == ".agent.plist" || suffix == ".daemon.plist",
+        .Receipts => suffix == ".bom" || suffix == ".plist" || suffix == ".pkg",
+        .Extensions => match suffix {
+            ".app" | ".bundle" | ".dext" | ".inputplugin" | ".kext" | ".mdimporter"
+            | ".plugin" | ".prefpane" | ".qlgenerator" | ".saver" | ".service"
+            | ".systemextension" | ".webplugin" => true,
+            _ => false,
+        },
+        _ => false,
+    }
+}
+
+fn matches_bundle_id_token(lower_entry: str, lower_bundle_id: str, cat: ArtifactCategory) -> bool {
+    if (lower_entry == lower_bundle_id) {
+        return true
+    }
+    if (cat == .Containers || cat == .GroupContainers) {
+        if (has_team_prefix(lower_entry)) {
+            let tail: view str = lower_entry[11u64..lower_entry.len()]
+            return tail == lower_bundle_id
+        }
+        return false
+    }
+    if (!lower_entry.starts_with(lower_bundle_id)) {
+        return false
+    }
+    let suffix: view str = lower_entry[lower_bundle_id.len()..lower_entry.len()]
+    is_valid_bundle_suffix(cat, suffix.to_owned())
+}
+
+fn add_vendor_pair(
+    mut pairs: Vec<VendorSubpathKey>,
+    mut seen: Set<str>,
+    vendor: str,
+    child: str,
+) {
+    let vl = std.text.ascii_lower_str(vendor.trim())
+    let cl = std.text.ascii_lower_str(child.trim())
+    if (vl.len() < 3u64 || cl.len() < 3u64) {
+        return
+    }
+    if (is_generic_name(cl)) {
+        return
+    }
+    let key = "$vl/$cl"
+    if (!seen.contains(key)) {
+        let _ = seen.insert(key.clone())
+        pairs.push(VendorSubpathKey { vendor_lower: vl, child_lower: cl })
+    }
+}
+
+pub fn build_match_keys(app: AppBundle) -> MatchKeys {
+    let primary = bundle_id_match_key(app.bundle_id)
+    let primary_lower = match primary.clone() {
+        .Some(k) => k.bundle_id_lower,
+        .None => "",
+    }
+
+    let embedded_ids: Vec<BundleIdMatchKey> = []
+    let seen_embedded: Set<str> = Set.new()
+    for i in 0u64..app.embedded_bundle_ids.len() {
+        if (bundle_id_match_key(.Some(app.embedded_bundle_ids[i].clone())) is .Some(key)) {
+            if (key.bundle_id_lower != primary_lower && !seen_embedded.contains(key.spelling)) {
+                let _ = seen_embedded.insert(key.spelling.clone())
+                embedded_ids.push(key)
+            }
+        }
+    }
+
+    let app_groups: Vec<str> = []
+    let seen_groups: Set<str> = Set.new()
+    for i in 0u64..app.app_groups.len() {
+        let trimmed = app.app_groups[i].trim()
+        if (trimmed.len() >= 5u64) {
+            let gl = std.text.ascii_lower_str(trimmed)
+            if (!seen_groups.contains(gl)) {
+                let _ = seen_groups.insert(gl.clone())
+                app_groups.push(gl)
+            }
+        }
+    }
+
+    let exact_names: Vec<str> = []
+    let seen_names: Set<str> = Set.new()
+    let base_no_ext = base_name_without_app_ext(app.path)
+    let raw_names: Vec<str> = [app.name.clone()]
+    if (app.bundle_name is .Some(bn)) {
+        raw_names.push(bn.clone())
+    }
+    raw_names.push(base_no_ext.clone())
+    if (app.executable_name is .Some(en)) {
+        raw_names.push(en.clone())
+    }
+    for i in 0u64..raw_names.len() {
+        let nl = std.text.ascii_lower_str(raw_names[i].trim())
+        if (nl.len() >= 3u64 && !is_generic_name(nl) && !seen_names.contains(nl)) {
+            let _ = seen_names.insert(nl.clone())
+            exact_names.push(nl)
+        }
+    }
+
+    let vendor_subpaths: Vec<VendorSubpathKey> = []
+    let seen_pairs: Set<str> = Set.new()
+    let candidate_titles: [str; 2] = [app.name.clone(), base_no_ext]
+    for i in 0u64..candidate_titles.len() {
+        let words = std.text.split_whitespace(candidate_titles[i].trim())
+        if (words.len() >= 2u64) {
+            let rest: Vec<str> = []
+            for j in 1u64..words.len() {
+                rest.push(words[j].clone())
+            }
+            add_vendor_pair(mut vendor_subpaths, mut seen_pairs, words[0].clone(), std.text.join(rest, " "))
+        }
+    }
+    if (primary.clone() is .Some(pk)) {
+        let parts = pk.spelling.split(".")
+        if (parts.len() >= 3u64) {
+            let rest: Vec<str> = []
+            for j in 2u64..parts.len() {
+                rest.push(parts[j].clone())
+            }
+            add_vendor_pair(mut vendor_subpaths, mut seen_pairs, parts[1].clone(), std.text.join(rest, " "))
+        }
+    }
+
+    MatchKeys {
+        primary_bundle_id: primary,
+        embedded_bundle_ids: embedded_ids,
+        app_groups: app_groups,
+        exact_names: exact_names,
+        vendor_subpaths: vendor_subpaths,
+    }
+}
+
+pub fn match_entry_name(entry_name: str, cat: ArtifactCategory, keys: MatchKeys) -> Option<str> {
+    let lower_entry = std.text.ascii_lower_str(entry_name)
+    // Never touch Alfred's own files when uninstalling other apps.
+    if (lower_entry.contains(ALFRED_BUNDLE_ID)) {
+        return .None
+    }
+
+    // 1. Exact App Group match (highest confidence for Group Containers).
+    for i in 0u64..keys.app_groups.len() {
+        let g = keys.app_groups[i]
+        if (lower_entry == g || lower_entry.starts_with("$g.")) {
+            return .Some("App Group")
+        }
+    }
+
+    // 2. Embedded extension / helper / login-item Bundle ID match.
+    for i in 0u64..keys.embedded_bundle_ids.len() {
+        let emb = keys.embedded_bundle_ids[i].bundle_id_lower
+        if (matches_bundle_id_token(lower_entry, emb, cat)) {
+            return .Some("Embedded Extension")
+        }
+    }
+
+    // 3. Primary Bundle ID match.
+    if (keys.primary_bundle_id is .Some(pk)) {
+        if (matches_bundle_id_token(lower_entry, pk.bundle_id_lower, cat)) {
+            return .Some("Bundle ID")
+        }
+    }
+
+    // 4. Exact app name match (only in categories where name-based entries are standard).
+    if (is_name_match_category(cat)) {
+        let stem = strip_known_suffix(lower_entry)
+        for i in 0u64..keys.exact_names.len() {
+            let nl = keys.exact_names[i]
+            if (lower_entry == nl || stem == nl) {
+                return .Some("App Name")
+            }
+            if (cat == .Logs && (lower_entry.starts_with("$nl-") || lower_entry.starts_with("${nl}_"))) {
+                return .Some("App Name")
+            }
+        }
+    }
+
+    .None
+}
+
+pub fn deduplicate_artifacts(move artifacts: Vec<DiscoveredArtifact>) -> Vec<DiscoveredArtifact> {
+    let by_len = artifacts
+    by_len.sort_by() { a, b =>
+        if (a.path.len() < b.path.len()) {
+            .Less
+        } else if (a.path.len() > b.path.len()) {
+            .Greater
+        } else {
+            .Equal
+        }
+    }
+
+    let kept: Vec<DiscoveredArtifact> = []
+    for i in 0u64..by_len.len() {
+        let item = by_len[i]
+        let norm_path = strip_trailing_slashes(item.path)
+        let covered = for j in 0u64..kept.len() {
+            let kp = kept[j].path
+            if (norm_path == kp || norm_path.starts_with("$kp/")) {
+                break true
+            }
+        } else {
+            false
+        }
+        if (!covered) {
+            kept.push(DiscoveredArtifact {
+                path: norm_path,
+                category: item.category,
+                size_bytes: item.size_bytes,
+                match_reason: item.match_reason.clone(),
+                requires_admin: item.requires_admin,
+            })
+        }
+    }
+
+    kept.sort_by() { a, b =>
+        let ra = category_rank(a.category)
+        let rb = category_rank(b.category)
+        if (ra < rb) {
+            return .Less
+        }
+        if (ra > rb) {
+            return .Greater
+        }
+        if (b.size_bytes < a.size_bytes) {
+            return .Less
+        }
+        if (b.size_bytes > a.size_bytes) {
+            return .Greater
+        }
+        str_cmp(a.path, b.path)
+    }
+
+    kept
+}
+
+pub fn build_uninstall_plan(
+    move app: AppBundle,
+    discovered_leftovers: Vec<DiscoveredArtifact>,
+    config: UninstallConfig,
+) -> UninstallPlan {
+    let warnings: Vec<str> = []
+    let blocking_error = protection_reason(app.protection)
+
+    let app_artifact = DiscoveredArtifact {
+        path: app.path.clone(),
+        category: .App,
+        size_bytes: app.size_bytes,
+        match_reason: "Application Bundle",
+        requires_admin: false,
+    }
+
+    let has_shared = false
+    let selected: Vec<DiscoveredArtifact> = [app_artifact]
+    if (config.include_leftovers) {
+        for i in 0u64..discovered_leftovers.len() {
+            let item = discovered_leftovers[i]
+            if (item.category == .GroupContainers || item.match_reason == "App Group") {
+                has_shared = true
+            } else {
+                selected.push(DiscoveredArtifact {
+                    path: item.path.clone(),
+                    category: item.category,
+                    size_bytes: item.size_bytes,
+                    match_reason: item.match_reason.clone(),
+                    requires_admin: item.requires_admin,
+                })
+            }
+        }
+        selected = deduplicate_artifacts(move selected)
+    }
+
+    if (config.include_leftovers && has_shared) {
+        warnings.push("Shared app group data was kept because other apps may use it.")
+    }
+    if (app.is_running && !config.quit_if_running) {
+        warnings.push("App is currently running — enable 'Quit if running' or quit it manually first.")
+    }
+
+    let has_system_items = false
+    let has_kernel_or_daemon = false
+    let daemons_prefix = "$SYSTEM_LIBRARY_ROOT/$SYSTEM_LAUNCH_DAEMONS/"
+    let exts_prefix = "$SYSTEM_LIBRARY_ROOT/$SYSTEM_EXTENSIONS/"
+    for i in 0u64..selected.len() {
+        let item = selected[i]
+        if (item.requires_admin) {
+            has_system_items = true
+        }
+        if (item.path.starts_with(daemons_prefix) || item.path.starts_with(exts_prefix)) {
+            has_kernel_or_daemon = true
+        }
+    }
+    if (has_system_items) {
+        warnings.push("Includes system-level items in /Library — Finder may prompt for Touch ID or password.")
+    }
+    if (has_kernel_or_daemon) {
+        warnings.push("System daemon or extension detected — check if the vendor provides an official uninstaller.")
+    }
+
+    UninstallPlan {
+        app: app,
+        artifacts: selected,
+        blocking_error: blocking_error,
+        warnings: warnings,
+    }
+}
+
+// Matches Mole's search roots and depth-3 scan rules (pruning hidden parent directories).
+priv fn is_discoverable_app_path(app_path: str, home_dir: str) -> bool {
+    let normalized = normalize_lexical(app_path, "/")
+    if (!ends_with_app_ci(normalized)) {
+        return false
+    }
+    let clean_home = normalize_lexical(home_dir, "/")
+    let roots: Vec<str> = [
+        "/Applications",
+        "$clean_home/Applications",
+        "/Library/Input Methods",
+        "$clean_home/Library/Input Methods",
+    ]
+    if (normalized.starts_with("/Volumes/")) {
+        let tail: view str = normalized[9u64..normalized.len()]
+        let slash = (try tail.find("/")).ok()
+        if (slash is .Some(idx)) {
+            let vol: view str = tail[0u64..idx]
+            if (!vol.is_empty()) {
+                roots.push("/Volumes/$vol/Applications")
+            }
+        }
+    }
+    for i in 0u64..roots.len() {
+        let root = roots[i]
+        let prefix = "$root/"
+        if (!normalized.starts_with(prefix)) {
+            continue
+        }
+        let rel: view str = normalized[prefix.len()..normalized.len()]
+        let parts = rel.to_owned().split("/")
+        let segs: Vec<str> = []
+        for j in 0u64..parts.len() {
+            if (!parts[j].is_empty()) {
+                segs.push(parts[j].clone())
+            }
+        }
+        if (segs.len() < 1u64 || segs.len() > 3u64) {
+            return false
+        }
+        // Prune hidden parent directories (e.g. updater staging dirs).
+        for j in 0u64..(segs.len() - 1u64) {
+            if (segs[j].starts_with(".")) {
+                return false
+            }
+        }
+        return true
+    }
+    false
+}

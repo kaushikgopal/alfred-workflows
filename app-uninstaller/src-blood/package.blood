@@ -1,0 +1,5 @@
+Package {
+    name: "app_uninstaller"
+    entry: "app_uninstaller.main"
+    caps: [.Env, .Fs, .Stdio, .Process, .Clock, .Random]
+}

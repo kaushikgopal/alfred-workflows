@@ -1,0 +1,258 @@
+namespace define_word
+
+const DATAMUSE_CACHE_DIRNAME: str = "datamuse-cache-v2"
+const DATAMUSE_CACHE_TTL_MS: i64 = 24 * 60 * 60 * 1000
+const DATAMUSE_ERROR_CACHE_TTL_MS: i64 = 30 * 1000
+const DEFAULT_DATAMUSE_URL: str = "https://api.datamuse.com/words"
+
+@derive(std.Eq)
+priv struct DatamuseWord {
+    pub word: str
+    pub score: f64
+    pub defs: Vec<str>
+}
+
+priv enum DatamuseCacheLookup {
+    Miss,
+    HitOk(Vec<DatamuseWord>),
+    HitError,
+}
+
+priv enum DatamuseResult {
+    OkApi(Vec<DatamuseWord>),
+    OkCache(Vec<DatamuseWord>),
+    Err,
+}
+
+/// Formats a Datamuse definition string ("n\ta large mammal") into "(n.) a large mammal".
+priv fn format_datamuse_def(raw: str) -> str {
+    match try raw.find("\t") {
+        .Ok(tab_idx) => {
+            let pos_v: view str = raw[0..tab_idx]
+            let body_v: view str = raw[tab_idx + 1..]
+            let pos = pos_v.trim()
+            let body = body_v.trim()
+            if pos.is_empty() { body } else { "($pos.) $body" }
+        },
+        .Err(_) => raw.trim(),
+    }
+}
+
+priv fn parse_datamuse_payload_value(payload: view std.json.Value) -> Vec<DatamuseWord> {
+    let results: Vec<DatamuseWord> = []
+    match payload {
+        .List { items } => {
+            for i in 0u64..items.len() {
+                let item = items.get(i)
+                let .Some(raw_word) = json_obj_str(item, "word") else { continue }
+                let word = raw_word.trim()
+                if word.is_empty() { continue }
+                let score = json_obj_f64(item, "score") ?? 0.0
+                let defs: Vec<str> = []
+                if json_obj_field_view(item, "defs") is .Some(dval) {
+                    match dval {
+                        .List { items: ditems } => {
+                            for j in 0u64..ditems.len() {
+                                match ditems.get(j) {
+                                    .Str { value: ds } => {
+                                        if !ds.trim().is_empty() {
+                                            defs.push(format_datamuse_def(ds))
+                                        }
+                                    },
+                                    _ => {},
+                                }
+                            }
+                        },
+                        _ => {},
+                    }
+                }
+                results.push(DatamuseWord { word, score, defs })
+            }
+        },
+        _ => {},
+    }
+    results
+}
+
+priv fn parse_datamuse_payload_text(text: str) -> Option<Vec<DatamuseWord>> {
+    let val = match try std.json.Value.parse(text) {
+        .Ok(v) => v,
+        .Err(_) => return .None,
+    }
+    match val {
+        .List { .. } => .Some(parse_datamuse_payload_value(val)),
+        _ => .None,
+    }
+}
+
+priv fn datamuse_entry_path(cache_dir: str, key: str, kind: str) -> str {
+    let dir = std.path.join(cache_dir, DATAMUSE_CACHE_DIRNAME)
+    let encoded = encode_uri_component(key)
+    std.path.join(dir, "$encoded.$kind.json")
+}
+
+priv struct CacheRecord {
+    pub ts: i64
+    pub words: Vec<DatamuseWord>
+}
+
+priv fn encode_cache_record(ts: i64, words: Vec<DatamuseWord>) -> str {
+    let out = std.bytes.Bytes.with_capacity(128)
+    out.push_str(r#"{"ts":"#)
+    out.push_i64(ts)
+    out.push_str(r#","words":["#)
+    for i in 0u64..words.len() {
+        if i > 0 { out.push_byte(',') }
+        let w = words[i]
+        out.push_str(r#"{"word":"#)
+        std.json.push_str(mut out, w.word)
+        out.push_str(r#","score":"#)
+        out.push_str(std.text.show(w.score))
+        out.push_str(r#","defs":["#)
+        for j in 0u64..w.defs.len() {
+            if j > 0 { out.push_byte(',') }
+            std.json.push_str(mut out, w.defs[j])
+        }
+        out.push_str("]}")
+    }
+    out.push_str("]}")
+    out.to_str() ?? "{}"
+}
+
+priv fn read_datamuse_entry(cache_dir: str, key: str, kind: str) -> Option<CacheRecord> needs { std.sys.Fs } {
+    let target = datamuse_entry_path(cache_dir, key, kind)
+    let text_opt: Option<str> = try std.sys.Fs.read_text(target)
+    let .Some(text) = text_opt else { return .None }
+    let val = match try std.json.Value.parse(text) {
+        .Ok(v) => v,
+        .Err(_) => return .None,
+    }
+    match val {
+        .Object { .. } => {
+            let ts = json_obj_i64(val, "ts") ?? 0i64
+            let words: Vec<DatamuseWord> = []
+            if json_obj_field_view(val, "words") is .Some(wval) {
+                match wval {
+                    .List { items } => {
+                        for i in 0u64..items.len() {
+                            let item = items.get(i)
+                            let .Some(raw_word) = json_obj_str(item, "word") else { continue }
+                            let score = json_obj_f64(item, "score") ?? 0.0
+                            let defs: Vec<str> = []
+                            if json_obj_field_view(item, "defs") is .Some(dval) {
+                                match dval {
+                                    .List { items: ditems } => {
+                                        for j in 0u64..ditems.len() {
+                                            match ditems.get(j) {
+                                                .Str { value: ds } => defs.push(ds.clone()),
+                                                _ => {},
+                                            }
+                                        }
+                                    },
+                                    _ => {},
+                                }
+                            }
+                            words.push(DatamuseWord { word: raw_word, score, defs })
+                        }
+                    },
+                    _ => {},
+                }
+            }
+            .Some(CacheRecord { ts, words })
+        },
+        _ => .None,
+    }
+}
+
+priv fn write_datamuse_entry(
+    cache_dir: str,
+    key: str,
+    kind: str,
+    ts: i64,
+    words: Vec<DatamuseWord>,
+) needs { std.sys.Fs } {
+    let dir = std.path.join(cache_dir, DATAMUSE_CACHE_DIRNAME)
+    let _ = try std.sys.Fs.make_dir_all(dir)
+    let target = datamuse_entry_path(cache_dir, key, kind)
+    let json = encode_cache_record(ts, words)
+    let bytes: [u8] = json
+    let _ = try std.sys.Fs.write_atomic(target, bytes)
+    let _ = try trim_cache(dir, is_json_name, Set.new())
+}
+
+priv fn read_cached_datamuse_at(
+    raw_query: str,
+    cache_dir: str,
+    now_ms: i64,
+) -> DatamuseCacheLookup needs { std.sys.Fs } {
+    let key = std.text.lower(raw_query.trim())
+    if key.len() < 2 {
+        return .HitOk([])
+    }
+    if read_datamuse_entry(cache_dir, key, "ok") is .Some(good) {
+        if now_ms - good.ts < DATAMUSE_CACHE_TTL_MS {
+            return .HitOk(good.words)
+        }
+    }
+    if read_datamuse_entry(cache_dir, key, "error") is .Some(failed) {
+        if now_ms - failed.ts < DATAMUSE_ERROR_CACHE_TTL_MS {
+            return .HitError
+        }
+    }
+    .Miss
+}
+
+priv fn read_cached_datamuse(
+    raw_query: str,
+    cache_dir: str,
+) -> DatamuseCacheLookup needs { std.sys.Fs, std.sys.Clock } {
+    read_cached_datamuse_at(raw_query, cache_dir, wall_ms())
+}
+
+priv fn datamuse_api_base() -> str needs { std.sys.Env } {
+    match std.sys.Env.var("DEFINE_WORD_DATAMUSE_API") {
+        .Some(u) => if u.trim().is_empty() { DEFAULT_DATAMUSE_URL } else { u.trim() },
+        .None => DEFAULT_DATAMUSE_URL,
+    }
+}
+
+priv fn populate_datamuse_cache(
+    raw_query: str,
+    cache_dir: str,
+    max_results: u64 = 10,
+    timeout_secs: str = "0.8",
+) -> DatamuseResult needs { std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Env } {
+    let key = std.text.lower(raw_query.trim())
+    if key.len() < 2 {
+        return .OkCache([])
+    }
+    let now_ms = wall_ms()
+    match read_cached_datamuse_at(key, cache_dir, now_ms) {
+        .HitOk(words) => return .OkCache(words),
+        .HitError => return .Err,
+        .Miss => {},
+    }
+
+    let base = datamuse_api_base()
+    let enc_key = encode_uri_component(key)
+    let url = "$base?sl=$enc_key&md=d&max=$max_results"
+
+    let body = match curl_get(url, "Alfred-DefineWord-Phonetic/1.0", timeout_secs) {
+        .Some(b) => b,
+        .None => {
+            write_datamuse_entry(cache_dir, key, "error", now_ms, [])
+            return .Err
+        },
+    }
+
+    let words = match parse_datamuse_payload_text(body) {
+        .Some(w) => w,
+        .None => {
+            write_datamuse_entry(cache_dir, key, "error", now_ms, [])
+            return .Err
+        },
+    }
+
+    write_datamuse_entry(cache_dir, key, "ok", now_ms, words.clone())
+    .OkApi(words)
+}

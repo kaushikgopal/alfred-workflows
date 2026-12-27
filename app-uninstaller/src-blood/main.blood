@@ -1,0 +1,146 @@
+namespace app_uninstaller;
+
+// Single embedded native binary entry point for App Uninstaller.
+// Subcommands:
+//   list                — Emit Alfred Script Filter JSON listing installed apps
+//   ui <args...>        — Alfred 6 UI bridge (init | refresh | uninstall)
+
+fn emit_list_json(apps: Vec<InstalledAppSummary>, home_dir: str) -> str {
+    let out = std.bytes.Bytes.new()
+    out.push_str("{\"items\":[")
+    if (apps.is_empty()) {
+        out.push_str("{\"uid\":\"none\",\"title\":\"No uninstallable applications found\",\"subtitle\":\"Checked /Applications, ~/Applications, Input Methods, and /Volumes\",\"arg\":\"\",\"match\":\"\",\"type\":\"default\",\"icon\":{\"type\":\"fileicon\",\"path\":\"/Applications\"},\"text\":{\"copy\":\"\",\"largetype\":\"No uninstallable applications found\"}}")
+    } else {
+        for i in 0u64..apps.len() {
+            if (i > 0u64) {
+                out.push_byte(44u8)
+            }
+            let app = apps[i]
+            let meta_parts: Vec<str> = []
+            if (app.version.clone() is .Some(v)) {
+                meta_parts.push("v$v")
+            }
+            if (app.bundle_id.clone() is .Some(bid)) {
+                meta_parts.push(bid)
+            }
+            meta_parts.push(shorten_home(app.path, home_dir))
+            let subtitle = std.text.join(meta_parts, " · ")
+
+            let stem = base_name_without_app_ext(app.path)
+            let match_parts: Vec<str> = [app.name.clone(), stem]
+            if (app.bundle_id.clone() is .Some(bid)) {
+                match_parts.push(bid)
+            }
+            let match_str = std.text.join(match_parts, " ")
+            let bid_line = app.bundle_id.clone() ?? ""
+            let largetype = "${app.name}\n$bid_line\n${app.path}"
+
+            out.push_byte(123u8)
+            push_json_kv_str(mut out, "uid", app.path, false)
+            push_json_kv_str(mut out, "title", app.name, true)
+            push_json_kv_str(mut out, "subtitle", subtitle, true)
+            push_json_kv_str(mut out, "arg", app.path, true)
+            push_json_kv_str(mut out, "match", match_str, true)
+            push_json_kv_str(mut out, "type", "file", true)
+            out.push_str(",\"icon\":{\"type\":\"fileicon\",\"path\":")
+            json_escape(mut out, app.path)
+            out.push_str("},\"text\":{\"copy\":")
+            json_escape(mut out, app.path)
+            out.push_str(",\"largetype\":")
+            json_escape(mut out, largetype)
+            out.push_str("}}")
+        }
+    }
+    out.push_str("]}")
+    out.to_str() ?? "{\"items\":[]}"
+}
+
+fn emit_list_error_json(msg: str) -> str {
+    let out = std.bytes.Bytes.new()
+    out.push_str("{\"items\":[{\"title\":\"Could not list applications\",\"subtitle\":")
+    json_escape(mut out, msg)
+    out.push_str(",\"valid\":false}]}")
+    out.to_str() ?? "{\"items\":[]}"
+}
+
+fn current_cwd() -> str needs { std.sys.Fs, std.sys.Env } {
+    let resolved = (try std.sys.Fs.resolve(".")).ok()
+    match resolved {
+        .Some(p) => p,
+        .None => std.sys.Env.var("PWD") ?? "/",
+    }
+}
+
+fn run_list() -> str needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let home = std.sys.Env.var("HOME") ?? ""
+    let roots = default_app_roots(home)
+    let res = try list_installed_apps(roots)
+    match res {
+        .Ok(apps) => emit_list_json(apps, home),
+        .Err(std.sys.IoError { kind, path }) => emit_list_error_json("Could not read $path ($kind)"),
+    }
+}
+
+fn run_ui(args: Vec<str>) -> str needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Clock, std.sys.Random } {
+    if (args.len() < 4u64) {
+        return "{}"
+    }
+    let action = args[0]
+    let include_raw = args[1]
+    let quit_raw = args[2]
+    let brew_raw = args[3]
+    let tail_len = args.len() - 4u64
+    let app_args: Vec<str> = []
+    let reviewed_raw = "[]"
+    if (tail_len >= 2u64 && args[args.len() - 2u64] == "--reviewed-paths") {
+        reviewed_raw = args[args.len() - 1u64].clone()
+        for i in 4u64..(args.len() - 2u64) {
+            app_args.push(args[i].clone())
+        }
+    } else {
+        for i in 4u64..args.len() {
+            app_args.push(args[i].clone())
+        }
+    }
+    let home = std.sys.Env.var("HOME") ?? ""
+    let cwd = current_cwd()
+    build_ui_response(
+        action,
+        include_raw,
+        quit_raw,
+        brew_raw,
+        app_args,
+        reviewed_raw,
+        home,
+        cwd,
+        SYSTEM_LIBRARY_ROOT,
+        default_inspect_options(),
+    )
+}
+
+pub fn main() -> u8 needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.sys.Clock, std.sys.Random } {
+    let args = std.os.args()
+    let payload = if (args.is_empty()) {
+        emit_list_error_json("Usage: app-uninstaller <list|ui> [args...]")
+    } else {
+        let cmd = args[0]
+        if (cmd == "list") {
+            run_list()
+        } else if (cmd == "ui") {
+            let sub_args: Vec<str> = []
+            for i in 1u64..args.len() {
+                sub_args.push(args[i].clone())
+            }
+            run_ui(sub_args)
+        } else {
+            emit_list_error_json("Unknown subcommand: $cmd")
+        }
+    }
+    let out_bytes: [u8] = payload
+    try {
+        std.sys.Stdio.write_out(out_bytes)?
+        0u8
+    } catch {
+        std.sys.IoError { .. } => 1u8,
+    }
+}

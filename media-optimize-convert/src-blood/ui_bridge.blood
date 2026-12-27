@@ -1,0 +1,746 @@
+namespace media_optimize_convert;
+
+struct UiRow {
+    uid: str,
+    title: str,
+    detail: str,
+    colour: str,
+}
+
+fn dimensions_str(plan: PlannedItem) -> str {
+    if plan.source.media_kind == .Pdf {
+        if plan.source.page_count is .Some(p) {
+            let pw = if p == 1 { "page" } else { "pages" }
+            return "$p $pw"
+        }
+    }
+    match (plan.source.width, plan.source.height) {
+        (.Some(w), .Some(h)) => "$w×$h",
+        _ => "—",
+    }
+}
+
+fn row_from_plan(
+    plan: PlannedItem,
+    status_override: Option<str>,
+    status_colour: Option<str>,
+    title_override: Option<str>,
+) -> UiRow {
+    let src = plan.source
+    let arrow_line = match title_override {
+        .Some(t) => t.clone(),
+        .None => if plan.blocking_error.is_none() {
+            "${src.filename}  →  ${plan.output_filename}"
+        } else {
+            src.filename.clone()
+        },
+    }
+
+    let meta_parts: Vec<str> = [
+        if src.format_name.is_empty() { "FILE" } else { std.text.ascii_upper_str(src.format_name) },
+        dimensions_str(plan.clone()),
+        format_bytes(src.size_bytes),
+        plan.mode_label.clone(),
+    ]
+    if src.media_kind == .Video {
+        if src.duration_sec is .Some(d) {
+            let ds = format_duration(d)
+            if !ds.is_empty() {
+                meta_parts.push(ds)
+            }
+        }
+        if src.has_audio {
+            meta_parts.push("Audio")
+        }
+    } else {
+        if src.has_alpha {
+            meta_parts.push("Alpha")
+        }
+        if src.is_animated {
+            meta_parts.push("Animated")
+        }
+    }
+
+    let meta_joined = std.text.join(meta_parts, " · ")
+    let detail = match status_override {
+        .Some(s) => s.clone(),
+        .None => match plan.blocking_error {
+            .Some(be) => "✗ $be",
+            .None => if !plan.warnings.is_empty() {
+                "$meta_joined  |  ⚠ ${plan.warnings[0]}"
+            } else {
+                meta_joined
+            },
+        },
+    }
+
+    let colour = match status_colour {
+        .Some(c) => c.clone(),
+        .None => if plan.blocking_error.is_some() {
+            "systemRedColor"
+        } else if !plan.warnings.is_empty() {
+            "systemOrangeColor"
+        } else {
+            "secondaryLabelColor"
+        },
+    }
+
+    UiRow { uid: src.path.clone(), title: arrow_line, detail, colour }
+}
+
+fn collect_warnings(plans: [PlannedItem]) -> str {
+    let seen: Vec<str> = []
+    for p in plans {
+        if p.blocking_error is .Some(be) {
+            if !seen.contains(be) {
+                seen.push(be.clone())
+            }
+        }
+        for w in p.warnings {
+            if !seen.contains(w) {
+                seen.push(w.clone())
+            }
+        }
+    }
+    if seen.is_empty() {
+        return ""
+    }
+    let slice: Vec<str> = []
+    let limit = if seen.len() < 2 { seen.len() } else { 2u64 }
+    for i in 0u64..limit {
+        slice.push(seen[i].clone())
+    }
+    let joined = std.text.join(slice, "  •  ")
+    "⚠ $joined"
+}
+
+fn resolve_init_format(requested_fmt: str, items: [MediaInfo]) -> str {
+    let valid_count: u64 = 0
+    let has_image = false
+    let has_video = false
+    let has_pdf = false
+    for item in items {
+        if item.error.is_none() {
+            valid_count += 1
+            match item.media_kind {
+                .Image => has_image = true,
+                .Video => has_video = true,
+                .Pdf => has_pdf = true,
+            }
+        }
+    }
+    if valid_count == 0 {
+        return requested_fmt.clone()
+    }
+    if is_format_allowed_for_selection(requested_fmt, has_image, has_video, has_pdf) {
+        return requested_fmt.clone()
+    }
+    if has_pdf && !has_video {
+        return "pdf"
+    }
+    if has_video && !has_image && !has_pdf {
+        return "webm"
+    }
+    if has_image && !has_video && !has_pdf {
+        return "webp"
+    }
+    "optimize"
+}
+
+fn write_rows_json(mut w: std.json.Writer, rows: [UiRow]) {
+    w.key("file_list")
+    w.begin_object()
+    w.key("data")
+    w.begin_object()
+    w.field_str("type", "basic")
+    w.key("src")
+    w.begin_array()
+    for r in rows {
+        w.begin_object()
+        w.field_str("uid", r.uid)
+        w.field_str("row_title.text", r.title)
+        w.field_str("row_detail.text", r.detail)
+        w.field_str("row_detail.colour", r.colour)
+        w.end_object()
+    }
+    w.end_array()
+    w.end_object()
+    w.end_object()
+}
+
+fn write_controls_json(
+    mut w: std.json.Writer,
+    target_fmt: str,
+    quality_val: Option<u64>,
+    lossless: bool,
+    item_count: u64,
+    single_pdf_source: bool,
+    has_video: bool,
+    summary: str,
+    banner: str,
+    is_init: bool,
+    keep_exif: bool,
+    max_size_mb_raw: str,
+) {
+    let is_opt = target_fmt == "optimize"
+    let is_pdf = target_fmt == "pdf"
+    let lossless_allowed = !has_video && (is_lossless_capable(target_fmt) || is_opt || is_pdf)
+    let always_ll = !has_video && is_always_lossless(target_fmt)
+    let effective_ll = if always_ll { true } else if lossless_allowed { lossless } else { false }
+    let quality_enabled = !effective_ll && !always_ll
+
+    let btn_label = if is_opt {
+        "Optimize"
+    } else if is_pdf && single_pdf_source && !effective_ll {
+        "Create Smaller PDF"
+    } else if is_pdf && item_count > 1 {
+        "Create PDF"
+    } else {
+        "Convert to ${format_label(target_fmt)}"
+    }
+
+    w.key("lossless_check")
+    w.begin_object()
+    w.field_bool("enabled", lossless_allowed)
+    w.field_bool("checked", effective_ll)
+    w.end_object()
+
+    w.key("quality_field")
+    w.begin_object()
+    w.field_bool("enabled", quality_enabled)
+    if quality_val is .Some(q) {
+        w.field_str("text", "$q")
+    }
+    w.end_object()
+
+    w.key("max_size_label")
+    w.begin_object()
+    w.field_bool("hidden", !is_pdf)
+    w.end_object()
+
+    w.key("max_size_field")
+    w.begin_object()
+    w.field_bool("hidden", !is_pdf)
+    w.field_bool("enabled", is_pdf && !effective_ll)
+    if is_init && !max_size_mb_raw.trim().is_empty() {
+        w.field_str("text", max_size_mb_raw.trim())
+    }
+    w.end_object()
+
+    w.key("convert_btn")
+    w.begin_object()
+    w.field_str("text", btn_label)
+    w.end_object()
+
+    w.key("summary_label")
+    w.begin_object()
+    w.field_str("text", summary)
+    w.end_object()
+
+    w.key("warning_label")
+    w.begin_object()
+    w.field_str("text", banner)
+    w.field_bool("hidden", banner.is_empty())
+    w.end_object()
+
+    if is_init {
+        w.key("format_picker")
+        w.begin_object()
+        w.field_str("selected", target_fmt)
+        w.end_object()
+
+        w.key("exif_check")
+        w.begin_object()
+        w.field_bool("checked", keep_exif)
+        w.end_object()
+    }
+}
+
+pub fn build_ui_response_json(
+    action: str,
+    target_fmt_input: str,
+    quality_raw: str,
+    lossless_raw: str,
+    keep_exif_raw: str,
+    file_args: [str],
+    max_size_mb_raw: str,
+    tools: AvailableTools,
+) -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    let requested_fmt: Option<str> = if action == "init" { extract_requested_format(file_args) } else { .None }
+    let files = parse_file_args(file_args)
+    let is_exec = action == "measure" || action == "convert"
+    let preview_items: Vec<MediaInfo> = if is_exec { [] } else { probe_media_batch(files.view_of(), tools.clone()) }
+
+    let init_base_fmt = requested_fmt ?? target_fmt_input.clone()
+    let target_fmt = if action == "init" {
+        resolve_init_format(init_base_fmt, preview_items.view_of())
+    } else {
+        target_fmt_input.clone()
+    }
+    let effective_quality_raw = if action == "init" && target_fmt != target_fmt_input {
+        match default_quality(target_fmt) {
+            .Some(dq) => "$dq",
+            .None => quality_raw.clone(),
+        }
+    } else {
+        quality_raw.clone()
+    }
+
+    let requested_lossless = if action == "init" && requested_fmt is .Some("pdf") {
+        false
+    } else {
+        parse_bool(lossless_raw, false)
+    }
+
+    let preview_has_video = false
+    for item in preview_items {
+        if item.error.is_none() && item.media_kind == .Video {
+            preview_has_video = true
+        }
+    }
+    let lossless = if !is_exec && (preview_has_video || !(is_lossless_capable(target_fmt) || target_fmt == "optimize" || target_fmt == "pdf")) {
+        false
+    } else {
+        requested_lossless
+    }
+    let keep_exif = parse_bool(keep_exif_raw, true)
+    let is_opt = target_fmt == "optimize"
+    let is_pdf = target_fmt == "pdf"
+    let max_size_mb: Option<f64> = if is_pdf && !lossless { parse_max_size_mb(max_size_mb_raw) } else { .None }
+
+    let quality: Option<u64> = if !is_opt {
+        parse_quality(effective_quality_raw, target_fmt)
+    } else if !effective_quality_raw.trim().is_empty() {
+        parse_quality(effective_quality_raw, "webp")
+    } else {
+        .None
+    }
+
+    let cfg = OperationConfig {
+        mode: if is_opt { .Optimize } else { .Convert },
+        target_format: target_fmt.clone(),
+        quality,
+        lossless,
+        keep_exif,
+        skip_if_larger: is_opt,
+        max_size_mb,
+    }
+
+    let batch_run: Option<BatchRun> = if is_exec {
+        .Some(run_batch(files.view_of(), cfg.clone(), tools.clone(), action == "measure", { cand => path_exists_fs(cand) }))
+    } else {
+        .None
+    }
+
+    let items: Vec<MediaInfo> = match batch_run {
+        .Some(.Pdf { items: bi, .. }) => bi.clone(),
+        .Some(.Items { items: bi, .. }) => bi.clone(),
+        .None => preview_items,
+    }
+    let plans: Vec<PlannedItem> = match batch_run {
+        .Some(.Pdf { plans: bp, .. }) => bp.clone(),
+        .Some(.Items { plans: bp, .. }) => bp.clone(),
+        .None => plan_batch(items.view_of(), cfg, tools, { cand => path_exists_fs(cand) }),
+    }
+
+    let total_in: u64 = 0
+    let has_video = false
+    for item in items {
+        total_in += item.size_bytes
+        if item.error.is_none() && item.media_kind == .Video {
+            has_video = true
+        }
+    }
+    let count = items.len()
+    let noun = if count == 1 { "file" } else { "files" }
+    let valid_pdf_count: u64 = 0
+    let all_pdf_lossless = true
+    let any_pdf_source = false
+    let first_pdf_name: str = ""
+    if is_pdf {
+        for p in plans {
+            if p.blocking_error.is_none() {
+                if valid_pdf_count == 0 {
+                    first_pdf_name = p.output_filename.clone()
+                }
+                valid_pdf_count += 1
+                if !p.lossless {
+                    all_pdf_lossless = false
+                }
+                if p.source.media_kind == .Pdf {
+                    any_pdf_source = true
+                }
+            }
+        }
+    }
+    let total_pdf_pages = if is_pdf { estimate_pdf_page_count(plans.view_of()) } else { 0u64 }
+    let single_pdf_source = count == 1 && items[0].media_kind == .Pdf
+
+    let summary = if is_pdf && valid_pdf_count > 0 {
+        let pw = if total_pdf_pages == 1 { "page" } else { "pages" }
+        let unit = if any_pdf_source { "page" } else { "image" }
+        if all_pdf_lossless {
+            let ti = format_bytes(total_in)
+            "$count $noun → $first_pdf_name ($total_pdf_pages $pw) · Lossless join · $ti total"
+        } else {
+            match max_size_mb {
+                .Some(mb) => {
+                    let budget = compute_pdf_image_budget_bytes(mb, total_pdf_pages)
+                    let mb_s = format_max_mb(mb)
+                    let b_s = format_bytes(budget)
+                    "$count $noun → $first_pdf_name ($total_pdf_pages $pw) · Max $mb_s MB (~$b_s/$unit)"
+                },
+                .None => {
+                    let ti = format_bytes(total_in)
+                    "$count $noun → $first_pdf_name ($total_pdf_pages $pw) · $ti total"
+                },
+            }
+        }
+    } else {
+        let ti = format_bytes(total_in)
+        "$count $noun selected · $ti total · Copies saved beside originals"
+    }
+
+    let banner = collect_warnings(plans.view_of())
+    if is_pdf && !lossless && !max_size_mb_raw.trim().is_empty() && max_size_mb.is_none() {
+        let size_warn = "Max MB must be a positive number (e.g. 1 or 2.5)"
+        banner = if banner.is_empty() { "⚠ $size_warn" } else { "$banner  •  $size_warn" }
+    }
+
+    let w = std.json.Writer.new()
+    w.begin_object()
+
+    if action == "init" || action == "refresh" {
+        w.key("variables")
+        w.begin_object()
+        w.field_str("target_format", target_fmt)
+        let q_s = match quality {
+            .Some(q) => "$q",
+            .None => "",
+        }
+        w.field_str("quality", q_s)
+        w.field_str("lossless", if lossless { "1" } else { "0" })
+        w.field_str("keep_exif", if keep_exif { "1" } else { "0" })
+        let mb_s = match max_size_mb {
+            .Some(mb) => format_max_mb(mb),
+            .None => "",
+        }
+        w.field_str("max_size_mb", mb_s)
+        w.end_object()
+
+        let rows: Vec<UiRow> = []
+        let page_counter: u64 = 0
+        for p in plans {
+            if is_pdf && p.blocking_error.is_none() && valid_pdf_count > 1 {
+                page_counter += 1
+                rows.push(row_from_plan(p.clone(), .None, .None, .Some("${p.source.filename}  →  Page $page_counter of ${p.output_filename}")))
+            } else {
+                rows.push(row_from_plan(p.clone(), .None, .None, .None))
+            }
+        }
+
+        w.key("update")
+        w.begin_object()
+        w.field_bool("relayout", true)
+        w.key("ids")
+        w.begin_object()
+        write_controls_json(mut w, target_fmt, quality, lossless, count, single_pdf_source, has_video, summary, banner, action == "init", keep_exif, max_size_mb_raw)
+        write_rows_json(mut w, rows.view_of())
+        w.key("status_label")
+        w.begin_object()
+        let st_text = if is_pdf {
+            "Press ↩︎ to create PDF · ⌘P to measure actual PDF size"
+        } else {
+            "Press ↩︎ to convert · ⌘P to measure actual output size"
+        }
+        w.field_str("text", st_text)
+        w.field_str("colour", "secondaryLabelColor")
+        w.end_object()
+        w.key("run_progress")
+        w.begin_object()
+        w.field_bool("hidden", true)
+        w.field_f64("progress", 0.0)
+        w.end_object()
+        w.end_object()
+        w.end_object()
+        w.end_object()
+        return w.finish()
+    }
+
+    match batch_run {
+        .Some(.Pdf { result: pdf_res, .. }) => {
+            let is_measure = action == "measure"
+            let page_word = if pdf_res.page_count == 1 { "page" } else { "pages" }
+            let rows: Vec<UiRow> = []
+            let failed_count: u64 = 0
+            for r in pdf_res.page_results {
+                let title = if r.ok && pdf_res.page_count > 1 {
+                    match r.page_number {
+                        .Some(pn) => "${r.plan.source.filename}  →  Page $pn of ${pdf_res.output_filename}",
+                        .None => "${r.plan.source.filename}  →  ${pdf_res.output_filename}",
+                    }
+                } else if r.ok {
+                    "${r.plan.source.filename}  →  ${pdf_res.output_filename}"
+                } else {
+                    r.plan.source.filename.clone()
+                }
+                if r.ok {
+                    let detail = if is_measure { r.message.clone() } else { "✓ ${r.message}" }
+                    let col = if is_measure { "systemBlueColor" } else { "systemGreenColor" }
+                    rows.push(row_from_plan(r.plan.clone(), .Some(detail), .Some(col), .Some(title)))
+                } else {
+                    failed_count += 1
+                    rows.push(row_from_plan(r.plan.clone(), .Some("✗ ${r.message}"), .Some("systemRedColor"), .Some(title)))
+                }
+            }
+
+            let status_text = if pdf_res.ok {
+                match pdf_res.output_bytes {
+                    .Some(ob) => {
+                        let delta = format_delta(pdf_res.total_input_bytes, ob)
+                        let in_s = format_bytes(pdf_res.total_input_bytes)
+                        let out_s = format_bytes(ob)
+                        if is_measure {
+                            "Measured PDF (${pdf_res.page_count} $page_word): $in_s → $out_s ($delta) · Not saved yet"
+                        } else {
+                            let base_s = "✓ Saved ${pdf_res.output_filename} ($in_s → $out_s, $delta) · ${pdf_res.page_count} $page_word"
+                            if failed_count > 0 { "$base_s · $failed_count failed" } else { base_s }
+                        }
+                    },
+                    .None => "✗ ${pdf_res.message}",
+                }
+            } else {
+                "✗ ${pdf_res.message}"
+            }
+            let status_col = if !pdf_res.ok {
+                "systemRedColor"
+            } else if is_measure {
+                "systemBlueColor"
+            } else if failed_count > 0 {
+                "systemRedColor"
+            } else {
+                "systemGreenColor"
+            }
+
+            w.key("update")
+            w.begin_object()
+            w.field_bool("relayout", true)
+            w.key("ids")
+            w.begin_object()
+            write_controls_json(mut w, target_fmt, quality, lossless, count, single_pdf_source, has_video, summary, banner, false, keep_exif, max_size_mb_raw)
+            write_rows_json(mut w, rows.view_of())
+            w.key("status_label")
+            w.begin_object()
+            w.field_str("text", status_text)
+            w.field_str("colour", status_col)
+            w.end_object()
+            w.key("run_progress")
+            w.begin_object()
+            w.field_bool("hidden", true)
+            w.field_f64("progress", 1.0)
+            w.end_object()
+            w.end_object()
+            w.end_object()
+            w.end_object()
+            w.finish()
+        },
+        .Some(.Items { results, .. }) => {
+            if action == "measure" {
+                let rows: Vec<UiRow> = []
+                let meas_in: u64 = 0
+                let meas_out: u64 = 0
+                for r in results {
+                    match r {
+                        .Measured { plan, output_bytes, message, .. } => {
+                            meas_in += plan.source.size_bytes
+                            meas_out += output_bytes
+                            rows.push(row_from_plan(plan, .Some(message.clone()), .Some("systemBlueColor"), .None))
+                        },
+                        .Skipped { plan, message, .. } => {
+                            rows.push(row_from_plan(plan, .Some("↷ $message"), .Some("systemOrangeColor"), .None))
+                        },
+                        .Failed { plan, message, .. } => {
+                            rows.push(row_from_plan(plan, .Some("✗ $message"), .Some("systemRedColor"), .None))
+                        },
+                        .Saved { plan, message, .. } => {
+                            rows.push(row_from_plan(plan, .Some(message.clone()), .Some("systemGreenColor"), .None))
+                        },
+                        .SavedPages { plan, message, .. } => {
+                            rows.push(row_from_plan(plan, .Some(message.clone()), .Some("systemGreenColor"), .None))
+                        },
+                    }
+                }
+                let status_text = if meas_in > 0 {
+                    let delta = format_delta(meas_in, meas_out)
+                    let in_s = format_bytes(meas_in)
+                    let out_s = format_bytes(meas_out)
+                    "Measured total: $in_s → $out_s ($delta) · Not saved yet"
+                } else {
+                    "Measurement finished (see rows above)"
+                }
+
+                w.key("update")
+                w.begin_object()
+                w.field_bool("relayout", true)
+                w.key("ids")
+                w.begin_object()
+                write_controls_json(mut w, target_fmt, quality, lossless, count, single_pdf_source, has_video, summary, banner, false, keep_exif, max_size_mb_raw)
+                write_rows_json(mut w, rows.view_of())
+                w.key("status_label")
+                w.begin_object()
+                w.field_str("text", status_text)
+                w.field_str("colour", "systemBlueColor")
+                w.end_object()
+                w.key("run_progress")
+                w.begin_object()
+                w.field_bool("hidden", true)
+                w.field_f64("progress", 1.0)
+                w.end_object()
+                w.end_object()
+                w.end_object()
+                w.end_object()
+                w.finish()
+            } else {
+                let rows: Vec<UiRow> = []
+                let ok_count: u64 = 0
+                let skip_count: u64 = 0
+                let err_count: u64 = 0
+                let ok_in: u64 = 0
+                let ok_out: u64 = 0
+
+                for r in results {
+                    match r {
+                        .Saved { plan, output_path, output_bytes, message } => {
+                            ok_count += 1
+                            ok_in += plan.source.size_bytes
+                            ok_out += output_bytes
+                            let saved_name = basename(output_path)
+                            let title = "${plan.source.filename}  →  $saved_name"
+                            rows.push(row_from_plan(plan, .Some("✓ Saved $saved_name · $message"), .Some("systemGreenColor"), .Some(title)))
+                        },
+                        .SavedPages { plan, output_paths, output_bytes, message, .. } => {
+                            ok_count += 1
+                            ok_in += plan.source.size_bytes
+                            ok_out += output_bytes
+                            let first_p = if !output_paths.is_empty() { output_paths[0].clone() } else { plan.output_filename.clone() }
+                            let saved_name = basename(first_p)
+                            let saved_label = if output_paths.len() > 1 {
+                                "${output_paths.len()} files ($saved_name…)"
+                            } else {
+                                saved_name
+                            }
+                            let title = "${plan.source.filename}  →  $saved_label"
+                            rows.push(row_from_plan(plan, .Some("✓ Saved $saved_label · $message"), .Some("systemGreenColor"), .Some(title)))
+                        },
+                        .Skipped { plan, message, .. } => {
+                            skip_count += 1
+                            rows.push(row_from_plan(plan, .Some("↷ Skipped: $message"), .Some("systemOrangeColor"), .None))
+                        },
+                        .Failed { plan, message, .. } => {
+                            err_count += 1
+                            rows.push(row_from_plan(plan, .Some("✗ Error: $message"), .Some("systemRedColor"), .None))
+                        },
+                        .Measured { plan, message, .. } => {
+                            rows.push(row_from_plan(plan, .Some(message.clone()), .Some("systemBlueColor"), .None))
+                        },
+                    }
+                }
+
+                let parts: Vec<str> = []
+                if ok_count > 0 {
+                    let delta = format_delta(ok_in, ok_out)
+                    let in_s = format_bytes(ok_in)
+                    let out_s = format_bytes(ok_out)
+                    parts.push("✓ $ok_count saved ($in_s → $out_s, $delta)")
+                }
+                if skip_count > 0 {
+                    parts.push("$skip_count skipped")
+                }
+                if err_count > 0 {
+                    parts.push("$err_count failed")
+                }
+                let status_col = if err_count > 0 {
+                    "systemRedColor"
+                } else if ok_count == 0 {
+                    "systemOrangeColor"
+                } else {
+                    "systemGreenColor"
+                }
+                let status_text = if parts.is_empty() { "Done" } else { std.text.join(parts, " · ") }
+
+                w.key("update")
+                w.begin_object()
+                w.field_bool("relayout", true)
+                w.key("ids")
+                w.begin_object()
+                write_controls_json(mut w, target_fmt, quality, lossless, count, single_pdf_source, has_video, summary, banner, false, keep_exif, max_size_mb_raw)
+                write_rows_json(mut w, rows.view_of())
+                w.key("status_label")
+                w.begin_object()
+                w.field_str("text", status_text)
+                w.field_str("colour", status_col)
+                w.end_object()
+                w.key("run_progress")
+                w.begin_object()
+                w.field_bool("hidden", true)
+                w.field_f64("progress", 1.0)
+                w.end_object()
+                w.end_object()
+                w.end_object()
+                w.end_object()
+                w.finish()
+            }
+        },
+        .None => {
+            w.end_object()
+            w.finish()
+        },
+    }
+}
+
+pub fn run_ui_bridge(argv: [str]) -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    if argv.len() < 5 {
+        write_stdout_exact("{}")
+        return 0u8
+    }
+    let action = argv[0].clone()
+    let target_fmt = parse_format(argv[1])
+    let quality_raw = argv[2].clone()
+    let lossless_raw = argv[3].clone()
+    let keep_exif_raw = argv[4].clone()
+    let max_size_mb_raw: str = match std.sys.Env.var("max_size_mb") {
+        .Some(v) => v,
+        .None => "",
+    }
+    let file_start: u64 = 5
+    if argv.len() > 5 && argv[5].starts_with("max_size_mb=") {
+        let a5 = argv[5]
+        max_size_mb_raw = a5[12..a5.len()].clone()
+        file_start = 6
+    }
+    let file_args: Vec<str> = []
+    for i in file_start..argv.len() {
+        file_args.push(argv[i].clone())
+    }
+
+    if action == "format_changed" {
+        action = "refresh"
+        if default_quality(target_fmt) is .Some(dq) {
+            quality_raw = "$dq"
+        }
+    }
+
+    let tools = detect_tools()
+    let json = build_ui_response_json(
+        action,
+        target_fmt,
+        quality_raw,
+        lossless_raw,
+        keep_exif_raw,
+        file_args.view_of(),
+        max_size_mb_raw,
+        tools,
+    )
+    write_stdout_exact(json)
+    0u8
+}

@@ -27,6 +27,18 @@ jobs:
             plutil -lint -s "$plist"
           done
 
+      - name: Setup Blood
+        run: |
+          set -euo pipefail
+          curl -fsSL https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh -o /tmp/blood-install.sh
+          sh /tmp/blood-install.sh --version 0.0.25
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - name: Build and test Blood workflows (universal)
+        run: |
+          set -euo pipefail
+          ./scripts/build-blood.sh --check --test --universal
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:

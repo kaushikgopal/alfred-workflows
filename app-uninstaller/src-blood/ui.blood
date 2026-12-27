@@ -1,0 +1,636 @@
+namespace app_uninstaller;
+
+// Alfred 6 UI bridge JSON builder for preview, refresh, uninstall, and retry-failed flows.
+
+struct UiRow {
+    uid: str,
+    title: str,
+    detail: str,
+    colour: str,
+}
+
+fn push_json_kv_str(mut out: std.bytes.Bytes, key: str, val: str, comma: bool) {
+    if (comma) {
+        out.push_byte(44u8)
+    }
+    json_escape(mut out, key)
+    out.push_byte(58u8)
+    json_escape(mut out, val)
+}
+
+priv fn push_json_kv_bool(mut out: std.bytes.Bytes, key: str, val: bool, comma: bool) {
+    if (comma) {
+        out.push_byte(44u8)
+    }
+    json_escape(mut out, key)
+    out.push_byte(58u8)
+    if (val) {
+        out.push_str("true")
+    } else {
+        out.push_str("false")
+    }
+}
+
+fn push_json_str_array(mut out: std.bytes.Bytes, items: Vec<str>) {
+    out.push_byte(91u8)
+    for i in 0u64..items.len() {
+        if (i > 0u64) {
+            out.push_byte(44u8)
+        }
+        json_escape(mut out, items[i])
+    }
+    out.push_byte(93u8)
+}
+
+fn encode_json_str_array(items: Vec<str>) -> str {
+    let out = std.bytes.Bytes.new()
+    push_json_str_array(mut out, items)
+    out.to_str() ?? "[]"
+}
+
+fn push_artifact_rows(mut out: std.bytes.Bytes, rows: Vec<UiRow>) {
+    out.push_str("{\"data\":{\"type\":\"basic\",\"src\":[")
+    for i in 0u64..rows.len() {
+        if (i > 0u64) {
+            out.push_byte(44u8)
+        }
+        let r = rows[i]
+        out.push_byte(123u8)
+        push_json_kv_str(mut out, "uid", r.uid, false)
+        push_json_kv_str(mut out, "row_title.text", r.title, true)
+        push_json_kv_str(mut out, "row_detail.text", r.detail, true)
+        push_json_kv_str(mut out, "row_detail.colour", r.colour, true)
+        out.push_byte(125u8)
+    }
+    out.push_str("]}}")
+}
+
+fn row_from_artifact(
+    artifact: DiscoveredArtifact,
+    home_dir: str,
+    outcome: Option<ItemOutcome>,
+) -> UiRow {
+    let cat_label = category_label(artifact.category)
+    let short_path = shorten_home(artifact.path, home_dir)
+    let size_str = format_bytes(artifact.size_bytes)
+    let title = "[$cat_label]  ${base_name(artifact.path)}"
+
+    if (outcome is .Some(o)) {
+        let (detail, colour) = match o.status {
+            .Trashed => ("✓ ${o.message} · $short_path ($size_str)", "systemGreenColor"),
+            .Skipped => ("↷ ${o.message} · $short_path", "systemOrangeColor"),
+            .Error => ("✗ ${o.message} · $short_path", "systemRedColor"),
+        }
+        return UiRow { uid: artifact.path.clone(), title: title, detail: detail, colour: colour }
+    }
+
+    let detail_parts: Vec<str> = [short_path, size_str, artifact.match_reason.clone()]
+    if (artifact.requires_admin) {
+        detail_parts.push("Admin")
+    }
+    let colour = if (artifact.requires_admin) { "systemOrangeColor" } else { "secondaryLabelColor" }
+    UiRow {
+        uid: artifact.path.clone(),
+        title: title,
+        detail: std.text.join(detail_parts, " · "),
+        colour: colour,
+    }
+}
+
+pub fn error_response_json(title: str, detail: str) -> str {
+    let out = std.bytes.Bytes.new()
+    out.push_str("{\"variables\":{\"reviewed_paths\":\"[]\"},\"update\":{\"relayout\":true,\"ids\":{")
+    out.push_str("\"header_label\":{")
+    push_json_kv_str(mut out, "text", title, false)
+    out.push_str("},\"summary_label\":{")
+    push_json_kv_str(mut out, "text", detail, false)
+    out.push_str("},\"warning_label\":{")
+    push_json_kv_str(mut out, "text", "✗ $detail", false)
+    push_json_kv_bool(mut out, "hidden", false, true)
+    push_json_kv_str(mut out, "colour", "systemRedColor", true)
+    out.push_str("},\"artifact_list\":{\"data\":{\"type\":\"basic\",\"src\":[]}}")
+    out.push_str(",\"uninstall_btn\":{\"enabled\":false}")
+    out.push_str(",\"run_progress\":{\"hidden\":true,\"progress\":0}")
+    out.push_str(",\"status_label\":{")
+    push_json_kv_str(mut out, "text", detail, false)
+    push_json_kv_str(mut out, "colour", "systemRedColor", true)
+    out.push_str("}}}}")
+    out.to_str() ?? "{}"
+}
+
+pub fn parse_reviewed_paths(raw: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let bytes: [u8] = raw
+    let cur = std.json.Cursor.new(bytes)
+    let kind_opt = (try cur.kind()).ok()
+    if (kind_opt is .Some(k)) {
+        if (k != .Array) {
+            return out
+        }
+    } else {
+        return out
+    }
+    let c = cur
+    loop {
+        let next_res = (try c.next_elem()).ok()
+        match next_res {
+            .Some(opt_elem) => match opt_elem {
+                .Some(elem) => {
+                    let ek = (try elem.kind()).ok()
+                    match ek {
+                        .Some(.Str) => {
+                            if ((try elem.as_str()).ok() is .Some(s)) {
+                                out.push(s)
+                            } else {
+                                return []
+                            }
+                        },
+                        _ => return [],
+                    }
+                    continue
+                },
+                .None => break,
+            },
+            .None => return [],
+        }
+    }
+    out
+}
+
+fn vec_contains_str(xs: Vec<str>, needle: str) -> bool {
+    for i in 0u64..xs.len() {
+        if (xs[i] == needle) {
+            return true
+        }
+    }
+    false
+}
+
+fn find_retry_token(reviewed: Vec<str>) -> Option<str> {
+    for i in 0u64..reviewed.len() {
+        if (reviewed[i].starts_with("retry:")) {
+            return .Some(reviewed[i].clone())
+        }
+    }
+    .None
+}
+
+fn total_artifact_bytes(artifacts: Vec<DiscoveredArtifact>) -> u64 {
+    let total: u64 = 0u64
+    for i in 0u64..artifacts.len() {
+        total += artifacts[i].size_bytes
+    }
+    total
+}
+
+priv fn push_base_ids(
+    mut out: std.bytes.Bytes,
+    header_text: str,
+    summary_text: str,
+    banner_text: str,
+    banner_colour: str,
+    leftover_count: u64,
+    config: UninstallConfig,
+    is_running: bool,
+    cask: Option<str>,
+    uninstall_enabled: bool,
+    uninstall_text: str,
+) {
+    out.push_str("\"header_label\":{")
+    push_json_kv_str(mut out, "text", header_text, false)
+    out.push_str("},\"summary_label\":{")
+    push_json_kv_str(mut out, "text", summary_text, false)
+    out.push_str("},\"warning_label\":{")
+    push_json_kv_str(mut out, "text", banner_text, false)
+    push_json_kv_bool(mut out, "hidden", banner_text.is_empty(), true)
+    push_json_kv_str(mut out, "colour", banner_colour, true)
+    out.push_str("},\"leftovers_check\":{")
+    push_json_kv_bool(mut out, "checked", config.include_leftovers, false)
+    push_json_kv_str(mut out, "text", "Include leftovers ($leftover_count)", true)
+    out.push_str("},\"quit_check\":{")
+    push_json_kv_bool(mut out, "checked", config.quit_if_running, false)
+    push_json_kv_bool(mut out, "enabled", is_running, true)
+    push_json_kv_bool(mut out, "hidden", !is_running, true)
+    out.push_str("},\"brew_check\":{")
+    let has_cask = cask is .Some(_)
+    let brew_text = match cask {
+        .Some(c) => "Also run brew uninstall --cask --force $c",
+        .None => "Also uninstall Homebrew Cask",
+    }
+    push_json_kv_bool(mut out, "checked", config.unlink_homebrew_cask, false)
+    push_json_kv_bool(mut out, "enabled", has_cask, true)
+    push_json_kv_bool(mut out, "hidden", !has_cask, true)
+    push_json_kv_str(mut out, "text", brew_text, true)
+    out.push_str("},\"uninstall_btn\":{")
+    push_json_kv_bool(mut out, "enabled", uninstall_enabled, false)
+    push_json_kv_str(mut out, "text", uninstall_text, true)
+    out.push_byte(125u8)
+}
+
+pub fn build_ui_response(
+    action: str,
+    include_leftovers_raw: str,
+    quit_if_running_raw: str,
+    unlink_brew_raw: str,
+    app_args: Vec<str>,
+    reviewed_paths_raw: str,
+    home_dir: str,
+    cwd: str,
+    system_library_dir: str,
+    inspect_opts: InspectOptions,
+) -> str needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Clock, std.sys.Random } {
+    let app_path_opt = parse_app_path(app_args)
+    let app_path = match app_path_opt {
+        .Some(p) => p,
+        .None => return error_response_json("App Uninstaller", "No application bundle (.app) was passed."),
+    }
+
+    let retry_dir = path_join(home_dir, "Library/Caches/kau.sh.alfred.appuninstaller/retries")
+    let reviewed_paths = parse_reviewed_paths(reviewed_paths_raw)
+    let token_opt: Option<str> = if (action != "init") { find_retry_token(reviewed_paths) } else { .None }
+    let retry_opt: Option<RetryReceipt> = match token_opt.clone() {
+        .Some(tok) => read_retry(retry_dir, tok, app_path),
+        .None => .None,
+    }
+    if (token_opt is .Some(_)) {
+        if (retry_opt is .None) {
+            return error_response_json("Retry unavailable", "The app changed or the retry expired.")
+        }
+    }
+
+    let has_retry = retry_opt is .Some(_)
+    let app = match retry_opt.clone() {
+        .Some(r) => r.app,
+        .None => match inspect_app_bundle(app_path, cwd, inspect_opts) {
+            .Some(a) => a,
+            .None => return error_response_json(
+                "Application Not Found",
+                "Not a valid .app bundle: ${shorten_home(app_path, home_dir)}",
+            ),
+        },
+    }
+
+    let config = UninstallConfig {
+        include_leftovers: parse_bool(include_leftovers_raw, true),
+        quit_if_running: !has_retry && parse_bool(quit_if_running_raw, true),
+        unlink_homebrew_cask: !has_retry && parse_bool(unlink_brew_raw, true),
+    }
+
+    let leftovers = scan_leftovers(app, home_dir, system_library_dir)
+    let scanned = build_uninstall_plan(move app, leftovers, config)
+
+    let failed_map: Map<str, str> = Map.new()
+    if (retry_opt.clone() is .Some(r)) {
+        for i in 0u64..r.failed.len() {
+            failed_map.insert(r.failed[i].path.clone(), r.failed[i].identity.clone())
+        }
+    }
+
+    let plan_artifacts: Vec<DiscoveredArtifact> = if (has_retry) {
+        let filtered: Vec<DiscoveredArtifact> = []
+        for i in 0u64..scanned.artifacts.len() {
+            let a = scanned.artifacts[i]
+            if (failed_map.contains(a.path) && vec_contains_str(reviewed_paths, a.path)) {
+                filtered.push(DiscoveredArtifact {
+                    path: a.path.clone(),
+                    category: a.category,
+                    size_bytes: a.size_bytes,
+                    match_reason: a.match_reason.clone(),
+                    requires_admin: a.requires_admin,
+                })
+            }
+        }
+        filtered
+    } else {
+        scanned.artifacts
+    }
+
+    let plan = UninstallPlan {
+        app: scanned.app,
+        artifacts: plan_artifacts,
+        blocking_error: scanned.blocking_error,
+        warnings: scanned.warnings,
+    }
+
+    let header_text = match plan.app.version.clone() {
+        .Some(v) => "Uninstall ${plan.app.name} (v$v)",
+        .None => "Uninstall ${plan.app.name}",
+    }
+    let item_noun = if (plan.artifacts.len() == 1u64) { "item" } else { "items" }
+    let summary_parts: Vec<str> = [
+        plan.app.bundle_id.clone() ?? "No bundle ID",
+        "${plan.artifacts.len()} $item_noun",
+        "${format_bytes(total_artifact_bytes(plan.artifacts))} total",
+    ]
+    if (plan.app.is_running) {
+        summary_parts.push("Running")
+    }
+    if (plan.app.homebrew_cask.clone() is .Some(c)) {
+        summary_parts.push("Homebrew Cask: $c")
+    }
+    let summary_text = std.text.join(summary_parts, " · ")
+
+    let banner_text = match plan.blocking_error.clone() {
+        .Some(e) => "✗ $e",
+        .None => if (!plan.warnings.is_empty()) {
+            "⚠ ${std.text.join(plan.warnings, "  •  ")}"
+        } else {
+            ""
+        },
+    }
+    let banner_colour = if (plan.blocking_error is .Some(_)) { "systemRedColor" } else { "systemOrangeColor" }
+
+    let selected_paths: Vec<str> = []
+    for i in 0u64..plan.artifacts.len() {
+        selected_paths.push(plan.artifacts[i].path.clone())
+    }
+    let brew_action: Option<str> = if (config.unlink_homebrew_cask) {
+        match plan.app.homebrew_cask.clone() {
+            .Some(c) => .Some("brew:$c"),
+            .None => .None,
+        }
+    } else {
+        .None
+    }
+    let review_items: Vec<str> = selected_paths.clone()
+    if (brew_action.clone() is .Some(ba)) {
+        review_items.push(ba)
+    }
+    let review_json = if (has_retry) { reviewed_paths_raw.clone() } else { encode_json_str_array(review_items) }
+
+    let has_unreviewed = for i in 0u64..review_items.len() {
+        if (!vec_contains_str(reviewed_paths, review_items[i])) {
+            break true
+        }
+    } else {
+        false
+    }
+    let needs_review = action == "uninstall" && (plan.blocking_error is .None) && has_unreviewed
+    let is_blocked = plan.blocking_error is .Some(_)
+    let btn_text = if (has_retry) {
+        "Retry Failed"
+    } else {
+        "Move ${plan.artifacts.len()} $item_noun to Trash"
+    }
+
+    if (action == "init" || action == "refresh" || needs_review) {
+        let rows: Vec<UiRow> = []
+        for i in 0u64..plan.artifacts.len() {
+            rows.push(row_from_artifact(plan.artifacts[i], home_dir, .None))
+        }
+        let status_text = if (is_blocked) {
+            "Protected application — uninstall disabled"
+        } else if (needs_review) {
+            if (brew_action is .Some(_)) {
+                "Review the updated list and Homebrew action; it may remove files outside this list."
+            } else {
+                "Review the updated list before pressing ↩︎ to uninstall."
+            }
+        } else if (brew_action is .Some(_)) {
+            "Homebrew uninstall may remove files outside this list · Press ↩︎ to uninstall"
+        } else {
+            "Moves items safely to Trash (reversible) · Press ↩︎ to uninstall · ⌘R to rescan"
+        }
+        let status_colour = if (is_blocked) { "systemRedColor" } else { "secondaryLabelColor" }
+
+        let out = std.bytes.Bytes.new()
+        out.push_str("{\"variables\":{")
+        push_json_kv_str(mut out, "reviewed_paths", review_json, false)
+        push_json_kv_str(mut out, "include_leftovers", if (config.include_leftovers) { "1" } else { "0" }, true)
+        push_json_kv_str(mut out, "quit_if_running", if (config.quit_if_running) { "1" } else { "0" }, true)
+        push_json_kv_str(mut out, "unlink_brew", if (config.unlink_homebrew_cask) { "1" } else { "0" }, true)
+        out.push_str("},\"update\":{\"relayout\":true,\"ids\":{")
+        push_base_ids(
+            mut out,
+            header_text,
+            summary_text,
+            banner_text,
+            banner_colour,
+            leftovers.len(),
+            config,
+            plan.app.is_running,
+            plan.app.homebrew_cask,
+            !is_blocked,
+            btn_text,
+        )
+        out.push_str(",\"artifact_list\":")
+        push_artifact_rows(mut out, rows)
+        out.push_str(",\"run_progress\":{\"hidden\":true,\"progress\":0}")
+        out.push_str(",\"status_label\":{")
+        push_json_kv_str(mut out, "text", status_text, false)
+        push_json_kv_str(mut out, "colour", status_colour, true)
+        out.push_str("}}}}")
+        return out.to_str() ?? "{}"
+    }
+
+    if (action == "uninstall") {
+        let identities: Map<str, str> = Map.new()
+        for i in 0u64..plan.artifacts.len() {
+            let p = plan.artifacts[i].path
+            if (file_identity(p) is .Some(id)) {
+                identities.insert(p.clone(), id)
+            }
+        }
+        if (has_retry) {
+            let mismatch = plan.artifacts.len() != failed_map.len()
+            if (!mismatch && !failed_map.contains(plan.app.path) && !is_missing(plan.app.path)) {
+                mismatch = true
+            }
+            if (!mismatch) {
+                for i in 0u64..plan.artifacts.len() {
+                    let p = plan.artifacts[i].path
+                    let cur_id = identities.get_view(p)
+                    let want_id = failed_map.get_view(p)
+                    match (cur_id, want_id) {
+                        (.Some(c), .Some(w)) => {
+                            if (c != w) {
+                                mismatch = true
+                                break
+                            }
+                        },
+                        _ => {
+                            mismatch = true
+                            break
+                        },
+                    }
+                }
+            }
+            if (mismatch) {
+                let out = std.bytes.Bytes.new()
+                out.push_str("{\"variables\":{")
+                push_json_kv_str(mut out, "reviewed_paths", reviewed_paths_raw, false)
+                out.push_str("},\"update\":{\"relayout\":true,\"ids\":{")
+                push_base_ids(
+                    mut out,
+                    header_text,
+                    summary_text,
+                    banner_text,
+                    banner_colour,
+                    leftovers.len(),
+                    config,
+                    plan.app.is_running,
+                    plan.app.homebrew_cask,
+                    true,
+                    "Retry Failed",
+                )
+                out.push_str(",\"artifact_list\":{\"data\":{\"type\":\"basic\",\"src\":[]}}")
+                out.push_str(",\"run_progress\":{\"hidden\":true,\"progress\":0}")
+                out.push_str(",\"status_label\":{\"text\":\"Check the selected options and items, then retry. Nothing was removed.\",\"colour\":\"systemRedColor\"}")
+                out.push_str("}}}")
+                return out.to_str() ?? "{}"
+            }
+            if (token_opt.clone() is .Some(tok)) {
+                if (!claim_retry(retry_dir, tok)) {
+                    return error_response_json("Retry unavailable", "The retry was already claimed.")
+                }
+            }
+        }
+
+        let result = execute_uninstall(plan, config)
+        let outcome_by_path: Map<str, ItemOutcome> = Map.new()
+        for i in 0u64..result.outcomes.len() {
+            let o = result.outcomes[i]
+            outcome_by_path.insert(o.path.clone(), ItemOutcome {
+                path: o.path.clone(),
+                status: o.status,
+                message: o.message.clone(),
+            })
+        }
+
+        let rows: Vec<UiRow> = []
+        let trashed_count: u64 = 0u64
+        let error_count: u64 = 0u64
+        let trashed_bytes: u64 = 0u64
+        for i in 0u64..plan.artifacts.len() {
+            let a = plan.artifacts[i]
+            let out_opt: Option<ItemOutcome> = match outcome_by_path.get_view(a.path) {
+                .Some(o) => {
+                    if (o.status == .Trashed) {
+                        trashed_count += 1u64
+                        trashed_bytes += a.size_bytes
+                    } else if (o.status == .Error) {
+                        error_count += 1u64
+                    }
+                    .Some(ItemOutcome { path: o.path.clone(), status: o.status, message: o.message.clone() })
+                },
+                .None => .None,
+            }
+            rows.push(row_from_artifact(a, home_dir, out_opt))
+        }
+
+        let status_parts: Vec<str> = []
+        if (trashed_count > 0u64) {
+            let tn = if (trashed_count == 1u64) { "item" } else { "items" }
+            status_parts.push("✓ Moved $trashed_count $tn to Trash (${format_bytes(trashed_bytes)})")
+        }
+        if (result.brew_unlinked) {
+            if (plan.app.homebrew_cask.clone() is .Some(c)) {
+                status_parts.push("Homebrew Cask '$c' uninstalled")
+            }
+        } else if (result.brew_error.clone() is .Some(be)) {
+            status_parts.push("Homebrew uninstall failed: $be")
+        }
+        if (error_count > 0u64) {
+            status_parts.push("$error_count failed")
+        }
+
+        let status_colour = if (error_count > 0u64 || result.brew_error is .Some(_)) {
+            "systemRedColor"
+        } else if (trashed_count > 0u64) {
+            "systemGreenColor"
+        } else {
+            "systemOrangeColor"
+        }
+
+        let next_review = review_json
+        let can_retry = error_count > 0u64 && !is_blocked
+        if (can_retry) {
+            let failed_items: Vec<FailedItemIdentity> = []
+            let failed_app_id: Option<str> = .None
+            for i in 0u64..result.outcomes.len() {
+                let item = result.outcomes[i]
+                if (item.status == .Error) {
+                    if (identities.get_view(item.path) is .Some(id)) {
+                        failed_items.push(FailedItemIdentity { path: item.path.clone(), identity: id.to_owned() })
+                        if (item.path == plan.app.path) {
+                            failed_app_id = .Some(id.to_owned())
+                        }
+                    }
+                }
+            }
+            let app_ok = match failed_app_id {
+                .Some(fid) => match file_identity(plan.app.path) {
+                    .Some(cur_app) => cur_app == fid,
+                    .None => false,
+                },
+                .None => is_missing(plan.app.path),
+            }
+            can_retry = failed_items.len() == error_count && app_ok
+            if (can_retry) {
+                let receipt_app = AppBundle {
+                    path: plan.app.path.clone(),
+                    name: plan.app.name.clone(),
+                    bundle_name: plan.app.bundle_name.clone(),
+                    executable_name: plan.app.executable_name.clone(),
+                    bundle_id: plan.app.bundle_id.clone(),
+                    version: plan.app.version.clone(),
+                    embedded_bundle_ids: plan.app.embedded_bundle_ids.clone(),
+                    app_groups: plan.app.app_groups.clone(),
+                    size_bytes: plan.app.size_bytes,
+                    is_running: false,
+                    homebrew_cask: .None,
+                    protection: .None,
+                }
+                let save_opt: Option<str> = try save_retry(retry_dir, RetryReceipt { app: receipt_app, failed: failed_items })
+                match save_opt {
+                    .Some(tok_json) => { next_review = tok_json },
+                    .None => { can_retry = false },
+                }
+            }
+            if (!can_retry) {
+                status_parts.push("Could not verify a safe retry")
+            }
+        }
+
+        let final_btn_text = if (can_retry) {
+            "Retry Failed"
+        } else if (error_count > 0u64) {
+            "Retry unavailable"
+        } else {
+            "Moved to Trash"
+        }
+        let status_text = if (status_parts.is_empty()) {
+            "Nothing removed"
+        } else {
+            std.text.join(status_parts, " · ")
+        }
+
+        let out = std.bytes.Bytes.new()
+        out.push_str("{\"variables\":{")
+        push_json_kv_str(mut out, "reviewed_paths", next_review, false)
+        out.push_str("},\"update\":{\"relayout\":true,\"ids\":{")
+        push_base_ids(
+            mut out,
+            header_text,
+            summary_text,
+            banner_text,
+            banner_colour,
+            leftovers.len(),
+            config,
+            plan.app.is_running,
+            plan.app.homebrew_cask,
+            can_retry,
+            final_btn_text,
+        )
+        out.push_str(",\"artifact_list\":")
+        push_artifact_rows(mut out, rows)
+        out.push_str(",\"run_progress\":{\"hidden\":true,\"progress\":1}")
+        out.push_str(",\"status_label\":{")
+        push_json_kv_str(mut out, "text", status_text, false)
+        push_json_kv_str(mut out, "colour", status_colour, true)
+        out.push_str("}}}}")
+        return out.to_str() ?? "{}"
+    }
+
+    "{}"
+}

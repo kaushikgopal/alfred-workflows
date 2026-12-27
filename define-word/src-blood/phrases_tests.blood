@@ -1,0 +1,141 @@
+namespace define_word
+
+priv fn make_wiki_page(index: i64, title: str, def_body: str) -> str {
+    let content = "==English==\n===Noun===\n$def_body\n==French==\n# {{lb|fr|idiomatic}} Unrelated."
+    let out = std.bytes.Bytes.new()
+    out.push_str(r#"{"index":"#)
+    out.push_i64(index)
+    out.push_str(r#","title":"#)
+    std.json.push_str(mut out, title)
+    out.push_str(r#","revisions":[{"slots":{"main":{"content":"#)
+    std.json.push_str(mut out, content)
+    out.push_str("}}}]}")
+    out.to_str() ?? "{}"
+}
+
+test "wiktionary_phrases_text parses English senses, labels, examples, and preserves order" {
+    let p1 = make_wiki_page(2, "hot as fire", "# {{lb|en|simile}} Very [[hot]].")
+    let p2 = make_wiki_page(
+        1,
+        "on fire",
+        "# Being burned.\n# {{lb|en|idiomatic}} [[overwhelmed|Overwhelmed]] with [[emotion]].\n#: {{ux|en|She was '''on fire'''!}}",
+    )
+    let p3 = make_wiki_page(3, "spread like wildfire", "# {{lb|en|simile}} Spread quickly.")
+    let full = "{\"query\":{\"pages\":[$p1,$p2,$p3]}}"
+
+    let parsed = wiktionary_phrases_text(full)
+    assert parsed is .Some(_)
+    let .Some(rows) = parsed else { return }
+    assert rows.len() == 3
+    assert rows[0].title == "on fire"
+    assert rows[0].kind == "Idiom"
+    assert rows[0].source == "Wiktionary"
+    assert rows[0].definitions.len() == 1
+    assert rows[0].definitions[0] == "Overwhelmed with emotion."
+    assert rows[0].example == .Some("She was on fire!")
+    assert rows[1].title == "hot as fire"
+    assert rows[1].kind == "Simile"
+
+    let selected = select_phrases(" Fire ", rows)
+    assert selected.len() == 2
+    assert selected[0].title == "on fire"
+    assert selected[1].title == "hot as fire"
+}
+
+test "wiktionary_phrases_text distinguishes empty batchcomplete from errors" {
+    let empty = wiktionary_phrases_text(r#"{"batchcomplete":true}"#)
+    assert empty is .Some(v) && v.is_empty()
+    assert wiktionary_phrases_text(r#"{"error":{"code":"bad"}}"#).is_none()
+    assert wiktionary_phrases_text("{").is_none()
+}
+
+test "datamuse_phrases_text filters figurative entries" {
+    let body = r#"[{"word":"On Fire","defs":["adj\t(idiomatic) Duplicate."]},{"word":"fire alarm","defs":["n\tA warning."]},{"word":"fire in the belly","defs":["n\t(figuratively) Enthusiasm."]}]"#
+    let res = datamuse_phrases_text(body)
+    assert res is .Some(v) && v.len() == 2
+    if res is .Some(v) {
+        assert v[0].title == "On Fire"
+        assert v[0].kind == "Idiom"
+        assert v[0].definitions[0] == "Duplicate."
+        assert v[1].title == "fire in the belly"
+        assert v[1].kind == "Figurative"
+        assert v[1].definitions[0] == "Enthusiasm."
+    }
+}
+
+test "dictionary_phrase_text handles valid, empty, and malformed responses" {
+    let ok = dictionary_phrase_text(
+        "break the ice",
+        r#"{"entries":[{"senses":[{"tags":["idiomatic"],"definition":"(idiomatic) Make introductions."}]}]}"#,
+    )
+    assert ok is .Some(v) && v.len() == 1 && v[0].definitions[0] == "Make introductions."
+
+    let empty = dictionary_phrase_text("ice break", r#"{"entries":[]}"#)
+    assert empty is .Some(v) && v.is_empty()
+
+    assert dictionary_phrase_text("ice break", "{").is_none()
+    assert dictionary_phrase_text("ice break", "{}").is_none()
+    assert dictionary_phrase_text(
+        "ice break",
+        r#"{"entries":[{"senses":[{"tags":["idiomatic"]}]}]}"#,
+    ).is_none()
+}
+
+test "select_phrases matches words in any order and counts repeated words" {
+    let phrases: Vec<Phrase> = [
+        Phrase { title: "hot as fire", source: "Wiktionary", kind: "Simile", definitions: ["Very hot."], example: .None },
+        Phrase { title: "fire and fire", source: "Wiktionary", kind: "Idiom", definitions: ["Two fires."], example: .None },
+        Phrase { title: "fire", source: "Wiktionary", kind: "Expression", definitions: ["Single word."], example: .None },
+    ]
+    let order = select_phrases("fire hot", phrases)
+    assert order.len() == 1
+    assert order[0].title == "hot as fire"
+
+    let rep = select_phrases("fire fire", phrases)
+    assert rep.len() == 1
+    assert rep[0].title == "fire and fire"
+}
+
+test "preview_html escapes HTML and phrase item uses plain text paste and Wiktionary URL" {
+    let p = Phrase {
+        title: "fire & ice",
+        source: "Wiktionary",
+        kind: "Idiom",
+        definitions: ["<script>bad()</script>"],
+        example: .None,
+    }
+    let html = preview_html(p)
+    assert html.contains("fire &amp; ice")
+    assert html.contains("&lt;script&gt;bad()&lt;/script&gt;")
+    assert !html.contains("<script>")
+
+    let item_val = std.json.Value.parse(encode_phrase_item_json(p, .Some("/cache/fire.html")))?
+    assert json_obj_str(item_val, "quicklookurl") == .Some("/cache/fire.html")
+    assert json_obj_str(item_val, "arg") == .Some("https://en.wiktionary.org/wiki/fire_%26_ice#English")
+    if json_obj_field_view(item_val, "mods") is .Some(mods) {
+        if json_obj_field_view(mods, "cmd") is .Some(cmd) {
+            assert json_obj_str(cmd, "arg") == .Some("fire & ice")
+        } else {
+            assert false
+        }
+    } else {
+        assert false
+    }
+}
+
+test "phrase session roundtrips and rejects mismatched queries" {
+    let phrases: Vec<Phrase> = [
+        Phrase {
+            title: "on fire",
+            source: "Wiktionary",
+            kind: "Idiom",
+            definitions: ["Overwhelmed."],
+            example: .Some("She was on fire!"),
+        },
+    ]
+    let session = encode_phrase_session("fire", phrases, false)
+    let hit = parse_previous_session("fire", session)
+    assert hit is .Some(s) && s.phrases.len() == 1 && !s.failed
+    assert parse_previous_session("ice", session).is_none()
+    assert parse_previous_session("fire", "{").is_none()
+}

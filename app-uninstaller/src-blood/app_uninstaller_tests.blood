@@ -1,0 +1,324 @@
+namespace app_uninstaller;
+
+priv fn sample_app(
+    app_path: str,
+    name: str,
+    bundle_id: Option<str>,
+    embedded: Vec<str>,
+    groups: Vec<str>,
+) -> AppBundle {
+    AppBundle {
+        path: app_path.clone(),
+        name: name.clone(),
+        bundle_name: .Some("AcmeStudio"),
+        executable_name: .Some("AcmeStudio"),
+        bundle_id: bundle_id.clone(),
+        version: .Some("2.4.1"),
+        embedded_bundle_ids: embedded.clone(),
+        app_groups: groups.clone(),
+        size_bytes: 50_000_000u64,
+        is_running: false,
+        homebrew_cask: .None,
+        protection: .None,
+    }
+}
+
+priv fn make_plist_xml(display_name: str, bundle_id: str, version: str) -> str {
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>CFBundleDisplayName</key>\n  <string>$display_name</string>\n  <key>CFBundleIdentifier</key>\n  <string>$bundle_id</string>\n  <key>CFBundleShortVersionString</key>\n  <string>$version</string>\n</dict>\n</plist>\n"
+}
+
+priv fn create_fake_app(dir: str, app_file_name: str, display_name: str, bundle_id: str, version: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let app_path = path_join(dir, app_file_name)
+    let macos_dir = path_join(app_path, "Contents/MacOS")
+    std.sys.Fs.make_dir_all(macos_dir)?
+    let plist_path = path_join(app_path, "Contents/Info.plist")
+    let xml = make_plist_xml(display_name, bundle_id, version)
+    let bytes: [u8] = xml
+    let v: Vec<u8> = []
+    for i in 0u64..bytes.len() {
+        v.push(bytes[i])
+    }
+    std.sys.Fs.write(plist_path, v)?
+    app_path
+}
+
+priv fn write_text_file(file_path: str, content: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let parent = dir_name(file_path)
+    std.sys.Fs.make_dir_all(parent)?
+    let bytes: [u8] = content
+    let v: Vec<u8> = []
+    for i in 0u64..bytes.len() {
+        v.push(bytes[i])
+    }
+    std.sys.Fs.write(file_path, v)?
+}
+
+test "protection rules block SIP system apps and Alfred itself" {
+    assert classify_app_protection("/System/Applications/Notes.app", .Some("com.apple.Notes")) is .System { .. }
+    assert classify_app_protection("/usr///", .None) is .None
+    assert classify_app_protection("/Applications/Alfred 6.app", .Some("com.runningwithcrayons.Alfred")) is .SelfApp { .. }
+    assert classify_app_protection("/Applications/Alfred 6.app", .Some("com.runningwithcrayons.Alfred.Preview")) is .SelfApp { .. }
+    assert classify_app_protection("/Applications/Companion.app", .Some("com.runningwithcrayons.AlfredCompanion")) is .None
+    assert classify_app_protection("/Applications/Slack.app", .Some("com.tinyspeck.slackmacgap")) is .None
+}
+
+test "format_bytes and shorten_home match expected output" {
+    assert format_bytes(0u64) == "0 B"
+    assert format_bytes(512u64) == "512 B"
+    assert format_bytes(1500u64) == "1.5 KB"
+    assert format_bytes(12_500_000u64) == "12.5 MB"
+    assert shorten_home("/Users/kg/Library/Caches/foo", "/Users/kg") == "~/Library/Caches/foo"
+    assert shorten_home("/Users/kg/Library/Caches/foo", "/Users/kg///") == "~/Library/Caches/foo"
+    assert shorten_home("/Library/Caches/foo", "/") == "/Library/Caches/foo"
+    assert shorten_home("/Library/Caches/foo", "") == "/Library/Caches/foo"
+    assert shorten_home("/Library/Caches/foo", "/Users/kg") == "/Library/Caches/foo"
+}
+
+test "parse_bool and parse_app_path handle Alfred UI arguments" {
+    assert parse_bool("1", false) == true
+    assert parse_bool("0", true) == false
+    assert parse_bool("", true) == true
+    assert parse_bool("YES", false) == true
+    assert parse_app_path(["[\"/Applications/Slack.app\"]"]) == .Some("/Applications/Slack.app")
+    assert parse_app_path(["/Applications/Foo.app\t/Applications/Bar.app"]) == .Some("/Applications/Foo.app")
+    assert parse_app_path([]) == .None
+}
+
+test "is_discoverable_app_path matches Mole roots and depth-3 rules" {
+    let home = "/Users/kg"
+    assert is_discoverable_app_path("/Applications/Slack.app", home) == true
+    assert is_discoverable_app_path("/Applications/Utilities/Tool.app", home) == true
+    assert is_discoverable_app_path("/Applications/Vendor/Suite/App.app", home) == true
+    assert is_discoverable_app_path("/Users/kg/Applications/Custom.app", home) == true
+    assert is_discoverable_app_path("/Library/Input Methods/IME.app", home) == true
+    assert is_discoverable_app_path("/Users/kg/Library/Input Methods/IME.app", home) == true
+    assert is_discoverable_app_path("/Volumes/External/Applications/Game.app", home) == true
+
+    assert is_discoverable_app_path("/Users/kg/Downloads/Preview.app", home) == false
+    assert is_discoverable_app_path("/Applications/.staging/App.app", home) == false
+    assert is_discoverable_app_path("/Applications/A/B/C/TooDeep.app", home) == false
+    assert is_discoverable_app_path("/Applications/NotAnApp", home) == false
+}
+
+test "parse_entitlements_app_groups extracts app group identifiers" {
+    let xml = "<dict><key>com.apple.security.application-groups</key><array><string>group.com.example.widget</string><string>ABC1234567.com.example.shared</string></array></dict>"
+    let groups = parse_entitlements_app_groups(xml)
+    assert groups.len() == 2u64
+    assert groups[0] == "group.com.example.widget"
+    assert groups[1] == "ABC1234567.com.example.shared"
+}
+
+test "parse_plist_xml_identity reads CFBundle keys and unescapes entities" {
+    let xml = "<?xml version=\"1.0\"?><plist><dict><key>nested</key><dict><key>CFBundleIdentifier</key><string>wrong.nested</string></dict><key>CFBundleDisplayName</key><string>Tom &amp; Jerry</string><key>CFBundleIdentifier</key><string>com.example.tj</string><key>CFBundleShortVersionString</key><string>3.1</string></dict></plist>"
+    let id = parse_plist_xml_identity(xml)
+    let .Some(p) = id else { assert false; return }
+    assert p.display_name == .Some("Tom & Jerry")
+    assert p.bundle_id == .Some("com.example.tj")
+    assert p.short_version == .Some("3.1")
+}
+
+test "matcher handles bundle ID, extensions, app groups, exact names, and rejects siblings" {
+    let app = sample_app(
+        "/Applications/Acme Studio.app",
+        "Acme Studio",
+        .Some("com.acme.studio"),
+        ["com.acme.studio.ShareExtension", "com.acme.helper"],
+        ["TEAM123.com.acme.shared"],
+    )
+    let keys = build_match_keys(app)
+    assert match_entry_name("com.acme.studio.plist", .Preferences, keys) == .Some("Bundle ID")
+    assert match_entry_name("com.acme.studio.savedState", .SavedState, keys) == .Some("Bundle ID")
+    assert match_entry_name("com.acme.studio.ShareExtension", .Containers, keys) == .Some("Embedded Extension")
+    assert match_entry_name("com.acme.helper.plist", .LaunchAgents, keys) == .Some("Embedded Extension")
+    assert match_entry_name("TEAM123.com.acme.shared", .GroupContainers, keys) == .Some("App Group")
+    assert match_entry_name("Acme Studio", .ApplicationSupport, keys) == .Some("App Name")
+    assert match_entry_name("AcmeStudio-2026-01-01.ips", .Logs, keys) == .Some("App Name")
+    assert match_entry_name("com.acme.studio.12345678-1234-1234-1234-1234567890ab.plist", .Preferences, keys) == .Some("Bundle ID")
+    assert match_entry_name("com.acme.studio.aabbccddeeff.plist", .Preferences, keys) == .Some("Bundle ID")
+    assert match_entry_name("com.acme.studio-2026-01-01-123456.ips", .Logs, keys) == .Some("Bundle ID")
+
+    // Reject sibling / unrelated / wrong-category entries
+    assert match_entry_name("com.acme.studio.pro.plist", .Preferences, keys) == .None
+    assert match_entry_name("com.acme.studio-pro.plist", .Preferences, keys) == .None
+    assert match_entry_name("com.acme.studio.savedState", .Containers, keys) == .None
+    assert match_entry_name("org.other.com.acme.studio", .Containers, keys) == .None
+    assert match_entry_name("com.acme.otherapp.plist", .Preferences, keys) == .None
+    assert match_entry_name("Acme", .ApplicationSupport, keys) == .None
+
+    // Alfred files are never matched
+    let alfred_keys = build_match_keys(sample_app(
+        "/Applications/Other.app",
+        "Other",
+        .Some("com.other.app"),
+        ["com.runningwithcrayons.Alfred"],
+        [],
+    ))
+    assert match_entry_name("com.runningwithcrayons.Alfred.plist", .Preferences, alfred_keys) == .None
+
+    // Generic names must not match
+    let code_keys = build_match_keys(AppBundle {
+        path: "/Applications/Code.app",
+        name: "Code",
+        bundle_name: .Some("Code"),
+        executable_name: .Some("Code"),
+        bundle_id: .Some("com.microsoft.VSCode"),
+        version: .Some("1.0"),
+        embedded_bundle_ids: [],
+        app_groups: [],
+        size_bytes: 100u64,
+        is_running: false,
+        homebrew_cask: .None,
+        protection: .None,
+    })
+    assert match_entry_name("Code", .ApplicationSupport, code_keys) == .None
+    assert match_entry_name("com.microsoft.VSCode.plist", .Preferences, code_keys) == .Some("Bundle ID")
+}
+
+test "shared app group matches are excluded from default uninstall plan" {
+    let app = sample_app(
+        "/Applications/Example.app",
+        "Example",
+        .Some("com.example.app"),
+        [],
+        ["TEAM123456.com.example.shared"],
+    )
+    let keys = build_match_keys(app)
+    let exact_reason = match_entry_name("TEAM123456.com.example.shared", .GroupContainers, keys)
+    let prefix_reason = match_entry_name("TEAM123456.com.example.shared.helper", .GroupContainers, keys)
+    let pref_reason = match_entry_name("TEAM123456.com.example.shared.plist", .Preferences, keys)
+    let bundle_group_reason = match_entry_name("com.example.app", .GroupContainers, keys)
+    let cache_reason = match_entry_name("com.example.app", .Caches, keys)
+
+    assert exact_reason == .Some("App Group")
+    assert prefix_reason == .Some("App Group")
+    assert pref_reason == .Some("App Group")
+    assert bundle_group_reason == .Some("Bundle ID")
+    assert cache_reason == .Some("Bundle ID")
+
+    let leftovers: Vec<DiscoveredArtifact> = [
+        DiscoveredArtifact { path: "/Library/Group Containers/TEAM123456.com.example.shared", category: .GroupContainers, size_bytes: 1u64, match_reason: "App Group", requires_admin: false },
+        DiscoveredArtifact { path: "/Library/Group Containers/TEAM123456.com.example.shared.helper", category: .GroupContainers, size_bytes: 1u64, match_reason: "App Group", requires_admin: false },
+        DiscoveredArtifact { path: "/Library/Preferences/TEAM123456.com.example.shared.plist", category: .Preferences, size_bytes: 1u64, match_reason: "App Group", requires_admin: false },
+        DiscoveredArtifact { path: "/Library/Group Containers/com.example.app", category: .GroupContainers, size_bytes: 1u64, match_reason: "Bundle ID", requires_admin: false },
+        DiscoveredArtifact { path: "/Library/Caches/com.example.app", category: .Caches, size_bytes: 1u64, match_reason: "Bundle ID", requires_admin: false },
+    ]
+    let plan = build_uninstall_plan(
+        move app,
+        leftovers,
+        UninstallConfig { include_leftovers: true, quit_if_running: false, unlink_homebrew_cask: false },
+    )
+    assert plan.artifacts.len() == 2u64
+    assert plan.artifacts[0].path == "/Applications/Example.app"
+    assert plan.artifacts[1].path == "/Library/Caches/com.example.app"
+    assert plan.warnings.len() == 1u64
+    assert plan.warnings[0] == "Shared app group data was kept because other apps may use it."
+}
+
+test "deduplicate_artifacts collapses nested paths and respects slash boundaries" {
+    let deduped = deduplicate_artifacts([
+        DiscoveredArtifact { path: "/sample/app/", category: .Caches, size_bytes: 1u64, match_reason: "Bundle ID", requires_admin: false },
+        DiscoveredArtifact { path: "/sample/app", category: .Caches, size_bytes: 1u64, match_reason: "Bundle ID", requires_admin: false },
+        DiscoveredArtifact { path: "/sample/app/child", category: .Caches, size_bytes: 1u64, match_reason: "Bundle ID", requires_admin: false },
+        DiscoveredArtifact { path: "/sample/app-other", category: .Caches, size_bytes: 1u64, match_reason: "Bundle ID", requires_admin: false },
+    ])
+    assert deduped.len() == 2u64
+    assert deduped[0].path == "/sample/app"
+    assert deduped[1].path == "/sample/app-other"
+}
+
+test "build_uninstall_plan warns on system daemons and extensions only" {
+    let cfg = UninstallConfig { include_leftovers: true, quit_if_running: false, unlink_homebrew_cask: false }
+    let app1 = sample_app("/Applications/Acme.app", "Acme", .Some("com.acme.app"), [], [])
+    let p1 = build_uninstall_plan(move app1, [
+        DiscoveredArtifact { path: "/Library/LaunchDaemons/com.acme.app.plist", category: .LaunchAgents, size_bytes: 1u64, match_reason: "Bundle ID", requires_admin: true },
+    ], cfg)
+    assert p1.warnings.len() == 2u64
+
+    let app2 = sample_app("/Applications/Acme.app", "Acme", .Some("com.acme.app"), [], [])
+    let p2 = build_uninstall_plan(move app2, [
+        DiscoveredArtifact { path: "/Library/LaunchAgents/com.acme.app.plist", category: .LaunchAgents, size_bytes: 1u64, match_reason: "Bundle ID", requires_admin: true },
+    ], cfg)
+    assert p2.warnings.len() == 1u64
+}
+
+test "scanner finds leftovers without sibling vendor leakage" {
+    provide { std.sys.Host } {
+        let td = std.r#test.TempDir.with_prefix("blood-au-scan-")?
+        defer { let _ = try std.r#test.TempDir.close(move td) }
+        let root = td.path()
+        let apps = path_join(root, "Applications")
+        let home = path_join(root, "home")
+        let sys_lib = path_join(root, "syslib")
+        let app_path = create_fake_app(apps, "Acme Widget.app", "Acme Widget", "com.acme.widget", "1.2.3")?
+        write_text_file(path_join(home, "Library/Preferences/com.acme.widget.plist"), "p")?
+        write_text_file(path_join(home, "Library/Preferences/com.other.app.plist"), "o")?
+        write_text_file(path_join(home, "Library/Application Support/Acme/Widget/db.sqlite"), "db")?
+        std.sys.Fs.make_dir_all(path_join(home, "Library/Application Support/Acme/Unrelated"))?
+        write_text_file(path_join(sys_lib, "LaunchDaemons/com.acme.widget.daemon.plist"), "d")?
+
+        let app_opt = inspect_app_bundle(app_path, root, InspectOptions {
+            caskroom_dirs: .Some([]),
+            check_running: false,
+            check_entitlements: false,
+        })
+        let .Some(app) = app_opt else { assert false; return }
+        let leftovers = scan_leftovers(app, home, sys_lib)
+        assert leftovers.len() == 3u64
+    }
+}
+
+test "retry cache saves, reads, validates id, and claims once" {
+    provide { std.sys.MemFs, std.sys.Clock.Fixed, std.sys.Random.Fixed } {
+        let app = sample_app("/Applications/RetryApp.app", "RetryApp", .Some("com.example.retry"), [], [])
+        let dir = "/tmp/retry-test-cache"
+        let receipt = RetryReceipt {
+            app: app,
+            failed: [FailedItemIdentity { path: "/Applications/RetryApp.app", identity: "1:2:0:3" }],
+        }
+        let tok_json = save_retry(dir, receipt)?
+        let parsed = parse_reviewed_paths(tok_json)
+        assert parsed.len() == 2u64
+        let tok = parsed[1]
+        assert tok.starts_with("retry:")
+
+        let read_ok = read_retry(dir, tok, "/Applications/RetryApp.app")
+        assert read_ok is .Some(_)
+        assert read_retry(dir, tok, "/Applications/Other.app") is .None
+        assert read_retry(dir, "retry:../../bad", "/Applications/RetryApp.app") is .None
+        assert claim_retry(dir, tok) == true
+        assert claim_retry(dir, tok) == false
+        assert read_retry(dir, tok, "/Applications/RetryApp.app") is .None
+    }
+}
+
+test "list_installed_apps discovers nested apps up to depth 3 and skips hidden dirs" {
+    provide { std.sys.Host } {
+        let td = std.r#test.TempDir.with_prefix("blood-au-list-")?
+        defer { let _ = try std.r#test.TempDir.close(move td) }
+        let root = td.path()
+        let _ = create_fake_app(root, "Top.app", "Top App", "com.example.top", "1.0")?
+        let _ = create_fake_app(path_join(root, "Utilities"), "Util.app", "Util App", "com.example.util", "2.0")?
+        let _ = create_fake_app(path_join(root, "Vendor/Suite"), "Suite.app", "Suite App", "com.example.suite", "3.0")?
+        let _ = create_fake_app(path_join(root, ".hidden"), "Hidden.app", "Hidden App", "com.example.hidden", "1.0")?
+        let _ = create_fake_app(path_join(root, "A/B/C"), "TooDeep.app", "Too Deep", "com.example.deep", "1.0")?
+        let _ = create_fake_app(root, "Alfred Fixture.app", "Alfred", "com.runningwithcrayons.Alfred", "6.0")?
+
+        let apps = list_installed_apps([root])?
+        assert apps.len() == 3u64
+        assert apps[0].name == "Suite App"
+        assert apps[1].name == "Top App"
+        assert apps[2].name == "Util App"
+    }
+}
+
+test "detect_homebrew_cask ignores metadata JSON and matches only symlink targets" {
+    provide { std.sys.Host } {
+        let td = std.r#test.TempDir.with_prefix("blood-au-cask-")?
+        defer { let _ = try std.r#test.TempDir.close(move td) }
+        let root = td.path()
+        let app = create_fake_app(path_join(root, "Downloads"), "Widget.app", "Widget", "com.example.widget", "1.0")?
+        let meta = path_join(root, "Caskroom/widget/.metadata/1/123/Casks")
+        write_text_file(path_join(meta, "widget.json"), "{\"artifacts\":[{\"app\":[\"Widget.app\"]}]}")?
+        assert detect_homebrew_cask(app, [path_join(root, "Caskroom")]) == .None
+    }
+}

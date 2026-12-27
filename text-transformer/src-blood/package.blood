@@ -1,0 +1,12 @@
+Package {
+    name: "text_transformer"
+    entry: "text_transformer.main"
+    ffi: Ffi {
+        symbols: ["tt_*"]
+        macos: Link {
+            c_sources: ["c/cf_bridge.c"]
+            frameworks: ["CoreFoundation"]
+            libs: ["icucore"]
+        }
+    }
+}

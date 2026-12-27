@@ -1,0 +1,1021 @@
+namespace media_optimize_convert;
+
+const MIN_PDF_JPEG_QUALITY: u64 = 30;
+const MIN_RESIZE_DIMENSION: u64 = 128;
+const PDF_PAGE_OVERHEAD_BYTES: u64 = 1024;
+
+struct PdfPageInput {
+    source_path: str,
+    source_format: str,
+    is_animated: bool,
+    quality: Option<u64>,
+}
+
+struct EncodedPageCandidate {
+    jpeg_bytes: Vec<u8>,
+    header: JpegHeader,
+    quality: u64,
+    resized_max_dim: Option<u64>,
+}
+
+fn encode_jpeg_variant(
+    page: PdfPageInput,
+    dst: str,
+    quality: u64,
+    max_dim: Option<u64>,
+    keep_exif: bool,
+    tools: AvailableTools,
+    strip_for_size: bool,
+) -> (bool, str) needs { std.sys.Fs, std.sys.Process } {
+    let src = page.source_path
+    let src_fmt = page.source_format
+
+    if tools.magick is .Some(mb) {
+        let input_spec = if page.is_animated { "$src[0]" } else { src.clone() }
+        let args: Vec<str> = []
+        if src_fmt == "svg" {
+            args.push("-background")
+            args.push("white")
+        }
+        args.push(input_spec)
+        args.push("-auto-orient")
+        args.push("-background")
+        args.push("white")
+        args.push("-alpha")
+        args.push("remove")
+        args.push("-alpha")
+        args.push("off")
+        args.push("-colorspace")
+        args.push("sRGB")
+        if max_dim is .Some(md) {
+            args.push("-resize")
+            args.push("${md}x${md}>")
+        }
+        if !keep_exif || strip_for_size {
+            args.push("-strip")
+        }
+        args.push("-sampling-factor")
+        args.push("4:2:0")
+        args.push("-quality")
+        args.push("$quality")
+        args.push(dst.clone())
+        let (code, err) = run_command(mb, args)
+        if code == 0 && path_exists_fs(dst) {
+            return (true, "")
+        }
+        if !keep_exif || tools.sips.is_none() || src_fmt == "svg" {
+            return (false, if err.is_empty() { "magick JPEG encoding failed" } else { err })
+        }
+    }
+
+    if !keep_exif {
+        return (false, "Metadata removal requires ImageMagick for PDF encoding")
+    }
+
+    if tools.sips is .Some(sb) {
+        let args: Vec<str> = ["-s", "format", "jpeg", "-s", "formatOptions", "$quality"]
+        if max_dim is .Some(md) {
+            args.push("-Z")
+            args.push("$md")
+        }
+        args.push(src.clone())
+        args.push("--out")
+        args.push(dst.clone())
+        let (code, err) = run_command(sb, args)
+        if code == 0 && path_exists_fs(dst) {
+            return (true, "")
+        }
+        return (false, if err.is_empty() { "sips JPEG encoding failed" } else { err })
+    }
+
+    (false, "Neither sips nor ImageMagick is available")
+}
+
+fn try_encode_candidate(
+    page: PdfPageInput,
+    tmp_file: str,
+    quality: u64,
+    max_dim: Option<u64>,
+    keep_exif: bool,
+    tools: AvailableTools,
+    strip_for_size: bool,
+) -> (Option<EncodedPageCandidate>, Option<str>) needs { std.sys.Fs, std.sys.Process } {
+    let (ok, err) = encode_jpeg_variant(page, tmp_file, quality, max_dim, keep_exif, tools, strip_for_size)
+    if !ok {
+        return (.None, .Some(if err.is_empty() { "Failed to encode JPEG page" } else { err }))
+    }
+    let jpeg_bytes = match (try std.sys.Fs.read(tmp_file)) {
+        .Ok(b) => b,
+        .Err(e) => return (.None, .Some(format_io_error(e))),
+    }
+    let header = match parse_jpeg_header(jpeg_bytes.view_of()) {
+        .Some(h) => h,
+        .None => return (.None, .Some("Encoded JPEG header could not be parsed")),
+    }
+    (.Some(EncodedPageCandidate {
+        jpeg_bytes: move jpeg_bytes,
+        header,
+        quality,
+        resized_max_dim: max_dim,
+    }), .None)
+}
+
+fn binary_search_quality(
+    page: PdfPageInput,
+    tmp_file: str,
+    low_q: u64,
+    high_q: u64,
+    max_dim: Option<u64>,
+    budget_bytes: u64,
+    initial_best: EncodedPageCandidate,
+    keep_exif: bool,
+    tools: AvailableTools,
+    strip_for_size: bool,
+    iterations: u64,
+) -> EncodedPageCandidate needs { std.sys.Fs, std.sys.Process } {
+    let lo = low_q
+    let hi = high_q
+    let best = initial_best.clone()
+    let iter: u64 = 0
+    while iter < iterations && hi > lo + 2 {
+        let mid = (lo + hi) / 2
+        let (cand_opt, _) = try_encode_candidate(page.clone(), tmp_file, mid, max_dim, keep_exif, tools.clone(), strip_for_size)
+        match cand_opt {
+            .None => break,
+            .Some(cand) => {
+                if cand.jpeg_bytes.len() <= budget_bytes {
+                    best = cand
+                    lo = mid
+                } else {
+                    hi = mid
+                }
+            },
+        }
+        iter += 1
+    }
+    best
+}
+
+fn encode_image_to_pdf_page(
+    page: PdfPageInput,
+    config: OperationConfig,
+    tools: AvailableTools,
+    per_image_budget_bytes: Option<u64>,
+    work_dir: str,
+    index: u64,
+) -> (Option<EncodedPageCandidate>, Option<str>) needs { std.sys.Fs, std.sys.Process } {
+    let tmp_file = join_path(work_dir, "page-$index.jpg")
+    let max_quality = page.quality ?? 85u64
+    let min_quality = if MIN_PDF_JPEG_QUALITY < max_quality { MIN_PDF_JPEG_QUALITY } else { max_quality }
+    let keep_exif = config.keep_exif
+    let strip_for_size = per_image_budget_bytes.is_some()
+
+    let (init_opt, init_err) = try_encode_candidate(
+        page.clone(), tmp_file, max_quality, .None, keep_exif, tools.clone(), strip_for_size,
+    )
+    let initial = match init_opt {
+        .Some(c) => c,
+        .None => return (.None, init_err),
+    }
+    let budget = match per_image_budget_bytes {
+        .Some(b) => b,
+        .None => return (.Some(initial), .None),
+    }
+    if initial.jpeg_bytes.len() <= budget {
+        return (.Some(initial), .None)
+    }
+
+    let at_min_q = initial.clone()
+    if min_quality < max_quality {
+        let (min_opt, _) = try_encode_candidate(
+            page.clone(), tmp_file, min_quality, .None, keep_exif, tools.clone(), strip_for_size,
+        )
+        let min_cand = match min_opt {
+            .Some(c) => c,
+            .None => return (.Some(initial), .None),
+        }
+        at_min_q = min_cand
+        if at_min_q.jpeg_bytes.len() <= budget {
+            let best = binary_search_quality(
+                page, tmp_file, min_quality, max_quality, .None, budget,
+                at_min_q, keep_exif, tools, strip_for_size, 5,
+            )
+            return (.Some(best), .None)
+        }
+    }
+
+    let current_max_dim = if at_min_q.header.width > at_min_q.header.height {
+        at_min_q.header.width
+    } else {
+        at_min_q.header.height
+    }
+    let smallest = at_min_q
+
+    for _round in 0u64..5u64 {
+        if current_max_dim <= MIN_RESIZE_DIMENSION {
+            break
+        }
+        let ratio = std.f64.sqrt(budget.to_f64() / smallest.jpeg_bytes.len().to_f64()) * 0.92
+        let scale = if ratio < 0.35 {
+            0.35
+        } else if ratio > 0.85 {
+            0.85
+        } else {
+            ratio
+        }
+        let next_f = std.f64.round(current_max_dim.to_f64() * scale).to_u64()
+        let next_max_dim = if next_f < MIN_RESIZE_DIMENSION { MIN_RESIZE_DIMENSION } else { next_f }
+        if next_max_dim >= current_max_dim {
+            let fallback = std.f64.round(current_max_dim.to_f64() * 0.75).to_u64()
+            current_max_dim = if fallback < MIN_RESIZE_DIMENSION { MIN_RESIZE_DIMENSION } else { fallback }
+        } else {
+            current_max_dim = next_max_dim
+        }
+
+        let target_start_q = if max_quality < 75 { max_quality } else { 75u64 }
+        let (hi_opt, _) = try_encode_candidate(
+            page.clone(), tmp_file, target_start_q, .Some(current_max_dim), keep_exif, tools.clone(), strip_for_size,
+        )
+        if hi_opt is .Some(hc) {
+            if hc.jpeg_bytes.len() <= budget {
+                return (.Some(hc.clone()), .None)
+            }
+        }
+
+        let min_res_opt = if min_quality < target_start_q {
+            let (mo, _) = try_encode_candidate(
+                page.clone(), tmp_file, min_quality, .Some(current_max_dim), keep_exif, tools.clone(), strip_for_size,
+            )
+            mo
+        } else {
+            hi_opt
+        }
+        let resized_min = match min_res_opt {
+            .Some(c) => c,
+            .None => break,
+        }
+        if resized_min.jpeg_bytes.len() < smallest.jpeg_bytes.len() {
+            smallest = resized_min.clone()
+        }
+        if resized_min.jpeg_bytes.len() <= budget {
+            if min_quality >= target_start_q {
+                return (.Some(resized_min), .None)
+            }
+            let best = binary_search_quality(
+                page, tmp_file, min_quality, target_start_q, .Some(current_max_dim),
+                budget, resized_min, keep_exif, tools, strip_for_size, 4,
+            )
+            return (.Some(best), .None)
+        }
+    }
+
+    (.Some(smallest), .None)
+}
+
+fn convert_to_png(
+    input: PdfPageInput,
+    dst: str,
+    tools: AvailableTools,
+) -> (Option<PdfImagePage>, str) needs { std.sys.Fs, std.sys.Process } {
+    let src = if input.is_animated { "${input.source_path}[0]" } else { input.source_path.clone() }
+    let last_err: str = ""
+    if tools.magick is .Some(mb) {
+        let prefixes: Vec<str> = ["PNG:", "PNG32:"]
+        for prefix in prefixes {
+            remove_file_quiet(dst)
+            let (code, err) = run_command(mb, [src.clone(), "-auto-orient", "$prefix$dst"])
+            if code == 0 && path_exists_fs(dst) {
+                if (try std.sys.Fs.read(dst)) is .Ok(bytes) {
+                    if pdf_image_from_png(bytes.view_of()) is .Some(page) {
+                        return (.Some(page), "")
+                    }
+                    last_err = "Converted PNG could not be embedded"
+                } else {
+                    last_err = "Could not read converted PNG"
+                }
+            } else {
+                last_err = if err.is_empty() { "magick PNG conversion failed" } else { err }
+            }
+        }
+    }
+    if tools.sips is .Some(sb) && input.source_format != "svg" {
+        remove_file_quiet(dst)
+        let (code, err) = run_command(sb, ["-s", "format", "png", input.source_path.clone(), "--out", dst.clone()])
+        if code == 0 && path_exists_fs(dst) {
+            if (try std.sys.Fs.read(dst)) is .Ok(bytes) {
+                if pdf_image_from_png(bytes.view_of()) is .Some(page) {
+                    return (.Some(page), "")
+                }
+                last_err = "Converted PNG could not be embedded"
+            } else {
+                last_err = "Could not read converted PNG"
+            }
+        } else {
+            last_err = if err.is_empty() { "sips PNG conversion failed" } else { err }
+        }
+    }
+    (.None, if last_err.is_empty() { "Neither sips nor ImageMagick is available" } else { last_err })
+}
+
+fn lossless_image_page(
+    input: PdfPageInput,
+    tools: AvailableTools,
+    work_dir: str,
+    index: u64,
+) -> (Option<PdfImagePage>, Option<str>) needs { std.sys.Fs, std.sys.Process } {
+    if !input.is_animated && (input.source_format == "jpeg" || input.source_format == "png") {
+        let bytes = match (try std.sys.Fs.read(input.source_path)) {
+            .Ok(b) => b,
+            .Err(e) => return (.None, .Some(format_io_error(e))),
+        }
+        let direct = if input.source_format == "jpeg" {
+            pdf_image_from_jpeg(bytes)
+        } else {
+            pdf_image_from_png(bytes.view_of())
+        }
+        if direct is .Some(p) {
+            return (.Some(p), .None)
+        }
+    }
+    let tmp_png = join_path(work_dir, "lossless-$index.png")
+    let (page, err) = convert_to_png(input, tmp_png, tools)
+    match page {
+        .Some(p) => (.Some(p), .None),
+        .None => (.None, .Some(err)),
+    }
+}
+
+pub fn join_pdfs_lossless(
+    parts: [str],
+    dst: str,
+    tools: AvailableTools,
+) -> Option<str> needs { std.sys.Fs, std.sys.Process } {
+    if parts.len() == 1 {
+        return match (try std.sys.Fs.copy_file(parts[0], dst)) {
+            .Ok(_) => .None,
+            .Err(e) => .Some(format_io_error(e)),
+        }
+    }
+    let first_err: Option<str> = .None
+    if tools.qpdf is .Some(bin) {
+        let args: Vec<str> = ["--empty", "--pages"]
+        for p in parts {
+            args.push(p.clone())
+        }
+        args.push("--")
+        args.push(dst.clone())
+        let (code, err) = run_command(bin, args)
+        if (code == 0 || code == 3) && path_exists_fs(dst) {
+            return .None
+        }
+        if first_err.is_none() {
+            first_err = .Some(if err.is_empty() { "qpdf failed" } else { err })
+        }
+    }
+    if tools.pdfunite is .Some(bin) {
+        remove_file_quiet(dst)
+        let args: Vec<str> = []
+        for p in parts {
+            args.push(p.clone())
+        }
+        args.push(dst.clone())
+        let (code, err) = run_command(bin, args)
+        if code == 0 && path_exists_fs(dst) {
+            return .None
+        }
+        if first_err.is_none() {
+            first_err = .Some(if err.is_empty() { "pdfunite failed" } else { err })
+        }
+    }
+    if tools.gs is .Some(bin) {
+        remove_file_quiet(dst)
+        let args: Vec<str> = [
+            "-sDEVICE=pdfwrite",
+            "-dNOPAUSE",
+            "-dBATCH",
+            "-dSAFER",
+            "-dQUIET",
+            "-dPDFSETTINGS=/default",
+            "-dPassThroughJPEGImages=true",
+            "-dPassThroughJPXImages=true",
+            "-dAutoFilterColorImages=false",
+            "-dAutoFilterGrayImages=false",
+            "-dColorImageFilter=/FlateEncode",
+            "-dGrayImageFilter=/FlateEncode",
+            "-dDownsampleColorImages=false",
+            "-dDownsampleGrayImages=false",
+            "-dDownsampleMonoImages=false",
+            "-sOutputFile=$dst",
+        ]
+        for p in parts {
+            args.push(p.clone())
+        }
+        let (code, err) = run_command(bin, args)
+        if code == 0 && path_exists_fs(dst) {
+            return .None
+        }
+        if first_err.is_none() {
+            first_err = .Some(if err.is_empty() { "Ghostscript failed" } else { err })
+        }
+    }
+    match first_err {
+        .Some(e) => .Some(e),
+        .None => .Some("Combining PDFs requires poppler (pdfunite). Install with: brew install poppler"),
+    }
+}
+
+fn can_join_pdfs(tools: AvailableTools) -> bool {
+    tools.qpdf.is_some() || tools.pdfunite.is_some() || tools.gs.is_some()
+}
+
+pub fn is_lossless_pdf_batch(plans: [PlannedItem]) -> bool {
+    let valid_count: u64 = 0
+    for p in plans {
+        if p.blocking_error.is_none() {
+            valid_count += 1
+            if !p.lossless {
+                return false
+            }
+        }
+    }
+    valid_count > 0
+}
+
+fn page_input_for(plan: PlannedItem) -> PdfPageInput {
+    PdfPageInput {
+        source_path: plan.source.path.clone(),
+        source_format: plan.source.format_name.clone(),
+        is_animated: plan.source.is_animated,
+        quality: plan.quality,
+    }
+}
+
+enum PlanOutcome {
+    Err { message: str },
+    OriginalPdf { page_count: u64, bytes: u64, message: str },
+    Pages {
+        pages: Vec<PdfImagePage>,
+        bytes: u64,
+        used_quality: Option<u64>,
+        resized_max_dim: Option<u64>,
+        message: str,
+    },
+}
+
+fn plan_lossless_item(
+    plan: PlannedItem,
+    plan_idx: u64,
+    tools: AvailableTools,
+    work_dir: str,
+    keep_exif: bool,
+    page_num_hint: u64,
+) -> PlanOutcome needs { std.sys.Fs, std.sys.Process } {
+    if !keep_exif && (plan.source.media_kind == .Pdf || plan.source.format_name == "jpeg") {
+        return .Err { message: "Cannot remove metadata from lossless PDF or JPEG passthrough" }
+    }
+    if plan.source.media_kind == .Pdf {
+        let pc = plan.source.page_count ?? 1u64
+        let pw = if pc == 1 { "page" } else { "pages" }
+        return .OriginalPdf {
+            page_count: pc,
+            bytes: plan.source.size_bytes,
+            message: "$pc $pw: kept original (lossless)",
+        }
+    }
+    let (page_opt, err_opt) = lossless_image_page(page_input_for(plan.clone()), tools, work_dir, plan_idx)
+    let page = match page_opt {
+        .Some(p) => p,
+        .None => return .Err { message: err_opt ?? "Lossless embedding failed" },
+    }
+    let bytes = pdf_page_stream_bytes(page.clone())
+    let in_s = format_bytes(plan.source.size_bytes)
+    let out_s = format_bytes(bytes)
+    .Pages {
+        pages: [page.clone()],
+        bytes,
+        used_quality: .None,
+        resized_max_dim: .None,
+        message: "Page $page_num_hint: $in_s → $out_s (lossless, ${page.width}×${page.height})",
+    }
+}
+
+struct ReencodeUnit {
+    plan_idx: u64,
+    input: PdfPageInput,
+}
+
+enum PdfPart {
+    Pages { pages: Vec<PdfImagePage> },
+    PdfFile { path: str },
+}
+
+pub fn execute_pdf_batch(
+    plans: [PlannedItem],
+    config: OperationConfig,
+    tools: AvailableTools,
+    dry_run_measure: bool,
+) -> PdfBatchResult needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    let first_valid: Option<PlannedItem> = .None
+    for p in plans {
+        if p.blocking_error.is_none() && first_valid.is_none() {
+            first_valid = .Some(p.clone())
+        }
+    }
+
+    let fv = match first_valid {
+        .Some(p) => p,
+        .None => {
+            let first_err: str = "No valid images or PDFs to combine into PDF"
+            let page_results: Vec<PdfPageResult> = []
+            for p in plans {
+                let m = match p.blocking_error {
+                    .Some(be) => {
+                        if first_err == "No valid images or PDFs to combine into PDF" {
+                            first_err = be.clone()
+                        }
+                        be.clone()
+                    },
+                    .None => "Skipped",
+                }
+                page_results.push(PdfPageResult {
+                    plan: p.clone(),
+                    page_number: .None,
+                    ok: false,
+                    encoded_bytes: .None,
+                    used_quality: .None,
+                    resized_max_dim: .None,
+                    message: m,
+                })
+            }
+            return PdfBatchResult {
+                ok: false,
+                output_path: .None,
+                output_filename: "output.pdf",
+                output_bytes: .None,
+                total_input_bytes: 0,
+                page_count: 0,
+                per_image_budget_bytes: .None,
+                page_results,
+                message: first_err,
+            }
+        },
+    }
+
+    let fallback_filename = fv.output_filename.clone()
+    let tmp_dir = match (try make_temp_dir("alfred-imgpdf-")) {
+        .Ok(d) => d,
+        .Err(err) => {
+            return PdfBatchResult {
+                ok: false,
+                output_path: .None,
+                output_filename: fallback_filename,
+                output_bytes: .None,
+                total_input_bytes: 0,
+                page_count: 0,
+                per_image_budget_bytes: .None,
+                page_results: [],
+                message: "Could not create temp directory: ${format_io_error(err)}",
+            }
+        },
+    }
+    defer {
+        remove_dir_quiet(tmp_dir)
+    }
+
+    let outcomes: Vec<PlanOutcome> = []
+    let per_image_budget_bytes: Option<u64> = .None
+
+    if is_lossless_pdf_batch(plans) {
+        let next_page: u64 = 1
+        for idx in 0u64..plans.len() {
+            let plan = plans[idx].clone()
+            if plan.blocking_error is .Some(be) {
+                outcomes.push(.Err { message: be.clone() })
+            } else {
+                let oc = plan_lossless_item(plan.clone(), idx, tools.clone(), tmp_dir, config.keep_exif, next_page)
+                match oc {
+                    .OriginalPdf { page_count, .. } => next_page += page_count,
+                    .Pages { pages, .. } => next_page += pages.len(),
+                    .Err { .. } => (),
+                }
+                outcomes.push(move oc)
+            }
+        }
+    } else {
+        for _ in 0u64..plans.len() {
+            outcomes.push(.Err { message: "Encoding failed" })
+        }
+        let units: Vec<ReencodeUnit> = []
+        let render_failed: Vec<bool> = Vec.filled<bool>(plans.len(), false)
+        for plan_idx in 0u64..plans.len() {
+            let plan = plans[plan_idx].clone()
+            if plan.blocking_error is .Some(be) {
+                let _ = try std.Vec.replace(mut outcomes, plan_idx, .Err { message: be.clone() })
+                render_failed[plan_idx] = true
+                continue
+            }
+            let input = page_input_for(plan.clone())
+            if plan.source.media_kind != .Pdf {
+                units.push(ReencodeUnit { plan_idx, input })
+                continue
+            }
+            let render_dir = join_path(tmp_dir, "render-$plan_idx")
+            let (pngs, render_err) = render_pdf_pages_at_native_dpi(
+                plan.source.path, render_dir, tools.clone(), plan.source.page_count,
+            )
+            if render_err is .Some(re) {
+                let _ = try std.Vec.replace(mut outcomes, plan_idx, .Err { message: re })
+                render_failed[plan_idx] = true
+                continue
+            }
+            if pngs.is_empty() {
+                let _ = try std.Vec.replace(mut outcomes, plan_idx, .Err { message: "No pages could be rendered from PDF" })
+                render_failed[plan_idx] = true
+                continue
+            }
+            for png in pngs {
+                units.push(ReencodeUnit {
+                    plan_idx,
+                    input: PdfPageInput {
+                        source_path: png.clone(),
+                        source_format: "png",
+                        is_animated: false,
+                        quality: input.quality,
+                    },
+                })
+            }
+        }
+
+        per_image_budget_bytes = match config.max_size_mb {
+            .Some(mb) if !units.is_empty() => .Some(compute_pdf_image_budget_bytes(mb, units.len())),
+            _ => .None,
+        }
+
+        let unit_candidates: Vec<(Option<EncodedPageCandidate>, Option<str>)> = []
+        for unit_idx in 0u64..units.len() {
+            let unit_in = units[unit_idx].input.clone()
+            let res = encode_image_to_pdf_page(unit_in, config.clone(), tools.clone(), per_image_budget_bytes, tmp_dir, unit_idx)
+            unit_candidates.push(move res)
+        }
+
+        let joinable = can_join_pdfs(tools)
+        let running_page: u64 = 1
+        for plan_idx in 0u64..plans.len() {
+            if render_failed[plan_idx] {
+                continue
+            }
+            let plan = plans[plan_idx].clone()
+            let pages: Vec<PdfImagePage> = []
+            let reencoded_bytes: u64 = 0
+            let min_q: u64 = 101
+            let max_q: u64 = 0
+            let max_resized_dim: Option<u64> = .None
+            let first_err: Option<str> = .None
+            let first_header_w: u64 = 0
+            let first_header_h: u64 = 0
+            let first_q: u64 = 0
+            let first_resized: Option<u64> = .None
+            let matched_any = false
+
+            for ui in 0u64..units.len() {
+                if units[ui].plan_idx != plan_idx {
+                    continue
+                }
+                matched_any = true
+                let (cand_opt, err_opt) = unit_candidates[ui]
+                match cand_opt {
+                    .None => {
+                        if first_err.is_none() {
+                            first_err = .Some(err_opt.clone() ?? "Encoded JPEG header could not be parsed")
+                        }
+                    },
+                    .Some(cand) => {
+                        match pdf_image_from_jpeg(cand.jpeg_bytes.clone()) {
+                            .None => {
+                                if first_err.is_none() {
+                                    first_err = .Some("Encoded JPEG header could not be parsed")
+                                }
+                            },
+                            .Some(pg) => {
+                                if pages.is_empty() {
+                                    first_header_w = cand.header.width
+                                    first_header_h = cand.header.height
+                                    first_q = cand.quality
+                                    first_resized = cand.resized_max_dim
+                                }
+                                pages.push(move pg)
+                                reencoded_bytes += cand.jpeg_bytes.len()
+                                if cand.quality < min_q { min_q = cand.quality }
+                                if cand.quality > max_q { max_q = cand.quality }
+                                if cand.resized_max_dim is .Some(rd) {
+                                    max_resized_dim = match max_resized_dim {
+                                        .None => .Some(rd),
+                                        .Some(prev) => .Some(if rd > prev { rd } else { prev }),
+                                    }
+                                }
+                            },
+                        }
+                    },
+                }
+            }
+
+            if !matched_any {
+                continue
+            }
+            if first_err is .Some(fe) {
+                let _ = try std.Vec.replace(mut outcomes, plan_idx, .Err { message: fe })
+                continue
+            }
+
+            let q_label = if min_q == max_q { "q=$min_q" } else { "q=$min_q–$max_q" }
+            let src_bytes = plan.source.size_bytes
+
+            if plan.source.media_kind == .Pdf {
+                let p_count = pages.len()
+                let pw = if p_count == 1 { "page" } else { "pages" }
+                if config.keep_exif && joinable && src_bytes <= reencoded_bytes + p_count * PDF_PAGE_OVERHEAD_BYTES {
+                    let src_s = format_bytes(src_bytes)
+                    let re_s = format_bytes(reencoded_bytes)
+                    let _ = try std.Vec.replace(mut outcomes, plan_idx, .OriginalPdf {
+                        page_count: p_count,
+                        bytes: src_bytes,
+                        message: "$p_count $pw: kept original $src_s (re-encoding was $re_s at $q_label)",
+                    })
+                    running_page += p_count
+                    continue
+                }
+                let scale_note = match max_resized_dim {
+                    .Some(rd) => " · ≤${rd}px",
+                    .None => "",
+                }
+                let src_s = format_bytes(src_bytes)
+                let re_s = format_bytes(reencoded_bytes)
+                let delta_s = format_delta(src_bytes, reencoded_bytes)
+                let _ = try std.Vec.replace(mut outcomes, plan_idx, .Pages {
+                    pages,
+                    bytes: reencoded_bytes,
+                    used_quality: .Some(min_q),
+                    resized_max_dim: max_resized_dim,
+                    message: "$p_count $pw: $src_s → $re_s ($delta_s, $q_label$scale_note)",
+                })
+                running_page += p_count
+                continue
+            }
+
+            if config.keep_exif && reencoded_bytes >= src_bytes {
+                let (ll_opt, _) = lossless_image_page(page_input_for(plan.clone()), tools.clone(), tmp_dir, 10000 + plan_idx)
+                if ll_opt is .Some(ll_page) {
+                    let ll_bytes = pdf_page_stream_bytes(ll_page.clone())
+                    if ll_bytes <= reencoded_bytes {
+                        let src_s = format_bytes(src_bytes)
+                        let ll_s = format_bytes(ll_bytes)
+                        let re_s = format_bytes(reencoded_bytes)
+                        let _ = try std.Vec.replace(mut outcomes, plan_idx, .Pages {
+                            pages: [ll_page],
+                            bytes: ll_bytes,
+                            used_quality: .None,
+                            resized_max_dim: .None,
+                            message: "Page $running_page: $src_s → $ll_s (kept original quality; re-encoding was $re_s)",
+                        })
+                        running_page += 1
+                        continue
+                    }
+                }
+            }
+
+            let scale_note = if first_resized.is_some() { " · ${first_header_w}×${first_header_h}" } else { "" }
+            let src_s = format_bytes(src_bytes)
+            let re_s = format_bytes(reencoded_bytes)
+            let delta_s = format_delta(src_bytes, reencoded_bytes)
+            let _ = try std.Vec.replace(mut outcomes, plan_idx, .Pages {
+                pages,
+                bytes: reencoded_bytes,
+                used_quality: .Some(first_q),
+                resized_max_dim: first_resized,
+                message: "Page $running_page: $src_s → $re_s ($delta_s, $q_label$scale_note)",
+            })
+            running_page += 1
+        }
+    }
+
+    let page_results: Vec<PdfPageResult> = []
+    let parts: Vec<PdfPart> = []
+    let page_count: u64 = 0
+    let total_input_bytes: u64 = 0
+
+    for idx in 0u64..plans.len() {
+        let plan = plans[idx].clone()
+        let oc = outcomes[idx].clone()
+        match oc {
+            .Err { message } => {
+                page_results.push(PdfPageResult {
+                    plan,
+                    page_number: .None,
+                    ok: false,
+                    encoded_bytes: .None,
+                    used_quality: .None,
+                    resized_max_dim: .None,
+                    message,
+                })
+            },
+            .OriginalPdf { page_count: pc, bytes, message } => {
+                let first_page = page_count + 1
+                total_input_bytes += plan.source.size_bytes
+                parts.push(.PdfFile { path: plan.source.path.clone() })
+                page_count += pc
+                page_results.push(PdfPageResult {
+                    plan,
+                    page_number: .Some(first_page),
+                    ok: true,
+                    encoded_bytes: .Some(bytes),
+                    used_quality: .None,
+                    resized_max_dim: .None,
+                    message,
+                })
+            },
+            .Pages { pages: pg_list, bytes, used_quality, resized_max_dim, message } => {
+                let first_page = page_count + 1
+                total_input_bytes += plan.source.size_bytes
+                let added = pg_list.len()
+                let merged = false
+                if !parts.is_empty() {
+                    let last_idx = parts.len() - 1
+                    if parts[last_idx] is .Pages { pages: existing } {
+                        let combined = existing.clone()
+                        combined.append_move(pg_list.clone())
+                        let _ = try std.Vec.replace(mut parts, last_idx, .Pages { pages: combined })
+                        merged = true
+                    }
+                }
+                if !merged {
+                    parts.push(.Pages { pages: pg_list })
+                }
+                page_count += added
+                page_results.push(PdfPageResult {
+                    plan,
+                    page_number: .Some(first_page),
+                    ok: true,
+                    encoded_bytes: .Some(bytes),
+                    used_quality,
+                    resized_max_dim,
+                    message,
+                })
+            },
+        }
+    }
+
+    if parts.is_empty() {
+        let first_err: str = "PDF creation failed"
+        for pr in page_results {
+            if !pr.ok {
+                first_err = pr.message.clone()
+                break
+            }
+        }
+        return PdfBatchResult {
+            ok: false,
+            output_path: .None,
+            output_filename: fallback_filename,
+            output_bytes: .None,
+            total_input_bytes: 0,
+            page_count: 0,
+            per_image_budget_bytes,
+            page_results,
+            message: first_err,
+        }
+    }
+
+    let tmp_pdf_path = join_path(tmp_dir, "combined.pdf")
+    if parts.len() == 1 {
+        match parts[0] {
+            .Pages { pages } => {
+                let pdf_bytes = build_pdf_from_images(pages.view_of())
+                if (try std.sys.Fs.write(tmp_pdf_path, pdf_bytes)) is .Err(e) {
+                    return PdfBatchResult {
+                        ok: false,
+                        output_path: .None,
+                        output_filename: fallback_filename,
+                        output_bytes: .None,
+                        total_input_bytes: 0,
+                        page_count: 0,
+                        per_image_budget_bytes,
+                        page_results,
+                        message: "Could not write PDF: ${format_io_error(e)}",
+                    }
+                }
+            },
+            .PdfFile { path: src_pdf } => {
+                if (try std.sys.Fs.copy_file(src_pdf, tmp_pdf_path)) is .Err(e) {
+                    return PdfBatchResult {
+                        ok: false,
+                        output_path: .None,
+                        output_filename: fallback_filename,
+                        output_bytes: .None,
+                        total_input_bytes: 0,
+                        page_count: 0,
+                        per_image_budget_bytes,
+                        page_results,
+                        message: "Could not copy PDF: ${format_io_error(e)}",
+                    }
+                }
+            },
+        }
+    } else {
+        let part_paths: Vec<str> = []
+        for idx in 0u64..parts.len() {
+            match parts[idx] {
+                .PdfFile { path: src_pdf } => part_paths.push(src_pdf.clone()),
+                .Pages { pages } => {
+                    let pp = join_path(tmp_dir, "part-$idx.pdf")
+                    let pdf_bytes = build_pdf_from_images(pages.view_of())
+                    if (try std.sys.Fs.write(pp, pdf_bytes)) is .Err(e) {
+                        return PdfBatchResult {
+                            ok: false,
+                            output_path: .None,
+                            output_filename: fallback_filename,
+                            output_bytes: .None,
+                            total_input_bytes: 0,
+                            page_count: 0,
+                            per_image_budget_bytes,
+                            page_results,
+                            message: "Could not write PDF part: ${format_io_error(e)}",
+                        }
+                    }
+                    part_paths.push(pp)
+                },
+            }
+        }
+        if join_pdfs_lossless(part_paths.view_of(), tmp_pdf_path, tools) is .Some(jerr) {
+            return PdfBatchResult {
+                ok: false,
+                output_path: .None,
+                output_filename: fallback_filename,
+                output_bytes: .None,
+                total_input_bytes: 0,
+                page_count: 0,
+                per_image_budget_bytes,
+                page_results,
+                message: "Could not combine PDFs: $jerr",
+            }
+        }
+    }
+
+    let out_bytes = match (try std.sys.Fs.stat_follow_os(std.path.OsPath.from_str(tmp_pdf_path))) {
+        .Ok(st) => st.len,
+        .Err(e) => {
+            return PdfBatchResult {
+                ok: false,
+                output_path: .None,
+                output_filename: fallback_filename,
+                output_bytes: .None,
+                total_input_bytes: 0,
+                page_count: 0,
+                per_image_budget_bytes,
+                page_results,
+                message: "Could not stat PDF: ${format_io_error(e)}",
+            }
+        },
+    }
+    let delta = format_delta(total_input_bytes, out_bytes)
+    let in_s = format_bytes(total_input_bytes)
+    let out_s = format_bytes(out_bytes)
+
+    if dry_run_measure {
+        return PdfBatchResult {
+            ok: true,
+            output_path: .None,
+            output_filename: fallback_filename,
+            output_bytes: .Some(out_bytes),
+            total_input_bytes,
+            page_count,
+            per_image_budget_bytes,
+            page_results,
+            message: "Measured PDF: $in_s → $out_s ($delta)",
+        }
+    }
+
+    match (try atomic_move_no_clobber(tmp_pdf_path, fv.output_path)) {
+        .Ok(final_path) => PdfBatchResult {
+            ok: true,
+            output_path: .Some(final_path.clone()),
+            output_filename: basename(final_path),
+            output_bytes: .Some(out_bytes),
+            total_input_bytes,
+            page_count,
+            per_image_budget_bytes,
+            page_results,
+            message: "$in_s → $out_s ($delta)",
+        },
+        .Err(exc) => PdfBatchResult {
+            ok: false,
+            output_path: .None,
+            output_filename: fallback_filename,
+            output_bytes: .None,
+            total_input_bytes,
+            page_count,
+            per_image_budget_bytes,
+            page_results,
+            message: "Could not save PDF: ${format_io_error(exc)}",
+        },
+    }
+}

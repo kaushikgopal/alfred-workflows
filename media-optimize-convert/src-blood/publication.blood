@@ -1,0 +1,36 @@
+namespace media_optimize_convert;
+
+pub fn atomic_move_no_clobber(src_tmp: str, dst_path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let dst_dir = dirname(dst_path)
+    let name = stem(dst_path)
+    let ext = extname(dst_path)
+    let (pid, nonce) = std.sys.Fs.temp_seed(name)
+    let staged_name = ".alfred-imgtmp-$pid-$nonce$ext"
+    let staged = join_path(dst_dir, staged_name)
+
+    let _ = std.sys.Fs.copy_file(src_tmp, staged)?
+    defer {
+        remove_file_quiet(staged)
+    }
+
+    let staged_os = std.path.OsPath.from_str(staged)
+    let candidate = dst_path.clone()
+    let counter: u64 = 2
+    loop {
+        let cand_os = std.path.OsPath.from_str(candidate)
+        let linked = try {
+            std.sys.Fs.link_os(staged_os, cand_os)?
+            true
+        } catch {
+            std.sys.IoError { kind, path } => match kind {
+                .Exists => false,
+                _ => fail std.sys.IoError { kind, path },
+            },
+        }
+        if linked {
+            return candidate
+        }
+        candidate = join_path(dst_dir, "$name-$counter$ext")
+        counter += 1
+    }
+}

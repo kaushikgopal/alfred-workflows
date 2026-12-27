@@ -1,0 +1,144 @@
+namespace app_uninstaller;
+
+// 36-location leftover scanner (23 ~/Library + 13 /Library) with 2-level vendor subdir matching.
+
+struct ScanSpec {
+    rel_path: str,
+    category: ArtifactCategory,
+    is_system: bool,
+    allow_vendor_subdir: bool,
+}
+
+fn scan_specs() -> Vec<ScanSpec> {
+    [
+        // User Library (~/Library) — 23 locations
+        ScanSpec { rel_path: "Application Support", category: .ApplicationSupport, is_system: false, allow_vendor_subdir: true },
+        ScanSpec { rel_path: "Caches", category: .Caches, is_system: false, allow_vendor_subdir: true },
+        ScanSpec { rel_path: "Preferences", category: .Preferences, is_system: false, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "Preferences/ByHost", category: .Preferences, is_system: false, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "SyncedPreferences", category: .Preferences, is_system: false, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "Containers", category: .Containers, is_system: false, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "Group Containers", category: .GroupContainers, is_system: false, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "Saved Application State", category: .SavedState, is_system: false, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "Logs", category: .Logs, is_system: false, allow_vendor_subdir: true },
+        ScanSpec { rel_path: "Logs/DiagnosticReports", category: .Logs, is_system: false, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "HTTPStorages", category: .HttpStorage, is_system: false, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "Cookies", category: .HttpStorage, is_system: false, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "WebKit", category: .Webkit, is_system: false, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "LaunchAgents", category: .LaunchAgents, is_system: false, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "Application Scripts", category: .Extensions, is_system: false, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "QuickLook", category: .Extensions, is_system: false, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "Spotlight", category: .Extensions, is_system: false, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "Services", category: .Extensions, is_system: false, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "PreferencePanes", category: .Extensions, is_system: false, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "Screen Savers", category: .Extensions, is_system: false, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "Input Methods", category: .Extensions, is_system: false, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "Internet Plug-Ins", category: .Extensions, is_system: false, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "Contextual Menu Items", category: .Extensions, is_system: false, allow_vendor_subdir: false },
+
+        // System Library (/Library) — 13 locations
+        ScanSpec { rel_path: "Application Support", category: .ApplicationSupport, is_system: true, allow_vendor_subdir: true },
+        ScanSpec { rel_path: "Caches", category: .Caches, is_system: true, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "Preferences", category: .Preferences, is_system: true, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "LaunchAgents", category: .LaunchAgents, is_system: true, allow_vendor_subdir: false },
+        ScanSpec { rel_path: SYSTEM_LAUNCH_DAEMONS, category: .LaunchAgents, is_system: true, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "Logs", category: .Logs, is_system: true, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "PrivilegedHelperTools", category: .Extensions, is_system: true, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "QuickLook", category: .Extensions, is_system: true, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "Spotlight", category: .Extensions, is_system: true, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "PreferencePanes", category: .Extensions, is_system: true, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "Internet Plug-Ins", category: .Extensions, is_system: true, allow_vendor_subdir: false },
+        ScanSpec { rel_path: SYSTEM_EXTENSIONS, category: .Extensions, is_system: true, allow_vendor_subdir: false },
+        ScanSpec { rel_path: "Receipts", category: .Receipts, is_system: true, allow_vendor_subdir: false },
+    ]
+}
+
+struct RawCandidate {
+    path: str,
+    category: ArtifactCategory,
+    match_reason: str,
+    requires_admin: bool,
+}
+
+struct VendorCheck {
+    dir_path: str,
+    expected_child_lower: str,
+}
+
+pub fn scan_leftovers(
+    app: AppBundle,
+    home_dir: str,
+    system_library_dir: str,
+) -> Vec<DiscoveredArtifact> needs { std.sys.Fs, std.sys.Process } {
+    let user_lib_dir = path_join(home_dir, "Library")
+    let keys = build_match_keys(app)
+    let specs = scan_specs()
+    let candidates: Vec<RawCandidate> = []
+
+    for i in 0u64..specs.len() {
+        let spec = specs[i]
+        let base_root = if (spec.is_system) { system_library_dir } else { user_lib_dir }
+        let scan_dir = path_join(base_root, spec.rel_path)
+        let entries = (try std.sys.Fs.list(scan_dir)).ok() ?? []
+        let vendor_checks: Vec<VendorCheck> = []
+
+        for j in 0u64..entries.len() {
+            let entry = entries[j]
+            if (entry.name == ".DS_Store" || entry.name == ".localized") {
+                continue
+            }
+            let full_path = path_join(scan_dir, entry.name)
+            if (match_entry_name(entry.name, spec.category, keys) is .Some(reason)) {
+                candidates.push(RawCandidate {
+                    path: full_path,
+                    category: spec.category,
+                    match_reason: reason,
+                    requires_admin: spec.is_system,
+                })
+                continue
+            }
+            if (spec.allow_vendor_subdir && entry.kind == .Dir) {
+                let entry_lower = std.text.ascii_lower_str(entry.name)
+                for k in 0u64..keys.vendor_subpaths.len() {
+                    let pair = keys.vendor_subpaths[k]
+                    if (pair.vendor_lower == entry_lower) {
+                        vendor_checks.push(VendorCheck {
+                            dir_path: full_path.clone(),
+                            expected_child_lower: pair.child_lower.clone(),
+                        })
+                    }
+                }
+            }
+        }
+
+        for v in 0u64..vendor_checks.len() {
+            let vc = vendor_checks[v]
+            let sub_entries = (try std.sys.Fs.list(vc.dir_path)).ok() ?? []
+            for s in 0u64..sub_entries.len() {
+                let sub = sub_entries[s]
+                if (std.text.ascii_lower_str(sub.name) == vc.expected_child_lower) {
+                    candidates.push(RawCandidate {
+                        path: path_join(vc.dir_path, sub.name),
+                        category: spec.category,
+                        match_reason: "Vendor/App Folder",
+                        requires_admin: spec.is_system,
+                    })
+                }
+            }
+        }
+    }
+
+    let measured: Vec<DiscoveredArtifact> = []
+    for i in 0u64..candidates.len() {
+        let c = candidates[i]
+        measured.push(DiscoveredArtifact {
+            path: c.path.clone(),
+            category: c.category,
+            size_bytes: measure_path_bytes(c.path),
+            match_reason: c.match_reason.clone(),
+            requires_admin: c.requires_admin,
+        })
+    }
+
+    deduplicate_artifacts(move measured)
+}

@@ -1,0 +1,484 @@
+namespace app_uninstaller;
+
+// Domain types, protection rules, path helpers, and formatting for App Uninstaller.
+
+pub const ALFRED_BUNDLE_ID: str = "com.runningwithcrayons.alfred"
+pub const SYSTEM_LIBRARY_ROOT: str = "/Library"
+pub const SYSTEM_LAUNCH_DAEMONS: str = "LaunchDaemons"
+pub const SYSTEM_EXTENSIONS: str = "Extensions"
+
+@derive(Copy, Eq, Show, std.Json)
+pub enum ArtifactCategory {
+    App,
+    ApplicationSupport,
+    Containers,
+    GroupContainers,
+    Caches,
+    Preferences,
+    LaunchAgents,
+    Extensions,
+    SavedState,
+    HttpStorage,
+    Webkit,
+    Logs,
+    Receipts,
+    Other,
+}
+
+pub fn category_label(cat: ArtifactCategory) -> str {
+    match cat {
+        .App => "Application",
+        .ApplicationSupport => "Application Support",
+        .Containers => "Containers",
+        .GroupContainers => "Group Containers",
+        .Caches => "Caches",
+        .Preferences => "Preferences",
+        .LaunchAgents => "Launch Agents",
+        .Extensions => "Extensions & Helpers",
+        .SavedState => "Saved State",
+        .HttpStorage => "HTTP & Cookies",
+        .Webkit => "WebKit Data",
+        .Logs => "Logs",
+        .Receipts => "Receipts",
+        .Other => "Other",
+    }
+}
+
+pub fn category_rank(cat: ArtifactCategory) -> u64 {
+    match cat {
+        .App => 0u64,
+        .ApplicationSupport => 1u64,
+        .Containers => 2u64,
+        .GroupContainers => 3u64,
+        .Caches => 4u64,
+        .Preferences => 5u64,
+        .LaunchAgents => 6u64,
+        .Extensions => 7u64,
+        .SavedState => 8u64,
+        .HttpStorage => 9u64,
+        .Webkit => 10u64,
+        .Logs => 11u64,
+        .Receipts => 12u64,
+        .Other => 13u64,
+    }
+}
+
+@derive(Eq, std.Json)
+pub enum AppProtection {
+    None,
+    System { reason: str },
+    SelfApp { reason: str },
+}
+
+pub fn is_protected(p: AppProtection) -> bool {
+    match p {
+        .None => false,
+        .System { .. } => true,
+        .SelfApp { .. } => true,
+    }
+}
+
+pub fn protection_reason(p: AppProtection) -> Option<str> {
+    match p {
+        .None => .None,
+        .System { reason } => .Some(reason.clone()),
+        .SelfApp { reason } => .Some(reason.clone()),
+    }
+}
+
+@derive(Eq, std.Json)
+pub struct AppBundle {
+    pub path: str,
+    pub name: str,
+    pub bundle_name: Option<str>,
+    pub executable_name: Option<str>,
+    pub bundle_id: Option<str>,
+    pub version: Option<str>,
+    pub embedded_bundle_ids: Vec<str>,
+    pub app_groups: Vec<str>,
+    pub size_bytes: u64,
+    pub is_running: bool,
+    pub homebrew_cask: Option<str>,
+    pub protection: AppProtection,
+}
+
+@derive(Eq)
+pub struct InstalledAppSummary {
+    pub path: str,
+    pub name: str,
+    pub bundle_id: Option<str>,
+    pub version: Option<str>,
+}
+
+@derive(Eq)
+pub struct DiscoveredArtifact {
+    pub path: str,
+    pub category: ArtifactCategory,
+    pub size_bytes: u64,
+    pub match_reason: str,
+    pub requires_admin: bool,
+}
+
+@derive(Copy, Eq)
+pub struct UninstallConfig {
+    pub include_leftovers: bool,
+    pub quit_if_running: bool,
+    pub unlink_homebrew_cask: bool,
+}
+
+pub struct UninstallPlan {
+    pub app: AppBundle,
+    pub artifacts: Vec<DiscoveredArtifact>,
+    pub blocking_error: Option<str>,
+    pub warnings: Vec<str>,
+}
+
+@derive(Copy, Eq)
+pub enum ItemOutcomeStatus {
+    Trashed,
+    Skipped,
+    Error,
+}
+
+@derive(Eq)
+pub struct ItemOutcome {
+    pub path: str,
+    pub status: ItemOutcomeStatus,
+    pub message: str,
+}
+
+pub struct UninstallResult {
+    pub outcomes: Vec<ItemOutcome>,
+    pub quit_attempted: bool,
+    pub quit_succeeded: bool,
+    pub brew_unlinked: bool,
+    pub brew_error: Option<str>,
+}
+
+pub struct InspectOptions {
+    pub caskroom_dirs: Option<Vec<str>>,
+    pub check_running: bool,
+    pub check_entitlements: bool,
+}
+
+pub fn default_inspect_options() -> InspectOptions {
+    InspectOptions {
+        caskroom_dirs: .None,
+        check_running: true,
+        check_entitlements: true,
+    }
+}
+
+pub struct ScanOptions {
+    pub home_dir: Option<str>,
+    pub system_library_dir: Option<str>,
+}
+
+pub fn default_scan_options() -> ScanOptions {
+    ScanOptions {
+        home_dir: .None,
+        system_library_dir: .None,
+    }
+}
+
+pub fn strip_trailing_slashes(file_path: str) -> str {
+    let bytes: [u8] = file_path
+    let end: u64 = bytes.len()
+    loop (i: u64 = end) {
+        if (i == 0u64) {
+            return ""
+        }
+        if (bytes[i - 1u64] != 47u8) {
+            let kept: view str = file_path[0u64..i]
+            return kept.to_owned()
+        }
+        continue(i - 1u64)
+    }
+}
+
+pub fn base_name(file_path: str) -> str {
+    let clean = strip_trailing_slashes(file_path)
+    if (clean.is_empty()) {
+        return ""
+    }
+    let bytes: [u8] = clean
+    let end: u64 = bytes.len()
+    loop (i: u64 = end) {
+        if (i == 0u64) {
+            return clean
+        }
+        if (bytes[i - 1u64] == 47u8) {
+            let name: view str = clean[i..end]
+            return name.to_owned()
+        }
+        continue(i - 1u64)
+    }
+}
+
+pub fn dir_name(file_path: str) -> str {
+    let clean = strip_trailing_slashes(file_path)
+    if (clean.is_empty()) {
+        return "/"
+    }
+    let bytes: [u8] = clean
+    let end: u64 = bytes.len()
+    loop (i: u64 = end) {
+        if (i == 0u64) {
+            return "."
+        }
+        if (bytes[i - 1u64] == 47u8) {
+            if (i == 1u64) {
+                return "/"
+            }
+            let parent: view str = clean[0u64..i - 1u64]
+            return strip_trailing_slashes(parent.to_owned())
+        }
+        continue(i - 1u64)
+    }
+}
+
+pub fn strip_suffix_ci(s: str, suffix: str) -> Option<str> {
+    if (s.len() < suffix.len()) {
+        return .None
+    }
+    let s_low = std.text.ascii_lower_str(s)
+    let suf_low = std.text.ascii_lower_str(suffix)
+    if (s_low.ends_with(suf_low)) {
+        let end = s.len() - suffix.len()
+        if (s.is_char_boundary(end)) {
+            let stem: view str = s[0u64..end]
+            return .Some(stem.to_owned())
+        }
+    }
+    .None
+}
+
+pub fn base_name_without_app_ext(file_path: str) -> str {
+    let name = base_name(file_path)
+    match strip_suffix_ci(name, ".app") {
+        .Some(stem) => stem,
+        .None => name,
+    }
+}
+
+pub fn ends_with_app_ci(file_path: str) -> bool {
+    let clean = strip_trailing_slashes(file_path)
+    std.text.ascii_lower_str(clean).ends_with(".app")
+}
+
+pub fn normalize_lexical(raw_path: str, cwd: str) -> str {
+    if (raw_path.is_empty()) {
+        return strip_trailing_slashes(cwd)
+    }
+    let joined = if (raw_path.starts_with("/")) {
+        raw_path.clone()
+    } else if (cwd.is_empty() || cwd == "/") {
+        "/$raw_path"
+    } else {
+        let base = strip_trailing_slashes(cwd)
+        "$base/$raw_path"
+    }
+    let norm = std.path.normalize(joined)
+    if (norm == "/") {
+        return "/"
+    }
+    strip_trailing_slashes(norm)
+}
+
+pub fn path_join(base: str, child: str) -> str {
+    if (base.is_empty()) {
+        return child.clone()
+    }
+    if (child.is_empty()) {
+        return strip_trailing_slashes(base)
+    }
+    if (child.starts_with("/")) {
+        return child.clone()
+    }
+    if (base == "/") {
+        return "/$child"
+    }
+    let clean_base = strip_trailing_slashes(base)
+    "$clean_base/$child"
+}
+
+pub fn resolve_relative_link(base_dir: str, target: str) -> str {
+    if (target.starts_with("/")) {
+        return normalize_lexical(target, "/")
+    }
+    normalize_lexical(target, base_dir)
+}
+
+pub fn parse_bool(raw: str, default_val: bool) -> bool {
+    let s = std.text.ascii_lower_str(raw.trim())
+    if (s.is_empty()) {
+        return default_val
+    }
+    s == "1" || s == "true" || s == "yes" || s == "on"
+}
+
+pub fn parse_app_path(raw_args: Vec<str>) -> Option<str> {
+    for i in 0u64..raw_args.len() {
+        let item = raw_args[i]
+        let stripped = item.trim()
+        if (stripped.is_empty()) {
+            continue
+        }
+        if (stripped.starts_with("[") && stripped.ends_with("]")) {
+            let parsed = try_parse_first_json_string(stripped)
+            if (parsed is .Some(p)) {
+                return .Some(p)
+            }
+        }
+        if (stripped.contains("\t")) {
+            let parts = stripped.split("\t")
+            for j in 0u64..parts.len() {
+                let p = parts[j].trim()
+                if (!p.is_empty()) {
+                    return .Some(p)
+                }
+            }
+        }
+        return .Some(stripped)
+    }
+    .None
+}
+
+priv fn try_parse_first_json_string(raw: str) -> Option<str> {
+    let bytes: [u8] = raw
+    let cur = std.json.Cursor.new(bytes)
+    let ok_kind = (try cur.kind()).ok()
+    if (ok_kind is .Some(k)) {
+        if (k == .Array) {
+            let pull_res = (try cur.to_pull()).ok()
+            if (pull_res is .Some(p)) {
+                let c = cur
+                loop {
+                    let next_res = (try c.next_elem()).ok()
+                    match next_res {
+                        .Some(opt_elem) => match opt_elem {
+                            .Some(elem) => {
+                                let ek = (try elem.kind()).ok()
+                                if (ek is .Some(kind)) {
+                                    if (kind == .Str) {
+                                        let sr = (try elem.as_str()).ok()
+                                        if (sr is .Some(s)) {
+                                            let t = s.trim()
+                                            if (!t.is_empty()) {
+                                                return .Some(t)
+                                            }
+                                        }
+                                    }
+                                }
+                                continue
+                            },
+                            .None => break,
+                        },
+                        .None => break,
+                    }
+                }
+            }
+        }
+    }
+    .None
+}
+
+pub fn classify_app_protection(app_path: str, bundle_id: Option<str>) -> AppProtection {
+    let normalized = strip_trailing_slashes(app_path)
+    if (normalized.starts_with("/System/")
+        || normalized == "/System"
+        || normalized.starts_with("/usr/")
+        || normalized.starts_with("/Library/Apple/")) {
+        return .System { reason: "Protected macOS system application (SIP-protected)" }
+    }
+    if (bundle_id is .Some(bid)) {
+        let lower = std.text.ascii_lower_str(bid)
+        if (lower == ALFRED_BUNDLE_ID || lower.starts_with("$ALFRED_BUNDLE_ID.")) {
+            return .SelfApp { reason: "Cannot uninstall Alfred while running this workflow inside Alfred" }
+        }
+        if (lower == "com.apple.finder" || lower == "com.apple.systempreferences") {
+            return .System { reason: "Core macOS system application" }
+        }
+    }
+    .None
+}
+
+pub fn format_bytes(bytes: u64) -> str {
+    if (bytes == 0u64) {
+        return "0 B"
+    }
+    let units: [str; 5] = ["B", "KB", "MB", "GB", "TB"]
+    let val: f64 = bytes.to_f64()
+    let idx: u64 = 0u64
+    loop (v: f64 = val, i: u64 = idx) {
+        if (v >= 1000.0 && i < 4u64) {
+            continue(v / 1000.0, i + 1u64)
+        }
+        if (i == 0u64) {
+            return "$bytes B"
+        }
+        let formatted: str = ""
+        if (v >= 100.0) {
+            let rounded = (v + 0.5).to_u64()
+            formatted = "$rounded"
+        } else {
+            let tenths = (v * 10.0 + 0.5).to_u64()
+            let whole = tenths / 10u64
+            let frac = tenths % 10u64
+            formatted = "$whole.$frac"
+        }
+        let unit = units[i]
+        return "$formatted $unit"
+    }
+}
+
+pub fn shorten_home(file_path: str, home_dir: str) -> str {
+    let clean_home = strip_trailing_slashes(home_dir)
+    if (clean_home.is_empty()) {
+        return file_path.clone()
+    }
+    if (file_path == clean_home) {
+        return "~"
+    }
+    let prefix = "$clean_home/"
+    if (file_path.starts_with(prefix)) {
+        let tail: view str = file_path[clean_home.len()..file_path.len()]
+        return "~$tail"
+    }
+    file_path.clone()
+}
+
+pub fn json_escape(mut out: std.bytes.Bytes, s: str) {
+    std.json.push_str(mut out, s)
+}
+
+pub fn str_cmp(a: str, b: str) -> Ordering {
+    let ab: [u8] = a
+    let bb: [u8] = b
+    let min_len = if (ab.len() < bb.len()) { ab.len() } else { bb.len() }
+    for i in 0u64..min_len {
+        if (ab[i] < bb[i]) {
+            return .Less
+        }
+        if (ab[i] > bb[i]) {
+            return .Greater
+        }
+    }
+    if (ab.len() < bb.len()) {
+        return .Less
+    }
+    if (ab.len() > bb.len()) {
+        return .Greater
+    }
+    .Equal
+}
+
+pub fn str_cmp_ci(a: str, b: str) -> Ordering {
+    let al = std.text.ascii_lower_str(a)
+    let bl = std.text.ascii_lower_str(b)
+    let c = str_cmp(al, bl)
+    if (c != .Equal) {
+        return c
+    }
+    str_cmp(a, b)
+}

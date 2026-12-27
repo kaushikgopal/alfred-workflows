@@ -1,0 +1,289 @@
+namespace media_optimize_convert;
+
+test "format policy allows right formats per media kind" {
+    assert(is_format_allowed_for_selection("webp", true, false, false))
+    assert(is_format_allowed_for_selection("pdf", true, false, false))
+    assert(!is_format_allowed_for_selection("webm", true, false, false))
+
+    assert(is_format_allowed_for_selection("webm", false, true, false))
+    assert(is_format_allowed_for_selection("gif", false, true, false))
+    assert(!is_format_allowed_for_selection("jpeg", false, true, false))
+    assert(!is_format_allowed_for_selection("pdf", false, true, false))
+
+    assert(is_format_allowed_for_selection("pdf", false, false, true))
+    assert(is_format_allowed_for_selection("png", false, false, true))
+    assert(!is_format_allowed_for_selection("webm", false, false, true))
+
+    assert(is_format_allowed_for_selection("webp", false, true, true))
+    assert(!is_format_allowed_for_selection("gif", false, true, true))
+    assert(is_format_allowed_for_selection("optimize", false, true, true))
+
+    assert(output_extension_label("jpeg") == ".jpg")
+    assert(output_extension_label("webp") == ".webp")
+    assert(output_extension_label("optimize") == "")
+    assert(normalize_format(".JPG") == "jpeg")
+    assert(normalize_format("m4v") == "mp4")
+    assert(normalize_format("tif") == "tiff")
+}
+
+test "path_util handles dirs, stems, extensions, and joins" {
+    assert(dirname("/tmp/a/photo.png") == "/tmp/a")
+    assert(basename("/tmp/a/photo.png") == "photo.png")
+    assert(stem("/tmp/a/photo.png") == "photo")
+    assert(extname("/tmp/a/photo.png") == ".png")
+    assert(extname_no_dot("/tmp/a/photo.png") == "png")
+    assert(stem("/tmp/a/.env") == ".env")
+    assert(extname("/tmp/a/.env") == "")
+    assert(join_path("/tmp/a", "out.webp") == "/tmp/a/out.webp")
+    assert(join_path("/tmp/a/", "out.webp") == "/tmp/a/out.webp")
+}
+
+test "planner creates collision-safe unique paths and PDF page names" {
+    let reserved: Set<str> = Set.new()
+    let p1 = plan_unique_path("/tmp/a.png", "webp", "", mut reserved, { p => p == "/tmp/a.webp" || p == "/tmp/a-2.webp" })
+    let p2 = plan_unique_path("/tmp/a.jpg", "webp", "", mut reserved, { p => p == "/tmp/a.webp" || p == "/tmp/a-2.webp" })
+    assert(p1 == "/tmp/a-3.webp")
+    assert(p2 == "/tmp/a-4.webp")
+
+    assert(format_pdf_pages_filename("/tmp/deck.pdf", .Some(1), ".PNG") == "deck.png")
+    assert(format_pdf_pages_filename("/tmp/deck.pdf", .Some(2), ".PNG") == "deck-page-01..02.png")
+    assert(format_pdf_pages_filename("/tmp/deck.pdf", .Some(12), "jpg") == "deck-page-01..12.jpg")
+    assert(format_pdf_pages_filename("/tmp/deck.pdf", .None, "png") == "deck-page-*.png")
+
+    let r2: Set<str> = Set.new()
+    let pg = plan_pdf_page_output_path("/tmp/deck.pdf", 1, 2, "png", mut r2, { p => p == "/tmp/deck-page-01.png" })
+    assert(pg == "/tmp/deck-page-01-2.png")
+}
+
+test "planner computes max PDF image budget and formats sizes" {
+    assert(parse_max_size_mb("1") == .Some(1.0))
+    assert(parse_max_size_mb(" 2.5 mb ") == .Some(2.5))
+    assert(parse_max_size_mb("") == .None)
+    assert(parse_max_size_mb("0") == .None)
+    assert(parse_max_size_mb("-1") == .None)
+    assert(parse_max_size_mb("abc") == .None)
+
+    assert(compute_pdf_image_budget_bytes(1.0, 4) == 260864)
+    assert(compute_pdf_image_budget_bytes(0.001, 5) == 8192)
+
+    assert(format_bytes(512) == "512 B")
+    assert(format_bytes(1536) == "1.5 KB")
+    assert(format_bytes(2097152) == "2.00 MB")
+    assert(format_delta(100, 75) == "-25%")
+    assert(format_delta(100, 120) == "+20%")
+    assert(format_duration(5.2) == "5.2s")
+    assert(format_duration(65.0) == "1:05")
+}
+
+test "planner validates tool requirements and rejects lossless video" {
+    let no_brew = empty_tools()
+    no_brew.sips = .Some("/usr/bin/sips")
+
+    let img = MediaInfo {
+        path: "/tmp/a.png",
+        filename: "a.png",
+        size_bytes: 1000,
+        ext: "png",
+        format_name: "png",
+        media_kind: .Image,
+        width: .Some(100),
+        height: .Some(100),
+        page_count: .None,
+        duration_sec: .None,
+        has_audio: false,
+        has_alpha: true,
+        is_animated: false,
+        icc_profile: .None,
+        error: .None,
+    }
+    let cfg_webp = OperationConfig {
+        mode: .Convert,
+        target_format: "webp",
+        quality: .None,
+        lossless: false,
+        keep_exif: true,
+        skip_if_larger: false,
+        max_size_mb: .None,
+    }
+    let img_v: Vec<MediaInfo> = [img]
+    let img_plans = plan_batch(img_v.view_of(), cfg_webp, no_brew.clone(), { _ => false })
+    assert(img_plans[0].blocking_error is .Some(be) && be.contains("brew install webp"))
+
+    let vid = MediaInfo {
+        path: "/tmp/v.mp4",
+        filename: "v.mp4",
+        size_bytes: 2000,
+        ext: "mp4",
+        format_name: "mp4",
+        media_kind: .Video,
+        width: .Some(1280),
+        height: .Some(720),
+        page_count: .None,
+        duration_sec: .Some(4.0),
+        has_audio: true,
+        has_alpha: false,
+        is_animated: true,
+        icc_profile: .None,
+        error: .None,
+    }
+    let with_ff = no_brew.clone()
+    with_ff.ffmpeg = .Some("/opt/homebrew/bin/ffmpeg")
+    let cfg_ll_vid = OperationConfig {
+        mode: .Convert,
+        target_format: "mp4",
+        quality: .None,
+        lossless: true,
+        keep_exif: true,
+        skip_if_larger: false,
+        max_size_mb: .None,
+    }
+    let vid_v: Vec<MediaInfo> = [vid]
+    let vid_plans = plan_batch(vid_v.view_of(), cfg_ll_vid, with_ff, { _ => false })
+    assert(vid_plans[0].blocking_error is .Some(vbe) && vbe.contains("Lossless video"))
+
+    let pdf = MediaInfo {
+        path: "/tmp/d.pdf",
+        filename: "d.pdf",
+        size_bytes: 50000,
+        ext: "pdf",
+        format_name: "pdf",
+        media_kind: .Pdf,
+        width: .Some(612),
+        height: .Some(792),
+        page_count: .Some(3),
+        duration_sec: .None,
+        has_audio: false,
+        has_alpha: false,
+        is_animated: false,
+        icc_profile: .None,
+        error: .None,
+    }
+    let cfg_opt = OperationConfig {
+        mode: .Optimize,
+        target_format: "optimize",
+        quality: .None,
+        lossless: false,
+        keep_exif: true,
+        skip_if_larger: true,
+        max_size_mb: .None,
+    }
+    let pdf_v: Vec<MediaInfo> = [pdf]
+    let opt_plans = plan_batch(pdf_v.view_of(), cfg_opt, no_brew, { _ => false })
+    assert(opt_plans[0].blocking_error is .Some(pbe) && pbe.contains("brew install ghostscript"))
+}
+
+test "convert_args parses JSON arrays, tabs, format tokens, bools, and quality" {
+    let raw: Vec<str> = [
+        "[\" /tmp/a.png \", \"\", 7, \"/tmp/b.png\", \"/tmp/a.png\", \"format:PDF\"]",
+        "\t/tmp/a.png\tformat:webp\t/tmp/c.png\t",
+        "",
+    ]
+    let files = parse_file_args(raw.view_of())
+    assert(files.len() == 3)
+    assert(files[0] == "/tmp/a.png")
+    assert(files[1] == "/tmp/b.png")
+    assert(files[2] == "/tmp/c.png")
+    assert(extract_requested_format(raw.view_of()) == .Some("pdf"))
+    let single_raw: Vec<str> = ["/tmp/a.png"]
+    assert(extract_requested_format(single_raw.view_of()) == .None)
+
+    assert(parse_format("") == "webp")
+    assert(parse_format(" JPEG ") == "jpeg")
+    assert(parse_format("{\"value\":\"PDF\"}") == "pdf")
+    assert(parse_format("{broken}") == "{broken}")
+
+    assert(parse_bool("", true))
+    assert(parse_bool("1", false))
+    assert(parse_bool("TRUE", false))
+    assert(!parse_bool("0", true))
+    assert(!parse_bool("no", true))
+
+    assert(parse_quality("0", "webp") == .Some(1))
+    assert(parse_quality("101", "webp") == .Some(100))
+    assert(parse_quality("42.8", "webp") == .Some(42))
+    assert(parse_quality("", "webp") == .Some(86))
+}
+
+test "probe parsers extract sips, ffprobe, pdfinfo, and pdfimages PPI" {
+    let sips_out = "/tmp/a.png\n  format: png\n  pixelWidth: 256\n  pixelHeight: 128\n  hasAlpha: yes\n  profile: Display P3\n"
+    let sp = parse_sips_output(sips_out)
+    assert(sp.format == .Some("png"))
+    assert(sp.width == .Some(256))
+    assert(sp.height == .Some(128))
+    assert(sp.has_alpha)
+    assert(sp.icc_profile == .Some("Display P3"))
+
+    let ff_out = "{\"streams\":[{\"codec_type\":\"video\",\"width\":1920,\"height\":1080},{\"codec_type\":\"audio\"}],\"format\":{\"duration\":\"5.25\"}}"
+    let vm = parse_ffprobe_json(ff_out)
+    assert(vm.width == .Some(1920))
+    assert(vm.height == .Some(1080))
+    assert(vm.has_audio)
+    assert(vm.duration_sec == .Some(5.25))
+
+    let pdf_out = "Title: Demo\nPages:          4\nPage size:      612 x 792 pts (letter)\n"
+    let pm = parse_pdfinfo_output(pdf_out)
+    assert(pm.page_count == .Some(4))
+    assert(pm.width == .Some(612))
+    assert(pm.height == .Some(792))
+
+    let ppi_out = "page num type width height color comp bpc enc interp object ID x-ppi y-ppi size ratio\n"
+    ppi_out.push("1 0 image 1877 2481 rgb 3 8 jpeg yes 8 0 72 72 352K 2.6%\n")
+    ppi_out.push("2 1 image 918 1188 icc 3 8 image no 63 0 142 142 273K 8.6%\n")
+    ppi_out.push("2 2 smask 918 1188 gray 1 8 image no 64 0 142 142 2K 0.1%\n")
+    ppi_out.push("3 3 image 9000 9000 rgb 3 8 jpeg no 70 0 900 900 9M 1%\n")
+    let ppi = parse_pdf_image_ppi(ppi_out)
+    assert(choose_page_render_dpi(ppi.lookup(1)) == 72)
+    assert(choose_page_render_dpi(ppi.lookup(2)) == 142)
+    assert(choose_page_render_dpi(ppi.lookup(3)) == 300)
+    assert(choose_page_render_dpi(.None) == 150)
+}
+
+test "pdf_writer builds valid PDF and computes orientation matrix" {
+    let jpeg: Vec<u8> = [
+        0xffu8, 0xd8u8,
+        0xffu8, 0xc0u8, 0x00u8, 0x0bu8, 0x08u8, 0x00u8, 0xb4u8, 0x01u8, 0x40u8, 0x03u8, 0x01u8, 0x22u8, 0x00u8,
+        0xffu8, 0xd9u8,
+    ]
+    let hdr_opt = parse_jpeg_header(jpeg.view_of())
+    assert(hdr_opt is .Some(hdr) && hdr.width == 320 && hdr.height == 180 && hdr.components == 3u8)
+
+    let pg_opt = pdf_image_from_jpeg(jpeg)
+    let .Some(pg) = pg_opt else { assert(false); return }
+    let pages: Vec<PdfImagePage> = [pg.clone()]
+    let pdf_bytes = build_pdf_from_images(pages.view_of())
+    let pdf_s = bytes_to_str_lossy(pdf_bytes.view_of())
+    assert(pdf_s.starts_with("%PDF-1.4\n"))
+    assert(pdf_s.contains("/Count 1"))
+    assert(pdf_s.contains("/DCTDecode"))
+    assert(pdf_s.contains("%%EOF\n"))
+
+    let (m0, m1, m2, m3, m4, m5) = orientation_matrix(6u8, 180.0, 320.0)
+    assert(m0 == 0.0 && m1 == -320.0 && m2 == 180.0 && m3 == 0.0 && m4 == 0.0 && m5 == 320.0)
+}
+
+test "alfred_output emits compact JSON without trailing newline" {
+    let out = build_alfred_output_json("Optimized \"a.jpg\"", "Saved a-optimized.jpg", "/tmp/a-optimized.jpg")
+    assert(!out.ends_with("\n"))
+    let cur = std.json.Cursor.new(out)
+    let aw = cur.field("alfredworkflow")?
+    assert(aw.opt_str("arg")? == .Some("/tmp/a-optimized.jpg"))
+    let vars = aw.field("variables")?
+    assert(vars.opt_str("notif_title")? == .Some("Optimized \"a.jpg\""))
+    assert(vars.opt_str("notif_text")? == .Some("Saved a-optimized.jpg"))
+}
+
+test "engine builds expected ffmpeg and ghostscript arguments" {
+    let ff_gif = build_ffmpeg_args("in.mp4", "out.gif", "gif", .None, false, false)
+    assert(ff_gif.contains("-map_metadata"))
+    assert(ff_gif.contains("-1"))
+    assert(ff_gif.contains("-map_metadata:s"))
+
+    let ff_webm = build_ffmpeg_args("in.mp4", "out.webm", "webm", .Some(80), false, true)
+    assert(ff_webm.contains("libvpx-vp9"))
+    assert(ff_webm.contains("libopus"))
+
+    let gs_ebook = build_gs_optimize_args("/tmp/in.pdf", "/tmp/out.pdf", .Some(85), false)
+    assert(gs_ebook.contains("-dPDFSETTINGS=/ebook"))
+    let gs_ll = build_gs_optimize_args("/tmp/in.pdf", "/tmp/out.pdf", .None, true)
+    assert(gs_ll.contains("-dDownsampleColorImages=false"))
+}

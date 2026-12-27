@@ -8,14 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const workflowDir = path.resolve(__dirname, "../workflow");
-
-function loadCommonJs<T>(filePath: string): T {
-  const src = fs.readFileSync(filePath, "utf8");
-  const mod: { exports: unknown } = { exports: {} };
-  const fn = new Function("module", "exports", src);
-  fn(mod, mod.exports);
-  return mod.exports as T;
-}
+const binPath = path.join(workflowDir, "bin/emoji-search");
 
 interface CatalogItem {
   uid: string;
@@ -26,252 +19,225 @@ interface CatalogItem {
   icon: { path: string };
 }
 
-interface CustomTagEntry {
-  add: string[];
-  remove: string[];
+interface EditorItem {
+  title: string;
+  subtitle: string;
+  arg?: string;
+  valid: boolean;
+  mods?: { alt?: { valid: boolean; arg: string; subtitle: string } };
 }
 
-type CustomTagsMap = Record<string, CustomTagEntry | string[]>;
-
-interface TagsModule {
-  normalizeTag(raw: string): string;
-  parseTagInput(raw: string): string[];
-  extractBuiltInTags(item: CatalogItem): string[];
-  resolveTags(item: CatalogItem, map: CustomTagsMap): {
-    builtIn: string[];
-    keptBuiltIn: string[];
-    custom: string[];
-    removed: string[];
-    effective: string[];
-    hasOverrides: boolean;
-  };
-  applyCustomTagsToItem(item: CatalogItem, map: CustomTagsMap): CatalogItem;
-  applyCustomTags(items: CatalogItem[], map: CustomTagsMap): CatalogItem[];
-  addTags(map: CustomTagsMap, item: CatalogItem, rawInput: string): { map: Record<string, CustomTagEntry>; added: string[] };
-  removeTag(map: CustomTagsMap, item: CatalogItem, rawTag: string): { map: Record<string, CustomTagEntry>; removed: boolean };
-  resetTags(map: CustomTagsMap, glyph: string): { map: Record<string, CustomTagEntry>; changed: boolean };
-  buildTagEditorItems(item: CatalogItem | null, map: CustomTagsMap, rawQuery: string): {
-    items: Array<{
-      title: string;
-      subtitle: string;
-      arg?: string;
-      valid: boolean;
-      mods?: { alt?: { valid: boolean; arg: string; subtitle: string } };
-    }>;
-  };
+function runBin(args: string[], env: NodeJS.ProcessEnv = process.env): string {
+  return execFileSync(binPath, args, {
+    cwd: workflowDir,
+    env,
+    encoding: "utf-8",
+    maxBuffer: 4 * 1024 * 1024,
+  });
 }
 
-interface IoModule {
-  resolveCustomTagsPath(env: Record<string, string | undefined>, workflowDir?: string): string;
+function saveTagsError(env: NodeJS.ProcessEnv): string {
+  const result = spawnSync(binPath, ["save-tags", "add:quickbolt"], {
+    cwd: workflowDir,
+    env,
+    encoding: "utf-8",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout).alfredworkflow.variables.tag_error;
 }
 
-const tags = loadCommonJs<TagsModule>(path.join(workflowDir, "lib/tags.js"));
-const io = loadCommonJs<IoModule>(path.join(workflowDir, "lib/jxa_io.js"));
-
-
-const LIGHTNING: CatalogItem = {
-  uid: "26A1",
-  title: "High Voltage Sign ⚡",
-  subtitle: "Tags: danger, electric, electricity, high, lightning, nature, thunder, thunderbolt, voltage, zap",
-  match: "high voltage sign #7 : danger, electric, electricity, high, lightning, nature, thunder, thunderbolt, voltage, zap",
-  arg: "⚡",
-  icon: { path: "icons/26a1.svg" },
-};
-
-const ARROW_SPACED: CatalogItem = {
-  uid: "symbol-2196",
-  title: "Northwest Arrow ↖",
-  subtitle: "Tags: arrow up left diagonal northwest",
-  match: "arrow up left diagonal northwest",
-  arg: "↖",
-  icon: { path: "icons/symbol-2196.png" },
-};
-
-const ARROW_COMMA: CatalogItem = {
-  uid: "symbol-2192",
-  title: "Right Arrow →",
-  subtitle: "Tags: arrow, right, forward, next, direction",
-  match: "arrow  right  forward  next  direction",
-  arg: "→",
-  icon: { path: "icons/symbol-2192.png" },
-};
-
-const UNICODE_Z: CatalogItem = {
-  uid: "unicode-017E",
-  title: "Latin Small Letter Z With Caron ž",
-  subtitle: "U+017E · Latin Extended-A",
-  match: "LATIN SMALL LETTER Z WITH CARON U+017E 017E ž",
-  arg: "ž",
-  icon: { path: "icons/unicode-017E.svg" },
-};
-
-test("extractBuiltInTags handles emojis, spaced symbols, comma symbols, and unicode items", () => {
-  assert.deepEqual(tags.extractBuiltInTags(LIGHTNING), [
-    "danger", "electric", "electricity", "high", "lightning",
-    "nature", "thunder", "thunderbolt", "voltage", "zap",
-  ]);
-  assert.deepEqual(tags.extractBuiltInTags(ARROW_SPACED), [
-    "arrow", "up", "left", "diagonal", "northwest",
-  ]);
-  assert.deepEqual(tags.extractBuiltInTags(ARROW_COMMA), [
-    "arrow", "right", "forward", "next", "direction",
-  ]);
-  assert.deepEqual(tags.extractBuiltInTags(UNICODE_Z), []);
-});
-
-test("addTags, removeTag, and resetTags compose cleanly and clean up empty entries", () => {
-  const { map: m1, added } = tags.addTags({}, LIGHTNING, " Fast, power , zap , fast ");
-  assert.deepEqual(added, ["fast", "power"]);
-  assert.deepEqual(m1["⚡"], { add: ["fast", "power"], remove: [] });
-
-  // Removing a custom tag deletes it from add.
-  const { map: m2, removed: r1 } = tags.removeTag(m1, LIGHTNING, "fast");
-  assert.equal(r1, true);
-  assert.deepEqual(m2["⚡"], { add: ["power"], remove: [] });
-
-  // Removing a built-in tag records it in remove.
-  const { map: m3, removed: r2 } = tags.removeTag(m2, LIGHTNING, "danger");
-  assert.equal(r2, true);
-  assert.deepEqual(m3["⚡"], { add: ["power"], remove: ["danger"] });
-
-  // Re-adding a removed built-in tag restores it without duplicating into add.
-  const { map: m4, added: a2 } = tags.addTags(m3, LIGHTNING, "danger");
-  assert.deepEqual(a2, ["danger"]);
-  assert.deepEqual(m4["⚡"], { add: ["power"], remove: [] });
-
-  // Removing the last custom tag deletes the key entirely.
-  const { map: m5 } = tags.removeTag(m4, LIGHTNING, "power");
-  assert.equal("⚡" in m5, false);
-
-  // resetTags deletes any override for the glyph.
-  const { map: m6, changed } = tags.resetTags(m3, "⚡");
-  assert.equal(changed, true);
-  assert.equal("⚡" in m6, false);
-});
-
-test("applyCustomTags updates subtitle and match across all item types and preserves untouched items", () => {
-  const custom: CustomTagsMap = {
-    "⚡": { add: ["fast"], remove: ["danger"] },
-    "ž": { add: ["czech", "caron"], remove: [] },
-  };
-  const untouchedBefore: CatalogItem = { ...ARROW_SPACED, icon: { ...ARROW_SPACED.icon } };
-  const merged = tags.applyCustomTags([LIGHTNING, ARROW_SPACED, UNICODE_Z], custom);
-
-  assert.equal(merged[1].subtitle, untouchedBefore.subtitle);
-  assert.equal(merged[1].arg, untouchedBefore.arg);
-  assert.ok(merged[0].subtitle.includes("fast"));
-  assert.ok(!merged[0].subtitle.includes("danger"));
-  assert.ok(merged[0].match.startsWith("high voltage sign #7 : "));
-  assert.ok(merged[0].match.includes("fast"));
-  assert.ok(!merged[0].match.includes("danger"));
-
-  assert.equal(merged[2].subtitle, "U+017E · Latin Extended-A · Tags: czech, caron");
-  assert.equal(merged[2].match, "LATIN SMALL LETTER Z WITH CARON U+017E 017E ž czech caron");
-});
-
-test("all catalogs match their glyph and code points before and after tag edits", () => {
-  const multiCodePoint: CatalogItem = {
-    uid: "263A-FE0F", title: "White Smiling Face ☺️", subtitle: "Tags: smile",
-    match: "white smiling face #1 : smile", arg: "☺️", icon: { path: "icons/263a-fe0f.svg" },
-  };
-  const items = [ARROW_SPACED, LIGHTNING, UNICODE_Z, multiCodePoint];
-  const cases: CustomTagsMap[] = [
-    {},
-    {
-      "↖": { add: ["diagonal"], remove: ["arrow"] },
-      "⚡": { add: ["quickbolt"], remove: ["danger"] },
-      "ž": { add: ["czech"], remove: [] },
-      "☺️": { add: ["happy"], remove: ["smile"] },
-    },
-  ];
-  for (const overrides of cases) {
-    const results = tags.applyCustomTags(items, overrides);
-    for (const [index, codepoints] of [[0, ["U+2196", "2196"]], [1, ["U+26A1", "26A1"]], [2, ["U+017E", "017E"]], [3, ["U+263A", "263A", "U+FE0F", "FE0F"]]] as const) {
-      assert.ok(results[index].match.includes(items[index].arg));
-      for (const codepoint of codepoints) assert.ok(results[index].match.includes(codepoint), codepoint);
-    }
+test("list returns catalog items matching both no-arg and explicit list subcommand", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "emoji-search-list-"));
+  const env = { ...process.env, EMOJI_SEARCH_CUSTOM_TAGS_PATH: path.join(dir, "custom-tags.json") };
+  try {
+    const noArg = JSON.parse(runBin([], env)) as { items: CatalogItem[] };
+    const explicit = JSON.parse(runBin(["list"], env)) as { items: CatalogItem[] };
+    assert.ok(explicit.items.length > 4000);
+    assert.deepEqual(noArg, explicit);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("buildTagEditorItems lists tags with alt-remove mods, supports adding, and shows reset", () => {
-  const custom: CustomTagsMap = { "⚡": { add: ["fast"], remove: [] } };
-
-  const emptyView = tags.buildTagEditorItems(LIGHTNING, custom, "");
-  assert.equal(emptyView.items[0].valid, false);
-  assert.equal(emptyView.items[1].title, "fast");
-  assert.ok(emptyView.items[1].subtitle.startsWith("Custom tag"));
-  assert.equal(emptyView.items[1].mods?.alt?.arg, "remove:fast");
-  assert.equal(emptyView.items[emptyView.items.length - 1].arg, "reset");
-
-  const addView = tags.buildTagEditorItems(LIGHTNING, custom, "bolt, speed");
-  assert.equal(addView.items[0].valid, true);
-  assert.equal(addView.items[0].arg, "add:bolt,speed");
-
-  const dupView = tags.buildTagEditorItems(LIGHTNING, custom, "zap");
-  assert.equal(dupView.items[0].valid, false);
-  assert.ok(dupView.items.some((it) => it.title === "zap" && it.mods?.alt?.arg === "remove:zap"));
+test("unknown subcommand exits non-zero and prints Alfred-friendly error JSON", () => {
+  const result = spawnSync(binPath, ["bogus-cmd"], {
+    cwd: workflowDir,
+    encoding: "utf-8",
+  });
+  assert.notEqual(result.status, 0);
+  const parsed = JSON.parse(result.stdout) as { items: EditorItem[] };
+  assert.equal(parsed.items[0].title, "Unknown command");
+  assert.equal(parsed.items[0].valid, false);
 });
 
-test("resolveCustomTagsPath prefers explicit override, then synced alfred_preferences, then alfred_workflow_data", () => {
-  assert.equal(
-    io.resolveCustomTagsPath({ EMOJI_SEARCH_CUSTOM_TAGS_PATH: "/tmp/custom.json", alfred_preferences: "/prefs" }),
-    "/tmp/custom.json"
-  );
-  assert.equal(
-    io.resolveCustomTagsPath({ alfred_preferences: "/Users/kg/Sync/Alfred.alfredpreferences" }),
-    "/Users/kg/Sync/Alfred.alfredpreferences/workflow-data/kau.sh.alfred.emojisearch/custom-tags.json"
-  );
-  assert.equal(
-    io.resolveCustomTagsPath({ alfred_workflow_data: "/Users/kg/Data" }),
-    "/Users/kg/Data/custom-tags.json"
-  );
-});
-
-test("end-to-end JXA scripts save custom tags into synced alfred_preferences and reflect them in emoji.js", () => {
+test("end-to-end save-tags, edit-tags, and list handle add, remove, built-in overrides, and reset", () => {
   const tmpPrefs = fs.mkdtempSync(path.join(os.tmpdir(), "emoji-search-prefs-"));
-  const env = {
+  const env: NodeJS.ProcessEnv = {
     ...process.env,
     alfred_preferences: tmpPrefs,
     alfred_workflow_bundleid: "kau.sh.alfred.emojisearch",
     target_glyph: "⚡",
   };
+  const savedPath = path.join(tmpPrefs, "workflow-data", "kau.sh.alfred.emojisearch", "custom-tags.json");
 
   try {
-    // 1. Add a tag via save_tags.js
-    execFileSync("./save_tags.js", ["add:quickbolt"], { cwd: workflowDir, env, encoding: "utf-8" });
-
-    const savedPath = path.join(tmpPrefs, "workflow-data", "kau.sh.alfred.emojisearch", "custom-tags.json");
+    // 1. Add normalized, deduplicated tags (ignoring existing built-in "zap").
+    runBin(["save-tags", "add: Fast, power , zap , fast "], env);
     assert.equal(fs.existsSync(savedPath), true);
     const saved = JSON.parse(fs.readFileSync(savedPath, "utf-8"));
-    assert.deepEqual(saved["⚡"], { add: ["quickbolt"], remove: [] });
+    assert.deepEqual(saved["⚡"], { add: ["fast", "power"], remove: [] });
 
-    // 2. Verify edit_tags.js lists the new custom tag first
-    const editorOut = JSON.parse(
-      execFileSync("./edit_tags.js", [""], { cwd: workflowDir, env, encoding: "utf-8" })
-    );
-    assert.equal(editorOut.items[1].title, "quickbolt");
+    // 2. edit-tags lists custom tags first with alt-remove mods, add action, dup check, and reset.
+    const emptyView = JSON.parse(runBin(["edit-tags", ""], env)) as { items: EditorItem[] };
+    assert.equal(emptyView.items[0].valid, false);
+    assert.equal(emptyView.items[1].title, "fast");
+    assert.ok(emptyView.items[1].subtitle.startsWith("Custom tag"));
+    assert.equal(emptyView.items[1].mods?.alt?.arg, "remove:fast");
+    assert.equal(emptyView.items[2].title, "power");
+    assert.equal(emptyView.items[emptyView.items.length - 1].arg, "reset");
 
-    // 3. Verify emoji.js merges the custom tag into ⚡
-    const catalogOut = JSON.parse(
-      execFileSync("./emoji.js", [], { cwd: workflowDir, env, encoding: "utf-8", maxBuffer: 4 * 1024 * 1024 })
-    );
-    const bolt = catalogOut.items.find((it: CatalogItem) => it.arg === "⚡");
+    const addView = JSON.parse(runBin(["edit-tags", "bolt, speed"], env)) as { items: EditorItem[] };
+    assert.equal(addView.items[0].valid, true);
+    assert.equal(addView.items[0].arg, "add:bolt,speed");
+
+    const dupView = JSON.parse(runBin(["edit-tags", "zap"], env)) as { items: EditorItem[] };
+    assert.equal(dupView.items[0].valid, false);
+    assert.ok(dupView.items.some((it) => it.title === "zap" && it.mods?.alt?.arg === "remove:zap"));
+
+    // 3. Remove a custom tag and a built-in tag.
+    runBin(["save-tags", "remove:fast"], env);
+    runBin(["save-tags", "remove:danger"], env);
+    assert.deepEqual(JSON.parse(fs.readFileSync(savedPath, "utf-8"))["⚡"], {
+      add: ["power"],
+      remove: ["danger"],
+    });
+
+    // 4. Verify list reflects custom and removed built-in tags while preserving glyph/codepoints.
+    const catalogOut = JSON.parse(runBin(["list"], env)) as { items: CatalogItem[] };
+    const bolt = catalogOut.items.find((it) => it.arg === "⚡");
     assert.ok(bolt);
-    assert.ok(bolt.match.includes("quickbolt"));
-    assert.ok(bolt.subtitle.includes("quickbolt"));
+    assert.ok(bolt.subtitle.includes("power"));
+    assert.ok(!bolt.subtitle.includes("danger"));
+    assert.ok(bolt.match.startsWith("high voltage sign"));
+    assert.ok(bolt.match.includes("power"));
+    assert.ok(!bolt.match.includes("danger"));
+    assert.ok(bolt.match.includes("⚡"));
+    assert.ok(bolt.match.includes("U+26A1"));
+    assert.ok(bolt.match.includes("26A1"));
 
-    // 4. Remove the tag via save_tags.js
-    execFileSync("./save_tags.js", ["remove:quickbolt"], { cwd: workflowDir, env, encoding: "utf-8" });
-    const afterRemove = JSON.parse(fs.readFileSync(savedPath, "utf-8"));
-    assert.deepEqual(afterRemove, {});
-    // 5. Reset an existing override via save_tags.js.
-    execFileSync("./save_tags.js", ["add:quickbolt"], { cwd: workflowDir, env, encoding: "utf-8" });
-    execFileSync("./save_tags.js", ["reset"], { cwd: workflowDir, env, encoding: "utf-8" });
-    const afterReset = JSON.parse(fs.readFileSync(savedPath, "utf-8"));
-    assert.deepEqual(afterReset, {});
+    // 5. Re-adding a removed built-in tag restores it without duplicating into add.
+    runBin(["save-tags", "add:danger"], env);
+    assert.deepEqual(JSON.parse(fs.readFileSync(savedPath, "utf-8"))["⚡"], {
+      add: ["power"],
+      remove: [],
+    });
 
+    // 6. Removing the last custom tag deletes the key entirely.
+    runBin(["save-tags", "remove:power"], env);
+    assert.deepEqual(JSON.parse(fs.readFileSync(savedPath, "utf-8")), {});
+
+    // 7. Reset removes any override for the glyph.
+    runBin(["save-tags", "add:quickbolt"], env);
+    runBin(["save-tags", "reset"], env);
+    assert.deepEqual(JSON.parse(fs.readFileSync(savedPath, "utf-8")), {});
   } finally {
     fs.rmSync(tmpPrefs, { recursive: true, force: true });
+  }
+});
+
+test("list updates subtitles, match fields, and codepoints across symbols, emojis, and unicode items", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "emoji-search-types-"));
+  const savedPath = path.join(dir, "custom-tags.json");
+  fs.writeFileSync(
+    savedPath,
+    JSON.stringify({
+      "↖": { add: ["diagonal-extra"], remove: ["arrow"] },
+      "⚡": { add: ["quickbolt"], remove: ["danger"] },
+      "ž": { add: ["czech", "caron"], remove: [] },
+      "☺️": { add: ["happy"], remove: ["smile"] },
+    }),
+  );
+  const env = { ...process.env, EMOJI_SEARCH_CUSTOM_TAGS_PATH: savedPath };
+
+  try {
+    const out = JSON.parse(runBin(["list"], env)) as { items: CatalogItem[] };
+    const byArg = new Map(out.items.map((it) => [it.arg, it]));
+
+    const arrow = byArg.get("↖");
+    assert.ok(arrow);
+    assert.ok(arrow.subtitle.includes("diagonal-extra"));
+    assert.ok(arrow.match.includes("U+2196"));
+    assert.ok(arrow.match.includes("2196"));
+
+    const bolt = byArg.get("⚡");
+    assert.ok(bolt);
+    assert.ok(bolt.subtitle.includes("quickbolt"));
+    assert.ok(!bolt.subtitle.includes("danger"));
+    assert.ok(bolt.match.includes("U+26A1"));
+
+    const z = byArg.get("ž");
+    assert.ok(z);
+    assert.equal(z.subtitle, "U+017E · Latin Extended-A · Tags: czech, caron");
+    assert.ok(z.match.includes("czech caron"));
+    assert.ok(z.match.includes("U+017E"));
+    assert.ok(z.match.includes("017E"));
+
+    const smile = byArg.get("☺️");
+    if (smile) {
+      for (const cp of ["U+263A", "263A", "U+FE0F", "FE0F"]) {
+        assert.ok(smile.match.includes(cp), cp);
+      }
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("save-tags respects EMOJI_SEARCH_CUSTOM_TAGS_PATH, alfred_preferences, and alfred_workflow_data", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "emoji-search-paths-"));
+  const explicitPath = path.join(dir, "explicit.json");
+  const prefsDir = path.join(dir, "prefs");
+  const dataDir = path.join(dir, "data");
+
+  try {
+    // Explicit override wins over alfred_preferences and alfred_workflow_data.
+    runBin(["save-tags", "add:one"], {
+      ...process.env,
+      EMOJI_SEARCH_CUSTOM_TAGS_PATH: explicitPath,
+      alfred_preferences: prefsDir,
+      alfred_workflow_data: dataDir,
+      target_glyph: "⚡",
+    });
+    assert.equal(fs.existsSync(explicitPath), true);
+    assert.equal(fs.existsSync(prefsDir), false);
+    assert.equal(fs.existsSync(dataDir), false);
+
+    // alfred_preferences wins over alfred_workflow_data.
+    runBin(["save-tags", "add:two"], {
+      ...process.env,
+      EMOJI_SEARCH_CUSTOM_TAGS_PATH: "",
+      alfred_preferences: prefsDir,
+      alfred_workflow_data: dataDir,
+      alfred_workflow_bundleid: "kau.sh.alfred.emojisearch",
+      target_glyph: "⚡",
+    });
+    assert.equal(
+      fs.existsSync(path.join(prefsDir, "workflow-data", "kau.sh.alfred.emojisearch", "custom-tags.json")),
+      true,
+    );
+    assert.equal(fs.existsSync(dataDir), false);
+
+    // alfred_workflow_data is used when alfred_preferences is unset.
+    runBin(["save-tags", "add:three"], {
+      ...process.env,
+      EMOJI_SEARCH_CUSTOM_TAGS_PATH: "",
+      alfred_preferences: "",
+      alfred_workflow_data: dataDir,
+      target_glyph: "⚡",
+    });
+    assert.equal(fs.existsSync(path.join(dataDir, "custom-tags.json")), true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
@@ -285,9 +251,7 @@ test("tag entry points ignore a selected glyph missing from the catalog", () => 
   };
 
   try {
-    const editor = JSON.parse(
-      execFileSync("./edit_tags.js", [""], { cwd: workflowDir, env, encoding: "utf-8" })
-    );
+    const editor = JSON.parse(runBin(["edit-tags", ""], env));
     assert.deepEqual(editor.items, [
       {
         title: "No emoji selected",
@@ -296,11 +260,7 @@ test("tag entry points ignore a selected glyph missing from the catalog", () => 
       },
     ]);
 
-    const output = execFileSync("./save_tags.js", ["add:quickbolt"], {
-      cwd: workflowDir,
-      env,
-      encoding: "utf-8",
-    });
+    const output = runBin(["save-tags", "add:quickbolt"], env);
     assert.deepEqual(JSON.parse(output), { alfredworkflow: { arg: "", variables: { tag_error: "" } } });
     assert.equal(fs.existsSync(savedPath), false);
   } finally {
@@ -308,18 +268,7 @@ test("tag entry points ignore a selected glyph missing from the catalog", () => 
   }
 });
 
-// Alfred hides Run Script errors, so save_tags.js reports failures to the editor instead.
-function saveTagsError(env: NodeJS.ProcessEnv): string {
-  const result = spawnSync("./save_tags.js", ["add:quickbolt"], {
-    cwd: workflowDir,
-    env,
-    encoding: "utf-8",
-  });
-  assert.equal(result.status, 0, result.stderr);
-  return JSON.parse(result.stdout).alfredworkflow.variables.tag_error;
-}
-
-test("save_tags.js refuses malformed or unsupported saved data without changing its bytes", () => {
+test("save-tags refuses malformed or unsupported saved data without changing its bytes", () => {
   const invalidFiles = [
     '{"saved":{"add":["kept"],"remove":[]},"broken":',
     "",
@@ -348,7 +297,7 @@ test("save_tags.js refuses malformed or unsupported saved data without changing 
   }
 });
 
-test("save_tags.js refuses unreadable saved data without replacing it", () => {
+test("save-tags refuses unreadable saved data without replacing it", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "emoji-search-unreadable-tags-"));
   const savedPath = path.join(dir, "custom-tags.json");
   const original = '{"saved":{"add":["kept"],"remove":[]}}';
@@ -373,7 +322,7 @@ test("save_tags.js refuses unreadable saved data without replacing it", () => {
   }
 });
 
-test("save_tags.js preserves unrelated overrides when adding to a valid file", () => {
+test("save-tags preserves unrelated overrides and sorts keys in UTF-16 order", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "emoji-search-valid-tags-"));
   const savedPath = path.join(dir, "custom-tags.json");
   const existing = { "🧪": { add: ["favorite"], remove: [] } };
@@ -385,11 +334,45 @@ test("save_tags.js preserves unrelated overrides when adding to a valid file", (
   };
 
   try {
-    execFileSync("./save_tags.js", ["add:quickbolt"], { cwd: workflowDir, env, encoding: "utf-8" });
-    assert.deepEqual(JSON.parse(fs.readFileSync(savedPath, "utf-8")), {
-      "🧪": { add: ["favorite"], remove: [] },
+    runBin(["save-tags", "add:quickbolt"], env);
+    const raw = fs.readFileSync(savedPath, "utf-8");
+    const parsed = JSON.parse(raw);
+    assert.deepEqual(parsed, {
       "⚡": { add: ["quickbolt"], remove: [] },
+      "🧪": { add: ["favorite"], remove: [] },
     });
+    assert.deepEqual(Object.keys(parsed), ["⚡", "🧪"]);
+    assert.equal(raw, JSON.stringify(parsed, null, 2) + "\n");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a broken custom tags file is shown in Alfred instead of failing silently", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "emoji-search-broken-tags-"));
+  const savedPath = path.join(dir, "custom-tags.json");
+  fs.writeFileSync(savedPath, "{ not json");
+  const env = { ...process.env, EMOJI_SEARCH_CUSTOM_TAGS_PATH: savedPath, target_glyph: "⚡" };
+
+  try {
+    // Search still lists every emoji, with the problem at the top.
+    const search = JSON.parse(runBin(["list"], env));
+    assert.equal(search.items[0].title, "Custom tags could not be loaded");
+    assert.equal(search.items[0].valid, false);
+    assert.ok(search.items.some((item: CatalogItem) => item.arg === "⚡"));
+
+    // A failed save reports its reason, and the editor shows it.
+    const saved = JSON.parse(runBin(["save-tags", "add:quickbolt"], env));
+    assert.equal(saved.alfredworkflow.variables.tag_error, "Invalid custom tags file");
+    const editor = JSON.parse(
+      runBin(["edit-tags", ""], { ...env, tag_error: saved.alfredworkflow.variables.tag_error }),
+    );
+    assert.deepEqual(editor.items[0], {
+      title: "Could not save tags",
+      subtitle: "Invalid custom tags file",
+      valid: false,
+    });
+    assert.equal(fs.readFileSync(savedPath, "utf-8"), "{ not json");
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -492,31 +475,6 @@ test("render-symbol-icons writes valid symbol and Unicode PNGs to the requested 
     const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
     assert.deepEqual(fs.readFileSync(path.join(outputDir, "symbol-2196.png")).subarray(0, 8), pngSignature);
     assert.deepEqual(fs.readFileSync(path.join(outputDir, "unicode-017E.png")).subarray(0, 8), pngSignature);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test("a broken custom tags file is shown in Alfred instead of failing silently", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "emoji-search-broken-tags-"));
-  const savedPath = path.join(dir, "custom-tags.json");
-  fs.writeFileSync(savedPath, "{ not json");
-  const env = { ...process.env, EMOJI_SEARCH_CUSTOM_TAGS_PATH: savedPath, target_glyph: "⚡" };
-  const run = (script: string, args: string[], extra = {}) =>
-    execFileSync(script, args, { cwd: workflowDir, env: { ...env, ...extra }, encoding: "utf-8", maxBuffer: 4 * 1024 * 1024 });
-  try {
-    // Search still lists every emoji, with the problem at the top.
-    const search = JSON.parse(run("./emoji.js", []));
-    assert.equal(search.items[0].title, "Custom tags could not be loaded");
-    assert.equal(search.items[0].valid, false);
-    assert.ok(search.items.some((item: CatalogItem) => item.arg === "⚡"));
-
-    // A failed save reports its reason, and the editor shows it.
-    const saved = JSON.parse(run("./save_tags.js", ["add:quickbolt"]));
-    assert.equal(saved.alfredworkflow.variables.tag_error, "Invalid custom tags file");
-    const editor = JSON.parse(run("./edit_tags.js", [""], { tag_error: saved.alfredworkflow.variables.tag_error }));
-    assert.deepEqual(editor.items[0], { title: "Could not save tags", subtitle: "Invalid custom tags file", valid: false });
-    assert.equal(fs.readFileSync(savedPath, "utf-8"), "{ not json");
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

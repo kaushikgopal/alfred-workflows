@@ -183,17 +183,17 @@
 				<key>runningsubtext</key>
 				<string>Loading Emojis...</string>
 				<key>script</key>
-				<string></string>
+				<string>exec ./bin/emoji-search list</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
-				<string>./emoji.js</string>
+				<string></string>
 				<key>subtext</key>
 				<string></string>
 				<key>title</key>
 				<string>Emoji Search</string>
 				<key>type</key>
-				<integer>8</integer>
+				<integer>11</integer>
 				<key>withspace</key>
 				<true/>
 			</dict>
@@ -333,7 +333,7 @@
 				<key>imageaspect</key>
 				<integer>2</integer>
 				<key>inputfile</key>
-				<string>./emoji.js</string>
+				<string>./bin/emoji-search</string>
 				<key>inputtype</key>
 				<integer>1</integer>
 				<key>loadingtext</key>
@@ -400,17 +400,17 @@
 				<key>runningsubtext</key>
 				<string>Loading tags...</string>
 				<key>script</key>
-				<string></string>
+				<string>exec ./bin/emoji-search edit-tags "$1"</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
-				<string>./edit_tags.js</string>
+				<string></string>
 				<key>subtext</key>
 				<string>Type to add tag(s), ⌥↵ on a tag to remove</string>
 				<key>title</key>
 				<string>Manage Emoji Tags</string>
 				<key>type</key>
-				<integer>8</integer>
+				<integer>11</integer>
 				<key>withspace</key>
 				<true/>
 			</dict>
@@ -429,13 +429,13 @@
 				<key>escaping</key>
 				<integer>102</integer>
 				<key>script</key>
-				<string></string>
+				<string>exec ./bin/emoji-search save-tags "$1"</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
-				<string>./save_tags.js</string>
+				<string></string>
 				<key>type</key>
-				<integer>8</integer>
+				<integer>11</integer>
 			</dict>
 			<key>type</key>
 			<string>alfred.workflow.action.script</string>
@@ -619,7 +619,7 @@ Configure the Hotkey for faster triggering.
 	<key>variablesdontexport</key>
 	<array/>
 	<key>version</key>
-	<string>26.3</string>
+	<string>26.4</string>
 	<key>webaddress</key>
 	<string>https://github.com/kaushikgopal/alfred-workflows/tree/master/emoji-search</string>
 </dict>

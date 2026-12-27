@@ -1,3 +1,3 @@
 #!/bin/sh
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-exec /bin/sh "${SCRIPT_DIR}/../../bin/run_node.sh" "${SCRIPT_DIR}/../../bin/ui_bridge.ts" "$@"
+case "$0" in */*) d="${0%/*}" ;; *) d="." ;; esac
+exec "$d/../../bin/app-uninstaller" ui "$@"

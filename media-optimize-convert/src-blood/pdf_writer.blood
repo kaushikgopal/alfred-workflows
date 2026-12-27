@@ -1,0 +1,797 @@
+namespace media_optimize_convert;
+
+pub const MAX_PAGE_PT: f64 = 792.0;
+
+@derive(Copy, Eq)
+pub struct JpegHeader {
+    pub width: u64,
+    pub height: u64,
+    pub bits_per_component: u8,
+    pub components: u8,
+}
+
+pub struct JpegInfo {
+    pub width: u64,
+    pub height: u64,
+    pub bits_per_component: u8,
+    pub components: u8,
+    pub sof_marker: u8,
+    pub orientation: u8,
+    pub icc_profile: Option<Vec<u8>>,
+}
+
+pub enum PdfColorSpace {
+    Device {
+        components: u8,
+        icc: Option<Vec<u8>>,
+    },
+    Indexed {
+        palette: Vec<u8>,
+        entries: u64,
+        icc: Option<Vec<u8>>,
+    },
+}
+
+pub struct PdfImageStream {
+    pub data: Vec<u8>,
+    pub filter: str,
+    pub bits_per_component: u8,
+    pub decode_parms: Option<str>,
+}
+
+pub struct PdfImagePage {
+    pub width: u64,
+    pub height: u64,
+    pub color_space: PdfColorSpace,
+    pub image: PdfImageStream,
+    pub decode: Option<str>,
+    pub soft_mask: Option<PdfImageStream>,
+    pub orientation: u8,
+}
+
+fn is_sof_marker(m: u8) -> bool {
+    match m {
+        0xc0u8 | 0xc1u8 | 0xc2u8 | 0xc3u8 | 0xc5u8 | 0xc6u8 | 0xc7u8 | 0xc9u8 | 0xcau8 | 0xcbu8 | 0xcdu8 | 0xceu8 | 0xcfu8 => true,
+        _ => false,
+    }
+}
+
+fn is_pdf_safe_sof(m: u8) -> bool {
+    m == 0xc0u8 || m == 0xc1u8 || m == 0xc2u8
+}
+
+fn u16_be(b: [u8], off: u64) -> u64 {
+    (b[off].to_u64() << 8) | b[off + 1].to_u64()
+}
+
+fn u16_le(b: [u8], off: u64) -> u64 {
+    b[off].to_u64() | (b[off + 1].to_u64() << 8)
+}
+
+fn u32_be(b: [u8], off: u64) -> u64 {
+    (b[off].to_u64() << 24) | (b[off + 1].to_u64() << 16) | (b[off + 2].to_u64() << 8) | b[off + 3].to_u64()
+}
+
+fn u32_le(b: [u8], off: u64) -> u64 {
+    b[off].to_u64() | (b[off + 1].to_u64() << 8) | (b[off + 2].to_u64() << 16) | (b[off + 3].to_u64() << 24)
+}
+
+fn read_exif_orientation(seg: [u8]) -> u8 {
+    if seg.len() < 14 {
+        return 1u8
+    }
+    if seg[0] != 'E' || seg[1] != 'x' || seg[2] != 'i' || seg[3] != 'f' || seg[4] != 0u8 || seg[5] != 0u8 {
+        return 1u8
+    }
+    let tiff = seg[6..seg.len()]
+    let le = if tiff[0] == 'I' && tiff[1] == 'I' {
+        true
+    } else if tiff[0] == 'M' && tiff[1] == 'M' {
+        false
+    } else {
+        return 1u8
+    }
+    let magic = if le { u16_le(tiff, 2) } else { u16_be(tiff, 2) }
+    if magic != 42 {
+        return 1u8
+    }
+    let ifd = if le { u32_le(tiff, 4) } else { u32_be(tiff, 4) }
+    if ifd + 2 > tiff.len() {
+        return 1u8
+    }
+    let count = if le { u16_le(tiff, ifd) } else { u16_be(tiff, ifd) }
+    for i in 0u64..count {
+        let entry = ifd + 2 + i * 12
+        if entry + 12 > tiff.len() {
+            return 1u8
+        }
+        let tag = if le { u16_le(tiff, entry) } else { u16_be(tiff, entry) }
+        if tag == 0x0112u64 {
+            let val = if le { u16_le(tiff, entry + 8) } else { u16_be(tiff, entry + 8) }
+            if val >= 1 && val <= 8 {
+                return val.to_u8()
+            }
+            return 1u8
+        }
+    }
+    1u8
+}
+
+fn is_icc_header(body: [u8]) -> bool {
+    if body.len() <= 14 {
+        return false
+    }
+    body[0] == 'I' && body[1] == 'C' && body[2] == 'C' && body[3] == '_' && body[4] == 'P' && body[5] == 'R' && body[6] == 'O' && body[7] == 'F' && body[8] == 'I' && body[9] == 'L' && body[10] == 'E' && body[11] == 0u8
+}
+
+struct IccChunk {
+    seq: u8,
+    data: Vec<u8>,
+}
+
+pub fn parse_jpeg_info(buf: [u8]) -> Option<JpegInfo> {
+    if buf.len() < 4 || buf[0] != 0xffu8 || buf[1] != 0xd8u8 {
+        return .None
+    }
+    let orientation: u8 = 1u8
+    let icc_chunks: Vec<IccChunk> = []
+    let found_sof = false
+    let sof_marker: u8 = 0u8
+    let width: u64 = 0
+    let height: u64 = 0
+    let bpc: u8 = 0
+    let components: u8 = 0
+
+    let pos: u64 = 2
+    while pos < buf.len() {
+        if buf[pos] != 0xffu8 {
+            break
+        }
+        while pos < buf.len() && buf[pos] == 0xffu8 {
+            pos += 1
+        }
+        if pos >= buf.len() {
+            break
+        }
+        let marker = buf[pos]
+        pos += 1
+        if marker == 0x00u8 || marker == 0x01u8 || (marker >= 0xd0u8 && marker <= 0xd8u8) {
+            continue
+        }
+        if marker == 0xd9u8 || marker == 0xdau8 {
+            break
+        }
+        if pos + 2 > buf.len() {
+            break
+        }
+        let seg_len = u16_be(buf, pos)
+        if seg_len < 2 || pos + seg_len > buf.len() {
+            break
+        }
+        let body = buf[(pos + 2)..(pos + seg_len)]
+        if is_sof_marker(marker) && !found_sof {
+            if body.len() < 6 {
+                return .None
+            }
+            bpc = body[0]
+            height = u16_be(body, 1)
+            width = u16_be(body, 3)
+            components = body[5]
+            if width == 0 || height == 0 {
+                return .None
+            }
+            sof_marker = marker
+            found_sof = true
+        } else if marker == 0xe1u8 && orientation == 1u8 {
+            orientation = read_exif_orientation(body)
+        } else if marker == 0xe2u8 && is_icc_header(body) {
+            let seq = body[12]
+            let slice = body[14..body.len()]
+            let chunk = std.bytes.Bytes.with_capacity(slice.len())
+            chunk.push_bytes(slice)
+            icc_chunks.push(IccChunk { seq, data: std.bytes.Bytes.into_vec(move chunk) })
+        }
+        pos += seg_len
+    }
+
+    if !found_sof {
+        return .None
+    }
+
+    let icc_profile: Option<Vec<u8>> = if icc_chunks.is_empty() {
+        .None
+    } else {
+        icc_chunks.sort_by { a, b =>
+            if a.seq < b.seq {
+                .Less
+            } else if a.seq > b.seq {
+                .Greater
+            } else {
+                .Equal
+            }
+        }
+        let out = std.bytes.Bytes.new()
+        for c in icc_chunks {
+            out.push_bytes(c.data.view_of())
+        }
+        .Some(std.bytes.Bytes.into_vec(move out))
+    }
+
+    .Some(JpegInfo {
+        width,
+        height,
+        bits_per_component: bpc,
+        components,
+        sof_marker,
+        orientation,
+        icc_profile,
+    })
+}
+
+pub fn parse_jpeg_header(buf: [u8]) -> Option<JpegHeader> {
+    match parse_jpeg_info(buf) {
+        .Some(info) => .Some(JpegHeader {
+            width: info.width,
+            height: info.height,
+            bits_per_component: info.bits_per_component,
+            components: info.components,
+        }),
+        .None => .None,
+    }
+}
+
+pub fn pdf_image_from_jpeg(buf: Vec<u8>) -> Option<PdfImagePage> {
+    let info = match parse_jpeg_info(buf.view_of()) {
+        .Some(i) => i,
+        .None => return .None,
+    }
+    if !is_pdf_safe_sof(info.sof_marker) || info.bits_per_component != 8u8 {
+        return .None
+    }
+    if info.components != 1u8 && info.components != 3u8 && info.components != 4u8 {
+        return .None
+    }
+    let icc: Option<Vec<u8>> = if info.components != 4u8 { info.icc_profile } else { .None }
+    let decode: Option<str> = if info.components == 4u8 { .Some("[1 0 1 0 1 0 1 0]") } else { .None }
+    let orient = if info.orientation >= 1u8 && info.orientation <= 8u8 { info.orientation } else { 1u8 }
+    .Some(PdfImagePage {
+        width: info.width,
+        height: info.height,
+        color_space: .Device { components: info.components, icc },
+        image: PdfImageStream {
+            data: buf.clone(),
+            filter: "DCTDecode",
+            bits_per_component: 8u8,
+            decode_parms: .None,
+        },
+        decode,
+        soft_mask: .None,
+        orientation: orient,
+    })
+}
+
+fn paeth_predictor(a: i32, b: i32, c: i32) -> i32 {
+    let p = a + b - c
+    let pa = if p >= a { p - a } else { a - p }
+    let pb = if p >= b { p - b } else { b - p }
+    let pc = if p >= c { p - c } else { c - p }
+    if pa <= pb && pa <= pc {
+        a
+    } else if pb <= pc {
+        b
+    } else {
+        c
+    }
+}
+
+fn unfilter_png(data: [u8], height: u64, row_bytes: u64, bpp: u64) -> Option<Vec<u8>> {
+    let total = height * row_bytes
+    let out = Vec.filled<u8>(total, 0u8)
+    let src: u64 = 0
+    for y in 0u64..height {
+        if src + 1 + row_bytes > data.len() {
+            return .None
+        }
+        let filter = data[src]
+        src += 1
+        let row = y * row_bytes
+        for x in 0u64..row_bytes {
+            let raw = data[src + x].to_i32()
+            let left = if x >= bpp { out[row + x - bpp].to_i32() } else { 0i32 }
+            let up = if y > 0 { out[(row - row_bytes) + x].to_i32() } else { 0i32 }
+            let up_left = if y > 0 && x >= bpp { out[(row - row_bytes) + x - bpp].to_i32() } else { 0i32 }
+            let val = if filter == 0u8 {
+                raw
+            } else if filter == 1u8 {
+                raw + left
+            } else if filter == 2u8 {
+                raw + up
+            } else if filter == 3u8 {
+                raw + ((left + up) >> 1)
+            } else if filter == 4u8 {
+                raw + paeth_predictor(left, up, up_left)
+            } else {
+                return .None
+            }
+            out[row + x] = (val & 255i32).to_u8()
+        }
+        src += row_bytes
+    }
+    .Some(out)
+}
+
+fn filter_png_rows(raw: [u8], height: u64, row_bytes: u64, bpp: u64) -> Vec<u8> {
+    let out = Vec.filled<u8>(height * (row_bytes + 1), 0u8)
+    let candidate = Vec.filled<u8>(row_bytes, 0u8)
+    for y in 0u64..height {
+        let row = y * row_bytes
+        let dst = y * (row_bytes + 1)
+        let best_score: u64 = std.u64.MAX
+        for filter in 0u8..5u8 {
+            let score: u64 = 0
+            for x in 0u64..row_bytes {
+                let cur = raw[row + x].to_i32()
+                let left = if x >= bpp { raw[row + x - bpp].to_i32() } else { 0i32 }
+                let up = if y > 0 { raw[(row - row_bytes) + x].to_i32() } else { 0i32 }
+                let up_left = if y > 0 && x >= bpp { raw[(row - row_bytes) + x - bpp].to_i32() } else { 0i32 }
+                let val = if filter == 0u8 {
+                    cur
+                } else if filter == 1u8 {
+                    cur - left
+                } else if filter == 2u8 {
+                    cur - up
+                } else if filter == 3u8 {
+                    cur - ((left + up) >> 1)
+                } else {
+                    cur - paeth_predictor(left, up, up_left)
+                }
+                let byte = (val & 255i32).to_u8()
+                candidate[x] = byte
+                score += if byte < 128u8 { byte.to_u64() } else { 256u64 - byte.to_u64() }
+            }
+            if score < best_score {
+                best_score = score
+                out[dst] = filter
+                for x in 0u64..row_bytes {
+                    out[dst + 1 + x] = candidate[x]
+                }
+            }
+        }
+    }
+    out
+}
+
+fn predictor_parms(colors: u64, bpc: u8, columns: u64) -> str {
+    "<< /Predictor 15 /Colors $colors /BitsPerComponent $bpc /Columns $columns >>"
+}
+
+fn flate_stream(raw: [u8], width: u64, height: u64, channels: u64, depth: u8) -> PdfImageStream {
+    let bpp_raw = (channels * depth.to_u64()) / 8
+    let bpp = if bpp_raw < 1 { 1u64 } else { bpp_raw }
+    let row_bytes = (width * channels * depth.to_u64()) / 8
+    let filtered = filter_png_rows(raw, height, row_bytes, bpp)
+    let compressed = std.compress.deflate.deflate_zlib_level(filtered.view_of(), 9u8)
+    PdfImageStream {
+        data: compressed,
+        filter: "FlateDecode",
+        bits_per_component: depth,
+        decode_parms: .Some(predictor_parms(channels, depth, width)),
+    }
+}
+
+fn is_valid_simple_depth(d: u8) -> bool {
+    d == 1u8 || d == 2u8 || d == 4u8 || d == 8u8 || d == 16u8
+}
+
+fn is_valid_palette_depth(d: u8) -> bool {
+    d == 1u8 || d == 2u8 || d == 4u8 || d == 8u8
+}
+
+fn is_png_signature(b: [u8]) -> bool {
+    if b.len() < 33 {
+        return false
+    }
+    b[0] == 0x89u8 && b[1] == 0x50u8 && b[2] == 0x4eu8 && b[3] == 0x47u8 && b[4] == 0x0du8 && b[5] == 0x0au8 && b[6] == 0x1au8 && b[7] == 0x0au8
+}
+
+fn chunk_is(b: [u8], off: u64, c0: u8, c1: u8, c2: u8, c3: u8) -> bool {
+    b[off] == c0 && b[off + 1] == c1 && b[off + 2] == c2 && b[off + 3] == c3
+}
+
+pub fn pdf_image_from_png(buf: [u8]) -> Option<PdfImagePage> {
+    if !is_png_signature(buf) {
+        return .None
+    }
+    let width: u64 = 0
+    let height: u64 = 0
+    let depth: u8 = 0u8
+    let color_type: i32 = -1i32
+    let interlace: u8 = 0u8
+    let palette: Option<Vec<u8>> = .None
+    let has_trns = false
+    let icc: Option<Vec<u8>> = .None
+    let idat = std.bytes.Bytes.new()
+
+    let pos: u64 = 8
+    while pos + 8 <= buf.len() {
+        let length = u32_be(buf, pos)
+        let start = pos + 8
+        let end = start + length
+        if end + 4 > buf.len() {
+            return .None
+        }
+        let chunk = buf[start..end]
+        if chunk_is(buf, pos + 4, 'I', 'H', 'D', 'R') && chunk.len() >= 13 {
+            width = u32_be(chunk, 0)
+            height = u32_be(chunk, 4)
+            depth = chunk[8]
+            color_type = chunk[9].to_i32()
+            interlace = chunk[12]
+        } else if chunk_is(buf, pos + 4, 'P', 'L', 'T', 'E') {
+            let p = std.bytes.Bytes.with_capacity(chunk.len())
+            p.push_bytes(chunk)
+            palette = .Some(std.bytes.Bytes.into_vec(move p))
+        } else if chunk_is(buf, pos + 4, 't', 'R', 'N', 'S') {
+            has_trns = true
+        } else if chunk_is(buf, pos + 4, 'i', 'C', 'C', 'P') {
+            let nul: Option<u64> = .None
+            for i in 0u64..chunk.len() {
+                if chunk[i] == 0u8 {
+                    nul = .Some(i)
+                    break
+                }
+            }
+            if nul is .Some(z) && z > 0 && z + 2 <= chunk.len() {
+                let zdata = chunk[(z + 2)..chunk.len()]
+                let opts = std.compress.deflate.Options.default()
+                match (try std.compress.deflate.inflate_zlib(zdata, opts)) {
+                    .Ok(inf) => icc = .Some(move inf),
+                    .Err(_) => icc = .None,
+                }
+            }
+        } else if chunk_is(buf, pos + 4, 'I', 'D', 'A', 'T') {
+            idat.push_bytes(chunk)
+        } else if chunk_is(buf, pos + 4, 'I', 'E', 'N', 'D') {
+            break
+        }
+        pos = end + 4
+    }
+
+    if width == 0 || height == 0 || idat.is_empty() || interlace != 0u8 || has_trns {
+        return .None
+    }
+    let compressed = std.bytes.Bytes.into_vec(move idat)
+
+    if color_type == 0i32 || color_type == 2i32 {
+        let components: u8 = if color_type == 0i32 { 1u8 } else { 3u8 }
+        if !is_valid_simple_depth(depth) {
+            return .None
+        }
+        return .Some(PdfImagePage {
+            width,
+            height,
+            color_space: .Device { components, icc },
+            image: PdfImageStream {
+                data: move compressed,
+                filter: "FlateDecode",
+                bits_per_component: depth,
+                decode_parms: .Some(predictor_parms(components.to_u64(), depth, width)),
+            },
+            decode: .None,
+            soft_mask: .None,
+            orientation: 1u8,
+        })
+    }
+
+    if color_type == 3i32 {
+        let pal = match move palette {
+            .Some(p) => p,
+            .None => return .None,
+        }
+        if pal.len() % 3 != 0 || !is_valid_palette_depth(depth) {
+            return .None
+        }
+        let entries = pal.len() / 3
+        return .Some(PdfImagePage {
+            width,
+            height,
+            color_space: .Indexed { palette: move pal, entries, icc },
+            image: PdfImageStream {
+                data: move compressed,
+                filter: "FlateDecode",
+                bits_per_component: depth,
+                decode_parms: .Some(predictor_parms(1u64, depth, width)),
+            },
+            decode: .None,
+            soft_mask: .None,
+            orientation: 1u8,
+        })
+    }
+
+    if color_type != 4i32 && color_type != 6i32 {
+        return .None
+    }
+    if depth != 8u8 && depth != 16u8 {
+        return .None
+    }
+    let channels: u64 = if color_type == 4i32 { 2u64 } else { 4u64 }
+    let color_channels = channels - 1u64
+    let sample_bytes = depth.to_u64() / 8u64
+    let pixel_bytes = channels * sample_bytes
+    let row_bytes = width * pixel_bytes
+
+    let opts = std.compress.deflate.Options.default()
+    let inflated = match (try std.compress.deflate.inflate_zlib(compressed.view_of(), opts)) {
+        .Ok(inf) => inf,
+        .Err(_) => return .None,
+    }
+    let raw = match unfilter_png(inflated.view_of(), height, row_bytes, pixel_bytes) {
+        .Some(r) => r,
+        .None => return .None,
+    }
+
+    let color_pixel_bytes = color_channels * sample_bytes
+    let color_raw = Vec.filled<u8>(width * height * color_pixel_bytes, 0u8)
+    let alpha_raw = Vec.filled<u8>(width * height * sample_bytes, 0u8)
+    let opaque = true
+    let total_px = width * height
+    for px in 0u64..total_px {
+        let src_base = px * pixel_bytes
+        let c_base = px * color_pixel_bytes
+        let a_base = px * sample_bytes
+        for b in 0u64..color_pixel_bytes {
+            color_raw[c_base + b] = raw[src_base + b]
+        }
+        for b in 0u64..sample_bytes {
+            let av = raw[src_base + color_pixel_bytes + b]
+            alpha_raw[a_base + b] = av
+            if av != 0xffu8 {
+                opaque = false
+            }
+        }
+    }
+
+    let dev_comp: u8 = if color_channels == 1u64 { 1u8 } else { 3u8 }
+    let img_stream = flate_stream(color_raw.view_of(), width, height, color_channels, depth)
+    let smask: Option<PdfImageStream> = if opaque {
+        .None
+    } else {
+        .Some(flate_stream(alpha_raw.view_of(), width, height, 1u64, depth))
+    }
+
+    .Some(PdfImagePage {
+        width,
+        height,
+        color_space: .Device { components: dev_comp, icc },
+        image: img_stream,
+        decode: .None,
+        soft_mask: smask,
+        orientation: 1u8,
+    })
+}
+
+pub fn compute_page_dimensions_pt(width_px: u64, height_px: u64, max_page_pt: f64) -> (f64, f64) {
+    let wf = width_px.to_f64()
+    let hf = height_px.to_f64()
+    let longest = if wf > hf { wf } else { hf }
+    if longest <= max_page_pt {
+        return (wf, hf)
+    }
+    let scale = max_page_pt / longest
+    let wp = std.f64.round(wf * scale * 100.0) / 100.0
+    let hp = std.f64.round(hf * scale * 100.0) / 100.0
+    (wp, hp)
+}
+
+pub fn orientation_matrix(orientation: u8, w: f64, h: f64) -> (f64, f64, f64, f64, f64, f64) {
+    match orientation {
+        2u8 => (-w, 0.0, 0.0, h, w, 0.0),
+        3u8 => (-w, 0.0, 0.0, -h, w, h),
+        4u8 => (w, 0.0, 0.0, -h, 0.0, h),
+        5u8 => (0.0, -h, -w, 0.0, w, h),
+        6u8 => (0.0, -h, w, 0.0, 0.0, h),
+        7u8 => (0.0, h, w, 0.0, 0.0, 0.0),
+        8u8 => (0.0, h, -w, 0.0, w, 0.0),
+        _ => (w, 0.0, 0.0, h, 0.0, 0.0),
+    }
+}
+
+fn device_name(components: u8) -> str {
+    if components == 1u8 {
+        "/DeviceGray"
+    } else if components == 4u8 {
+        "/DeviceCMYK"
+    } else {
+        "/DeviceRGB"
+    }
+}
+
+fn pdf_number(value: f64) -> str {
+    let rounded = std.f64.round(value * 100.0) / 100.0
+    let s: str = ""
+    std.text.push_f64_trimmed(mut s, rounded, 2)
+    s
+}
+
+fn push_hex_bytes(mut out: std.bytes.Bytes, data: [u8]) {
+    let hex_digits: [u8] = "0123456789abcdef"
+    for b in data {
+        let hi = (b >> 4).to_u64()
+        let lo = (b & 15u8).to_u64()
+        out.push_byte(hex_digits[hi])
+        out.push_byte(hex_digits[lo])
+    }
+}
+
+struct PdfObjBytes {
+    prefix: str,
+    data: Option<Vec<u8>>,
+    suffix: str,
+}
+
+fn make_stream_obj(dict: str, data: [u8]) -> PdfObjBytes {
+    let d = std.bytes.Bytes.with_capacity(data.len())
+    d.push_bytes(data)
+    let space = if dict.is_empty() { "" } else { "$dict " }
+    PdfObjBytes {
+        prefix: "<< ${space}/Length ${data.len()} >>\nstream\n",
+        data: .Some(std.bytes.Bytes.into_vec(move d)),
+        suffix: "\nendstream",
+    }
+}
+
+fn image_dict(stream: PdfImageStream) -> str {
+    let parms = match stream.decode_parms {
+        .Some(p) => " /DecodeParms $p",
+        .None => "",
+    }
+    "/Type /XObject /Subtype /Image /BitsPerComponent ${stream.bits_per_component} /Filter /${stream.filter}$parms"
+}
+
+fn page_stream_bytes_total(page: PdfImagePage) -> u64 {
+    let mask_len = match page.soft_mask {
+        .Some(m) => m.data.len(),
+        .None => 0u64,
+    }
+    page.image.data.len() + mask_len
+}
+
+pub fn pdf_page_stream_bytes(page: PdfImagePage) -> u64 {
+    page_stream_bytes_total(page)
+}
+
+fn push_icc_ref(mut objects: Vec<PdfObjBytes>, components: u8, icc: Option<Vec<u8>>) -> Option<str> {
+    match icc {
+        .None => .None,
+        .Some(icc_bytes) => {
+            let id = objects.len() + 1
+            let dev = device_name(components)
+            objects.push(make_stream_obj("/N $components /Alternate $dev", icc_bytes.view_of()))
+            .Some("[/ICCBased $id 0 R]")
+        },
+    }
+}
+
+pub fn build_pdf_from_images(pages: [PdfImagePage]) -> Vec<u8> {
+    let objects: Vec<PdfObjBytes> = []
+    // Reserve catalog (1) and pages (2)
+    objects.push(PdfObjBytes { prefix: "", data: .None, suffix: "" })
+    objects.push(PdfObjBytes { prefix: "", data: .None, suffix: "" })
+    let page_ids: Vec<u64> = []
+    let needs_pdf15 = false
+
+    for page in pages {
+        if page.image.bits_per_component == 16u8 {
+            needs_pdf15 = true
+        }
+        if page.soft_mask is .Some(sm) {
+            if sm.bits_per_component == 16u8 {
+                needs_pdf15 = true
+            }
+        }
+
+        let color_space = match page.color_space {
+            .Indexed { palette, entries, icc } => {
+                let base = push_icc_ref(mut objects, 3u8, icc) ?? "/DeviceRGB"
+                let last_idx = if entries > 0 { entries - 1 } else { 0 }
+                let hex_buf = std.bytes.Bytes.with_capacity(palette.len() * 2)
+                push_hex_bytes(mut hex_buf, palette.view_of())
+                let hex_s = match (try hex_buf.to_str()) {
+                    .Ok(s) => s,
+                    .Err(_) => "",
+                }
+                "[/Indexed $base $last_idx <$hex_s>]"
+            },
+            .Device { components, icc } => {
+                push_icc_ref(mut objects, components, icc) ?? device_name(components)
+            },
+        }
+
+        let smask_ref = match page.soft_mask {
+            .None => "",
+            .Some(sm) => {
+                let sid = objects.len() + 1
+                let dict = "${image_dict(sm)} /Width ${page.width} /Height ${page.height} /ColorSpace /DeviceGray"
+                objects.push(make_stream_obj(dict, sm.data.view_of()))
+                " /SMask $sid 0 R"
+            },
+        }
+
+        let image_id = objects.len() + 1
+        let decode_s = match page.decode {
+            .Some(d) => " /Decode $d",
+            .None => "",
+        }
+        let img_dict = "${image_dict(page.image)} /Width ${page.width} /Height ${page.height} /ColorSpace $color_space$decode_s$smask_ref"
+        objects.push(make_stream_obj(img_dict, page.image.data.view_of()))
+
+        let rotated = page.orientation >= 5u8
+        let display_w = if rotated { page.height } else { page.width }
+        let display_h = if rotated { page.width } else { page.height }
+        let (width_pt, height_pt) = compute_page_dimensions_pt(display_w, display_h, MAX_PAGE_PT)
+        let (m0, m1, m2, m3, m4, m5) = orientation_matrix(page.orientation, width_pt, height_pt)
+        let content_s = "q ${pdf_number(m0)} ${pdf_number(m1)} ${pdf_number(m2)} ${pdf_number(m3)} ${pdf_number(m4)} ${pdf_number(m5)} cm /Im0 Do Q\n"
+        let content_id = objects.len() + 1
+        objects.push(make_stream_obj("", content_s))
+
+        let page_id = objects.len() + 1
+        let page_dict = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pdf_number(width_pt)} ${pdf_number(height_pt)}] /Resources << /XObject << /Im0 $image_id 0 R >> >> /Contents $content_id 0 R >>"
+        objects.push(PdfObjBytes { prefix: page_dict, data: .None, suffix: "" })
+        page_ids.push(page_id)
+    }
+
+    let kids: str = ""
+    for i in 0u64..page_ids.len() {
+        if i > 0 {
+            kids.push(" ")
+        }
+        kids.push("${page_ids[i]} 0 R")
+    }
+
+    let _ = try std.Vec.replace(mut objects, 0, PdfObjBytes {
+        prefix: "<< /Type /Catalog /Pages 2 0 R >>",
+        data: .None,
+        suffix: "",
+    })
+    let _ = try std.Vec.replace(mut objects, 1, PdfObjBytes {
+        prefix: "<< /Type /Pages /Kids [$kids] /Count ${pages.len()} >>",
+        data: .None,
+        suffix: "",
+    })
+
+    let out = std.bytes.Bytes.new()
+    let ver = if needs_pdf15 { "1.5" } else { "1.4" }
+    out.push_str("%PDF-$ver\n")
+    out.push_byte(0x25u8)
+    out.push_byte(0xe2u8)
+    out.push_byte(0xe3u8)
+    out.push_byte(0xcfu8)
+    out.push_byte(0xd3u8)
+    out.push_byte(0x0au8)
+
+    let offsets: Vec<u64> = []
+    for i in 0u64..objects.len() {
+        offsets.push(out.len())
+        let id = i + 1
+        out.push_str("$id 0 obj\n")
+        let obj = objects[i]
+        out.push_str(obj.prefix)
+        if obj.data is .Some(d) {
+            out.push_bytes(d.view_of())
+        }
+        out.push_str(obj.suffix)
+        out.push_str("\nendobj\n")
+    }
+
+    let xref_offset = out.len()
+    let size = objects.len() + 1
+    out.push_str("xref\n0 $size\n")
+    out.push_str("0000000000 65535 f \n")
+    for off in offsets {
+        let padded = pad_u64(off, 10)
+        out.push_str("$padded 00000 n \n")
+    }
+    out.push_str("trailer\n<< /Size $size /Root 1 0 R >>\nstartxref\n$xref_offset\n%%EOF\n")
+
+    std.bytes.Bytes.into_vec(move out)
+}

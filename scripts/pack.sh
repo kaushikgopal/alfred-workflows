@@ -8,14 +8,20 @@ if [ -z "$1" ]; then
   exit 1
 fi
 
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
 DIR="$(cd "$1" && pwd)"
+SLUG="$(basename "$DIR")"
 WF_DIR="$DIR/workflow"
 if [ ! -f "$WF_DIR/info.plist" ]; then
   echo "Error: $WF_DIR/info.plist not found" >&2
   exit 1
 fi
 
-NAME="${2:-$(basename "$DIR").alfredworkflow}"
+if [ -f "$DIR/src-blood/package.blood" ] && { [ ! -x "$WF_DIR/bin/$SLUG" ] || [ "${REBUILD_BLOOD:-0}" = "1" ]; }; then
+  "$REPO/scripts/build-blood.sh" "$SLUG"
+fi
+
+NAME="${2:-$SLUG.alfredworkflow}"
 case "$NAME" in
   /*) OUT="$NAME" ;;
   *)  OUT="$DIR/$NAME" ;;

@@ -10,8 +10,8 @@ Prefer native Alfred features over custom code. Show every outcome in Alfred: Al
 
 ## What to Track vs. Omit
 
-- **Track:** `workflow/info.plist`, workflow scripts, `.alfredui/` packages, custom icons, and tests.
-- **Omit:** packaged `*.alfredworkflow` archives (built by CI and published to the rolling `latest` GitHub Release), runtime `prefs.plist`, `__pycache__/`, `.DS_Store`, upstream Alfred Gallery screenshots (`images/about/`), and multi-megabyte upstream or regeneratable asset dumps (such as `emoji-search`'s upstream emoji PNGs and generated Unicode SVGs).
+- **Track:** `workflow/info.plist`, workflow scripts, `<slug>/src-blood/` sources, `.alfredui/` packages, custom icons, and tests.
+- **Omit:** compiled Blood binaries (`<slug>/workflow/bin/<slug>`, built via `./scripts/build-blood.sh` and CI), packaged `*.alfredworkflow` archives (built by CI and published to the rolling `latest` GitHub Release), runtime `prefs.plist`, `__pycache__/`, `.DS_Store`, upstream Alfred Gallery screenshots (`images/about/`), and multi-megabyte upstream or regeneratable asset dumps (such as `emoji-search`'s upstream emoji PNGs and generated Unicode SVGs).
 
 ## Packaging a Workflow
 
@@ -46,6 +46,7 @@ After changing a workflow and passing validation, update the user's Alfred insta
 Before committing workflow changes:
 
 ```fish
+./scripts/build-blood.sh --check --test
 plutil -lint <slug>/workflow/info.plist
 npm run typecheck
 npm test

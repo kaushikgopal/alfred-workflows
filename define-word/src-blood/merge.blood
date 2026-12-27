@@ -1,0 +1,331 @@
+namespace define_word
+
+@derive(Copy, std.Eq)
+priv enum PhoneticSource {
+    Datamuse,
+    Offline,
+}
+
+priv struct PhoneticCandidate {
+    pub word: str
+    pub defs: Vec<str>
+    pub source: PhoneticSource
+}
+
+priv struct PhoneticBatch {
+    pub source: PhoneticSource
+    pub candidates: Vec<PhoneticCandidate>
+}
+
+/// Parses an Alfred JSON response `{"items": [...]}` into individual item JSON Values.
+priv fn parse_alfred_items(json_text: str) -> Vec<std.json.Value> {
+    if json_text.trim().is_empty() { return [] }
+    let root = match try std.json.Value.parse(json_text) {
+        .Ok(v) => v,
+        .Err(_) => return [],
+    }
+    let .Some(items_val) = json_obj_field_view(root, "items") else { return [] }
+    match items_val {
+        .List { items } => {
+            let out: Vec<std.json.Value> = Vec.with_capacity(items.len())
+            for i in 0u64..items.len() {
+                out.push(items.get(i).clone())
+            }
+            out
+        },
+        _ => [],
+    }
+}
+
+priv fn item_title(item: view std.json.Value) -> str {
+    json_obj_str(item, "title") ?? ""
+}
+
+priv fn item_subtitle(item: view std.json.Value) -> str {
+    json_obj_str(item, "subtitle") ?? ""
+}
+
+priv fn item_arg(item: view std.json.Value) -> Option<str> {
+    json_obj_str(item, "arg")
+}
+
+/// Detects the generic "Open '<word>' in Dictionary App" fallback item emitted by DefineWord.
+priv fn is_open_in_dictionary_fallback(item: view std.json.Value) -> bool {
+    let sub = item_subtitle(item)
+    sub.starts_with("Open '") && sub.ends_with("' in Dictionary App")
+}
+
+priv struct PartitionedItems {
+    pub real_items: Vec<std.json.Value>
+    pub fallback_items: Vec<std.json.Value>
+}
+
+priv fn partition_define_word_items(items: Vec<std.json.Value>) -> PartitionedItems {
+    let real_items: Vec<std.json.Value> = []
+    let fallback_items: Vec<std.json.Value> = []
+    for i in 0u64..items.len() {
+        let item = items[i]
+        if is_open_in_dictionary_fallback(item) {
+            fallback_items.push(item.clone())
+        } else {
+            real_items.push(item.clone())
+        }
+    }
+    PartitionedItems { real_items, fallback_items }
+}
+
+priv fn encode_value_with_ctrl_sub(
+    mut out: std.bytes.Bytes,
+    mods_opt: Option<view std.json.Value>,
+    arg_opt: Option<str>,
+    ctrl_sub: str,
+) {
+    out.push_byte('{')
+    let first: bool = true
+    let existing_ctrl: Option<view std.json.Value> = .None
+
+    if mods_opt is .Some(mods) {
+        match mods {
+            .Object { keys, values } => {
+                for i in 0u64..keys.len() {
+                    let k = keys.get(i)
+                    if k == "ctrl" {
+                        existing_ctrl = .Some(values.get(i))
+                    } else {
+                        if !first { out.push_byte(',') }
+                        first = false
+                        std.json.push_str(mut out, k)
+                        out.push_byte(':')
+                        out.push_str(values.get(i).encode())
+                    }
+                }
+            },
+            _ => {},
+        }
+    }
+
+    if !first { out.push_byte(',') }
+    out.push_str(r#""ctrl":{"#)
+    let c_first: bool = true
+    let has_valid: bool = false
+    let has_arg: bool = false
+
+    if existing_ctrl is .Some(cval) {
+        match cval {
+            .Object { keys, values } => {
+                for i in 0u64..keys.len() {
+                    let k = keys.get(i)
+                    if k == "subtitle" { continue }
+                    if k == "valid" { has_valid = true }
+                    if k == "arg" { has_arg = true }
+                    if !c_first { out.push_byte(',') }
+                    c_first = false
+                    std.json.push_str(mut out, k)
+                    out.push_byte(':')
+                    out.push_str(values.get(i).encode())
+                }
+            },
+            _ => {},
+        }
+    }
+
+    if !has_valid {
+        if !c_first { out.push_byte(',') }
+        c_first = false
+        out.push_str(r#""valid":true"#)
+    }
+    if !has_arg {
+        if arg_opt is .Some(a) {
+            if !c_first { out.push_byte(',') }
+            c_first = false
+            out.push_str(r#""arg":"#)
+            std.json.push_str(mut out, a)
+        }
+    }
+    if !c_first { out.push_byte(',') }
+    out.push_str(r#""subtitle":"#)
+    std.json.push_str(mut out, ctrl_sub)
+    out.push_str("}}")
+}
+
+/// Decorates a local DefineWord JSON item (preserving QuickLook, Large Type, copy text,
+/// icon, and modifiers) so the user can see it came from phonetic matching.
+priv fn annotate_hydrated_phonetic_item(
+    item: view std.json.Value,
+    query: str,
+    source: PhoneticSource,
+) -> std.json.Value {
+    let prefix = "Sounds like \"$query\""
+    let existing_sub = item_subtitle(item).trim()
+    let subtitle = if existing_sub.is_empty() { prefix } else { "$prefix · $existing_sub" }
+    let arg_opt = item_arg(item)
+    let mods_opt = json_obj_field_view(item, "mods")
+    let source_label = match source {
+        .Offline => "Offline phonetic",
+        .Datamuse => "Phonetic",
+    }
+    let existing_ctrl_sub: str = ""
+    if mods_opt is .Some(mods) {
+        if json_obj_field_view(mods, "ctrl") is .Some(ctrl) {
+            existing_ctrl_sub = json_obj_str(ctrl, "subtitle") ?? ""
+        }
+    }
+    let ctrl_sub = if existing_ctrl_sub.is_empty() {
+        source_label
+    } else {
+        "$source_label · $existing_ctrl_sub"
+    }
+
+    let out = std.bytes.Bytes.with_capacity(256)
+    out.push_byte('{')
+    let first: bool = true
+    match item {
+        .Object { keys, values } => {
+            for i in 0u64..keys.len() {
+                let k = keys.get(i)
+                if k == "subtitle" || k == "mods" { continue }
+                if !first { out.push_byte(',') }
+                first = false
+                std.json.push_str(mut out, k)
+                out.push_byte(':')
+                out.push_str(values.get(i).encode())
+            }
+        },
+        _ => {},
+    }
+    if !first { out.push_byte(',') }
+    out.push_str(r#""subtitle":"#)
+    std.json.push_str(mut out, subtitle)
+    out.push_str(r#","mods":"#)
+    encode_value_with_ctrl_sub(mut out, mods_opt, arg_opt, ctrl_sub)
+    out.push_byte('}')
+
+    let json = out.to_str() ?? item.encode()
+    std.json.Value.parse(json) ?? item.to_owned()
+}
+
+/// Builds an Alfred item JSON value from a Datamuse or offline phonetic candidate.
+priv fn build_phonetic_alfred_item(candidate: PhoneticCandidate, query: str) -> std.json.Value {
+    let first_def = if candidate.defs.is_empty() {
+        "Open in Dictionary App"
+    } else {
+        candidate.defs[0]
+    }
+    let prefix = "Sounds like \"$query\""
+    let subtitle = "$prefix · $first_def"
+    let all_defs_text = if candidate.defs.is_empty() {
+        candidate.word.clone()
+    } else {
+        let joined = join_strs(candidate.defs, "\n")
+        "${candidate.word}\n\n$joined"
+    }
+    let copy_text = if candidate.defs.is_empty() {
+        candidate.word.clone()
+    } else {
+        let joined = join_strs(candidate.defs, " | ")
+        "${candidate.word}: $joined"
+    }
+    let dict_url = "dict://${candidate.word}"
+    let source_label = match candidate.source {
+        .Offline => "Offline phonetic (Double Metaphone)",
+        .Datamuse => "Datamuse (Sounds like)",
+    }
+
+    let out = std.bytes.Bytes.with_capacity(256)
+    out.push_byte('{')
+    push_json_field_str(mut out, "title", candidate.word, true)
+    push_json_field_str(mut out, "subtitle", subtitle, false)
+    push_json_field_str(mut out, "arg", dict_url, false)
+    push_json_field_bool(mut out, "valid", true, false)
+    push_json_field_str(mut out, "autocomplete", candidate.word, false)
+    out.push_str(r#","text":{"#)
+    push_json_field_str(mut out, "copy", copy_text, true)
+    push_json_field_str(mut out, "largetype", all_defs_text, false)
+    out.push_str(r#"},"mods":{"ctrl":{"#)
+    push_json_field_bool(mut out, "valid", true, true)
+    push_json_field_str(mut out, "arg", dict_url, false)
+    push_json_field_str(mut out, "subtitle", source_label, false)
+    out.push_str("}}}")
+
+    let json = out.to_str() ?? "{}"
+    std.json.Value.parse(json) ?? std.json.Value.Null
+}
+
+/// Filters phonetic candidates against words already shown by DefineWord (and the query itself).
+priv fn select_new_phonetic_candidates(
+    query: str,
+    existing_real_items: Vec<std.json.Value>,
+    batch: PhoneticBatch,
+    max_phonetic: u64 = 6,
+) -> PhoneticBatch {
+    let seen: Set<str> = Set.new()
+    let _ = seen.insert(std.text.lower(query.trim()))
+    for i in 0u64..existing_real_items.len() {
+        let _ = seen.insert(std.text.lower(item_title(existing_real_items[i]).trim()))
+    }
+
+    let chosen: Vec<PhoneticCandidate> = []
+    for i in 0u64..batch.candidates.len() {
+        let cand = batch.candidates[i]
+        let key = std.text.lower(cand.word.trim())
+        if key.is_empty() || seen.contains(key) { continue }
+        let _ = seen.insert(key)
+        chosen.push(PhoneticCandidate {
+            word: cand.word.clone(),
+            defs: cand.defs.clone(),
+            source: cand.source,
+        })
+        if chosen.len() >= max_phonetic { break }
+    }
+    PhoneticBatch { source: batch.source, candidates: chosen }
+}
+
+priv fn merge_dictionary_and_phonetic(
+    define_word_items: Vec<std.json.Value>,
+    phonetic_items: Vec<std.json.Value>,
+) -> Vec<std.json.Value> {
+    let part = partition_define_word_items(define_word_items)
+    let out: Vec<std.json.Value> = []
+
+    if !part.real_items.is_empty() {
+        for i in 0u64..part.real_items.len() {
+            out.push(part.real_items[i].clone())
+        }
+        for i in 0u64..phonetic_items.len() {
+            out.push(phonetic_items[i].clone())
+        }
+        for i in 0u64..part.fallback_items.len() {
+            out.push(part.fallback_items[i].clone())
+        }
+        return out
+    }
+
+    if !phonetic_items.is_empty() {
+        for i in 0u64..phonetic_items.len() {
+            out.push(phonetic_items[i].clone())
+        }
+        for i in 0u64..part.fallback_items.len() {
+            out.push(part.fallback_items[i].clone())
+        }
+        return out
+    }
+
+    define_word_items.clone()
+}
+
+priv fn encode_alfred_response(items: Vec<std.json.Value>, rerun: Option<f64>) -> str {
+    let out = std.bytes.Bytes.with_capacity(512)
+    out.push_byte('{')
+    if rerun is .Some(r) {
+        out.push_str(r#""rerun":"#)
+        out.push_str(std.text.show(r))
+        out.push_byte(',')
+    }
+    out.push_str(r#""items":["#)
+    for i in 0u64..items.len() {
+        if i > 0 { out.push_byte(',') }
+        out.push_str(items[i].encode())
+    }
+    out.push_str("]}")
+    out.to_str() ?? r#"{"items":[]}"#
+}

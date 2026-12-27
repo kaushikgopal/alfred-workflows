@@ -1,0 +1,72 @@
+namespace define_word
+
+test "merge puts phonetic matches above fallback item when no local match" {
+    let define_items = parse_alfred_items(
+        r#"{"items":[{"title":"jirraf","subtitle":"Open 'jirraf' in Dictionary App","arg":"dict://jirraf","valid":true}]}"#,
+    )
+    let phonetic_item = build_phonetic_alfred_item(
+        PhoneticCandidate {
+            word: "giraffe",
+            defs: ["(n.) a tall African mammal"],
+            source: .Datamuse,
+        },
+        "jirraf",
+    )
+    let merged = merge_dictionary_and_phonetic(define_items, [phonetic_item])
+    assert merged.len() == 2
+    assert item_title(merged[0]) == "giraffe"
+    assert item_subtitle(merged[0]).contains("Sounds like \"jirraf\"")
+    assert item_title(merged[1]) == "jirraf"
+}
+
+test "merge keeps exact local entries first, deduplicates, and preserves quicklookurl" {
+    let define_items = parse_alfred_items(
+        r#"{"items":[{"title":"faze","subtitle":"disturb or disconcert","arg":"dict://faze","valid":true}]}"#,
+    )
+    let selected = select_new_phonetic_candidates(
+        "faze",
+        define_items,
+        PhoneticBatch {
+            source: .Datamuse,
+            candidates: [
+                PhoneticCandidate { word: "faze", defs: [], source: .Datamuse },
+                PhoneticCandidate { word: "phase", defs: ["(n.) a distinct period"], source: .Datamuse },
+            ],
+        },
+    )
+    assert selected.candidates.len() == 1
+    assert selected.candidates[0].word == "phase"
+
+    let base_item = std.json.Value.parse(
+        r#"{"title":"phase","subtitle":"a distinct period","arg":"dict://phase","quicklookurl":"/tmp/phase.html","valid":true,"icon":{"path":"icon.png"}}"#,
+    )?
+    let hydrated = annotate_hydrated_phonetic_item(base_item, "faze", .Offline)
+    assert json_obj_str(hydrated, "quicklookurl") == .Some("/tmp/phase.html")
+    assert item_subtitle(hydrated).contains("Sounds like \"faze\"")
+    assert json_obj_field_view(hydrated, "icon").is_some()
+    let mods = json_obj_field_view(hydrated, "mods")
+    assert mods.is_some()
+    if mods is .Some(m) {
+        if json_obj_field_view(m, "ctrl") is .Some(c) {
+            assert json_obj_str(c, "subtitle") == .Some("Offline phonetic")
+        } else {
+            assert false
+        }
+    }
+
+    let merged = merge_dictionary_and_phonetic(define_items, [hydrated])
+    assert merged.len() == 2
+    assert item_title(merged[0]) == "faze"
+    assert item_title(merged[1]) == "phase"
+}
+
+test "is_open_in_dictionary_fallback detects only the fallback item" {
+    let fallback = std.json.Value.parse(
+        r#"{"title":"xyz","subtitle":"Open 'xyz' in Dictionary App"}"#,
+    )?
+    let real = std.json.Value.parse(
+        r#"{"title":"cat","subtitle":"a small domesticated carnivorous mammal"}"#,
+    )?
+    assert is_open_in_dictionary_fallback(fallback)
+    assert !is_open_in_dictionary_fallback(real)
+}

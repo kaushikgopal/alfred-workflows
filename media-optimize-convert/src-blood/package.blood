@@ -1,0 +1,4 @@
+Package {
+    name: "media_optimize_convert",
+    entry: "media_optimize_convert.main",
+}

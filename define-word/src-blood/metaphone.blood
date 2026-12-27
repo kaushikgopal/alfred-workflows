@@ -1,0 +1,662 @@
+namespace define_word
+
+// Pure Blood Double Metaphone encoder (Lawrence Philips' algorithm)
+// plus Levenshtein edit distance for ranking offline phonetic candidates.
+
+const DEFAULT_METAPHONE_MAX_LEN: u64 = 6
+
+priv struct MetaphoneResult {
+    pub primary: str
+    pub secondary: str
+}
+
+priv fn is_vowel_byte(b: u8) -> bool {
+    b == 'A' || b == 'E' || b == 'I' || b == 'O' || b == 'U' || b == 'Y'
+}
+
+priv fn is_slavo_germanic(word: str) -> bool {
+    word.contains("W") || word.contains("K") || word.contains("CZ") || word.contains("WITZ")
+}
+
+priv fn starts_at(data: [u8], start: i64, needle: str) -> bool {
+    if start < 0 { return false }
+    let s: u64 = start.to_u64()
+    let nb: [u8] = needle
+    if s + nb.len() > data.len() { return false }
+    for i in 0u64..nb.len() {
+        if data[s + i] != nb[i] { return false }
+    }
+    true
+}
+
+priv fn byte_at(data: [u8], idx: i64) -> u8 {
+    if idx < 0 { return 0u8 }
+    let u: u64 = idx.to_u64()
+    if u >= data.len() { return 0u8 }
+    data[u]
+}
+
+priv fn clean_upper_alpha(raw: str) -> str {
+    let bytes: [u8] = raw
+    let out = std.bytes.Bytes.with_capacity(bytes.len())
+    for i in 0u64..bytes.len() {
+        let up = std.text.ascii_upper(bytes[i])
+        if up >= 'A' && up <= 'Z' {
+            out.push_byte(up)
+        }
+    }
+    out.to_str() ?? ""
+}
+
+priv fn trim_and_cap(s: str, max_len: u64) -> str {
+    let t = s.trim()
+    if t.len() <= max_len { return t }
+    let out: view str = t[0..max_len]
+    out.to_owned()
+}
+
+/// Encodes an English word into primary and secondary Double Metaphone keys.
+priv fn double_metaphone(raw_input: str, max_length: u64 = DEFAULT_METAPHONE_MAX_LEN) -> MetaphoneResult {
+    let cleaned = clean_upper_alpha(raw_input)
+    if cleaned.is_empty() {
+        return MetaphoneResult { primary: "", secondary: "" }
+    }
+
+    let length: i64 = cleaned.len().to_i64()
+    let last: i64 = length - 1
+    let padded: str = "${cleaned}      "
+    let p: [u8] = padded
+    let slavo = is_slavo_germanic(cleaned)
+
+    let primary: str = ""
+    let secondary: str = ""
+    let cur: i64 = 0
+
+    // Skip silent initial letters
+    if starts_at(p, 0, "GN") || starts_at(p, 0, "KN") || starts_at(p, 0, "PN") ||
+        starts_at(p, 0, "WR") || starts_at(p, 0, "PS") {
+        cur += 1
+    }
+
+    // Initial X is pronounced Z/S ("xylophone")
+    if byte_at(p, 0) == 'X' {
+        primary.push("S")
+        secondary.push("S")
+        cur += 1
+    }
+
+    while cur < length && (primary.len() < max_length || secondary.len() < max_length) {
+        let ch = byte_at(p, cur)
+        match ch {
+            'A' | 'E' | 'I' | 'O' | 'U' | 'Y' => {
+                if cur == 0 {
+                    primary.push("A")
+                    secondary.push("A")
+                }
+                cur += 1
+            },
+
+            'B' => {
+                primary.push("P")
+                secondary.push("P")
+                cur += if byte_at(p, cur + 1) == 'B' { 2 } else { 1 }
+            },
+
+            'C' => {
+                if cur > 1 &&
+                    !is_vowel_byte(byte_at(p, cur - 2)) &&
+                    starts_at(p, cur - 1, "ACH") &&
+                    byte_at(p, cur + 2) != 'I' &&
+                    (byte_at(p, cur + 2) != 'E' ||
+                        starts_at(p, cur - 2, "BACHER") ||
+                        starts_at(p, cur - 2, "MACHER")) {
+                    primary.push("K")
+                    secondary.push("K")
+                    cur += 2
+                } else if cur == 0 && starts_at(p, 0, "CAESAR") {
+                    primary.push("S")
+                    secondary.push("S")
+                    cur += 2
+                } else if starts_at(p, cur, "CHIA") {
+                    primary.push("K")
+                    secondary.push("K")
+                    cur += 2
+                } else if starts_at(p, cur, "CH") {
+                    if cur > 0 && starts_at(p, cur, "CHAE") {
+                        primary.push("K")
+                        secondary.push("X")
+                        cur += 2
+                    } else if cur == 0 &&
+                        (starts_at(p, 1, "HARAC") || starts_at(p, 1, "HARIS") ||
+                         starts_at(p, 1, "HOR") || starts_at(p, 1, "HYM") ||
+                         starts_at(p, 1, "HIA") || starts_at(p, 1, "HEM")) &&
+                        !starts_at(p, 0, "CHORE") {
+                        primary.push("K")
+                        secondary.push("K")
+                        cur += 2
+                    } else if starts_at(p, 0, "VAN ") || starts_at(p, 0, "VON ") ||
+                        starts_at(p, 0, "SCH") ||
+                        starts_at(p, cur - 2, "ORCHES") ||
+                        starts_at(p, cur - 2, "ARCHIT") ||
+                        starts_at(p, cur - 2, "ORCHID") ||
+                        starts_at(p, cur + 2, "T") ||
+                        starts_at(p, cur + 2, "S") ||
+                        ((starts_at(p, cur - 1, "A") || starts_at(p, cur - 1, "O") ||
+                          starts_at(p, cur - 1, "U") || starts_at(p, cur - 1, "E") ||
+                          cur == 0) &&
+                         (starts_at(p, cur + 2, "L") || starts_at(p, cur + 2, "R") ||
+                          starts_at(p, cur + 2, "N") || starts_at(p, cur + 2, "M") ||
+                          starts_at(p, cur + 2, "B") || starts_at(p, cur + 2, "H") ||
+                          starts_at(p, cur + 2, "F") || starts_at(p, cur + 2, "V") ||
+                          starts_at(p, cur + 2, "W") || starts_at(p, cur + 2, " "))) {
+                        primary.push("K")
+                        secondary.push("K")
+                        cur += 2
+                    } else {
+                        if cur > 0 {
+                            if starts_at(p, 0, "MC") {
+                                primary.push("K")
+                                secondary.push("K")
+                            } else {
+                                primary.push("X")
+                                secondary.push("K")
+                            }
+                        } else {
+                            primary.push("X")
+                            secondary.push("X")
+                        }
+                        cur += 2
+                    }
+                } else if starts_at(p, cur, "CZ") && !starts_at(p, cur - 2, "WICZ") {
+                    primary.push("S")
+                    secondary.push("X")
+                    cur += 2
+                } else if starts_at(p, cur + 1, "CIA") {
+                    primary.push("X")
+                    secondary.push("X")
+                    cur += 3
+                } else if starts_at(p, cur, "CC") && !(cur == 1 && byte_at(p, 0) == 'M') {
+                    if (starts_at(p, cur + 2, "I") || starts_at(p, cur + 2, "E") ||
+                        starts_at(p, cur + 2, "H")) && !starts_at(p, cur + 2, "HU") {
+                        if (cur == 1 && byte_at(p, 0) == 'A') ||
+                            starts_at(p, cur - 1, "UCCEE") ||
+                            starts_at(p, cur - 1, "UCCES") {
+                            primary.push("KS")
+                            secondary.push("KS")
+                        } else {
+                            primary.push("X")
+                            secondary.push("X")
+                        }
+                        cur += 3
+                    } else {
+                        primary.push("K")
+                        secondary.push("K")
+                        cur += 2
+                    }
+                } else if starts_at(p, cur, "CK") || starts_at(p, cur, "CG") || starts_at(p, cur, "CQ") {
+                    primary.push("K")
+                    secondary.push("K")
+                    cur += 2
+                } else if starts_at(p, cur, "CI") || starts_at(p, cur, "CE") || starts_at(p, cur, "CY") {
+                    if starts_at(p, cur, "CIO") || starts_at(p, cur, "CIE") || starts_at(p, cur, "CIA") {
+                        primary.push("S")
+                        secondary.push("X")
+                    } else {
+                        primary.push("S")
+                        secondary.push("S")
+                    }
+                    cur += 2
+                } else {
+                    primary.push("K")
+                    secondary.push("K")
+                    if starts_at(p, cur + 1, " C") || starts_at(p, cur + 1, " Q") || starts_at(p, cur + 1, " G") {
+                        cur += 3
+                    } else if (starts_at(p, cur + 1, "C") || starts_at(p, cur + 1, "K") || starts_at(p, cur + 1, "Q")) &&
+                        !starts_at(p, cur + 1, "CE") && !starts_at(p, cur + 1, "CI") {
+                        cur += 2
+                    } else {
+                        cur += 1
+                    }
+                }
+            },
+
+            'D' => {
+                if starts_at(p, cur, "DG") {
+                    if starts_at(p, cur + 2, "I") || starts_at(p, cur + 2, "E") || starts_at(p, cur + 2, "Y") {
+                        primary.push("J")
+                        secondary.push("J")
+                        cur += 3
+                    } else {
+                        primary.push("TK")
+                        secondary.push("TK")
+                        cur += 2
+                    }
+                } else if starts_at(p, cur, "DT") || starts_at(p, cur, "DD") {
+                    primary.push("T")
+                    secondary.push("T")
+                    cur += 2
+                } else {
+                    primary.push("T")
+                    secondary.push("T")
+                    cur += 1
+                }
+            },
+
+            'F' => {
+                primary.push("F")
+                secondary.push("F")
+                cur += if byte_at(p, cur + 1) == 'F' { 2 } else { 1 }
+            },
+
+            'G' => {
+                if byte_at(p, cur + 1) == 'H' {
+                    if cur > 0 && !is_vowel_byte(byte_at(p, cur - 1)) {
+                        primary.push("K")
+                        secondary.push("K")
+                        cur += 2
+                    } else if cur == 0 {
+                        if byte_at(p, cur + 2) == 'I' {
+                            primary.push("J")
+                            secondary.push("J")
+                        } else {
+                            primary.push("K")
+                            secondary.push("K")
+                        }
+                        cur += 2
+                    } else if (cur > 1 && (starts_at(p, cur - 2, "B") || starts_at(p, cur - 2, "H") || starts_at(p, cur - 2, "D"))) ||
+                        (cur > 2 && (starts_at(p, cur - 3, "B") || starts_at(p, cur - 3, "H") || starts_at(p, cur - 3, "D"))) ||
+                        (cur > 3 && (starts_at(p, cur - 4, "B") || starts_at(p, cur - 4, "H"))) {
+                        cur += 2
+                    } else {
+                        if cur > 2 && byte_at(p, cur - 1) == 'U' &&
+                            (starts_at(p, cur - 3, "C") || starts_at(p, cur - 3, "G") ||
+                             starts_at(p, cur - 3, "L") || starts_at(p, cur - 3, "R") ||
+                             starts_at(p, cur - 3, "T")) {
+                            primary.push("F")
+                            secondary.push("F")
+                        } else if cur > 0 && byte_at(p, cur - 1) != 'I' {
+                            if cur >= 2 && byte_at(p, cur - 2) == 'O' &&
+                                byte_at(p, cur - 1) == 'U' && cur + 1 == last {
+                                primary.push("F")
+                            } else if cur + 1 < last && byte_at(p, cur + 2) == 'M' {
+                                // Silent GH before M ("phlegm")
+                            } else {
+                                primary.push("K")
+                            }
+                        }
+                        cur += 2
+                    }
+                } else if byte_at(p, cur + 1) == 'N' {
+                    if cur == 1 && is_vowel_byte(byte_at(p, 0)) && !slavo {
+                        primary.push("KN")
+                        secondary.push("N")
+                    } else if !starts_at(p, cur + 2, "EY") && byte_at(p, cur + 1) != 'Y' && !slavo {
+                        primary.push("N")
+                        secondary.push("KN")
+                    } else {
+                        primary.push("KN")
+                        secondary.push("KN")
+                    }
+                    cur += 2
+                } else if starts_at(p, cur + 1, "LI") && !slavo {
+                    primary.push("KL")
+                    secondary.push("L")
+                    cur += 2
+                } else if cur == 0 &&
+                    (byte_at(p, cur + 1) == 'Y' ||
+                     starts_at(p, cur + 1, "ES") || starts_at(p, cur + 1, "EP") ||
+                     starts_at(p, cur + 1, "EB") || starts_at(p, cur + 1, "EL") ||
+                     starts_at(p, cur + 1, "EY") || starts_at(p, cur + 1, "IB") ||
+                     starts_at(p, cur + 1, "IL") || starts_at(p, cur + 1, "IN") ||
+                     starts_at(p, cur + 1, "IE") || starts_at(p, cur + 1, "EI") ||
+                     starts_at(p, cur + 1, "ER")) {
+                    primary.push("K")
+                    secondary.push("J")
+                    cur += 2
+                } else if (starts_at(p, cur + 1, "ER") || byte_at(p, cur + 1) == 'Y') &&
+                    !starts_at(p, 0, "DANGER") && !starts_at(p, 0, "RANGER") && !starts_at(p, 0, "MANGER") &&
+                    !starts_at(p, cur - 1, "E") && !starts_at(p, cur - 1, "I") &&
+                    !starts_at(p, cur - 1, "RGY") && !starts_at(p, cur - 1, "OGY") {
+                    primary.push("K")
+                    secondary.push("J")
+                    cur += 2
+                } else if starts_at(p, cur + 1, "E") || starts_at(p, cur + 1, "I") ||
+                    starts_at(p, cur + 1, "Y") || starts_at(p, cur - 1, "AGGI") ||
+                    starts_at(p, cur - 1, "OGGI") {
+                    if starts_at(p, 0, "VAN ") || starts_at(p, 0, "VON ") ||
+                        starts_at(p, 0, "SCH") || starts_at(p, cur + 1, "ET") {
+                        primary.push("K")
+                        secondary.push("K")
+                    } else if starts_at(p, cur + 1, "IER") {
+                        primary.push("J")
+                        secondary.push("J")
+                    } else {
+                        primary.push("J")
+                        secondary.push("K")
+                    }
+                    cur += 2
+                } else if byte_at(p, cur + 1) == 'M' && cur + 1 == last {
+                    // Silent G before final M ("phlegm", "diaphragm", "paradigm")
+                    secondary.push("K")
+                    cur += 1
+                } else {
+                    primary.push("K")
+                    secondary.push("K")
+                    cur += if byte_at(p, cur + 1) == 'G' { 2 } else { 1 }
+                }
+            },
+
+            'H' => {
+                if (cur == 0 || is_vowel_byte(byte_at(p, cur - 1))) && is_vowel_byte(byte_at(p, cur + 1)) {
+                    primary.push("H")
+                    secondary.push("H")
+                    cur += 2
+                } else {
+                    cur += 1
+                }
+            },
+
+            'J' => {
+                if starts_at(p, cur, "JOSE") || starts_at(p, 0, "SAN ") {
+                    if (cur == 0 && byte_at(p, 4) == ' ') || starts_at(p, 0, "SAN ") {
+                        primary.push("H")
+                        secondary.push("H")
+                    } else {
+                        primary.push("J")
+                        secondary.push("H")
+                    }
+                    cur += 1
+                } else {
+                    if cur == 0 && !starts_at(p, cur, "JOSE") {
+                        primary.push("J")
+                        secondary.push("A")
+                    } else if is_vowel_byte(byte_at(p, cur - 1)) && !slavo &&
+                        (byte_at(p, cur + 1) == 'A' || byte_at(p, cur + 1) == 'O') {
+                        primary.push("J")
+                        secondary.push("H")
+                    } else if cur == last {
+                        primary.push("J")
+                        secondary.push(" ")
+                    } else if !starts_at(p, cur + 1, "L") && !starts_at(p, cur + 1, "T") &&
+                        !starts_at(p, cur + 1, "K") && !starts_at(p, cur + 1, "S") &&
+                        !starts_at(p, cur + 1, "N") && !starts_at(p, cur + 1, "M") &&
+                        !starts_at(p, cur + 1, "B") && !starts_at(p, cur + 1, "Z") &&
+                        !starts_at(p, cur - 1, "S") && !starts_at(p, cur - 1, "K") &&
+                        !starts_at(p, cur - 1, "L") {
+                        primary.push("J")
+                        secondary.push("J")
+                    }
+                    cur += if byte_at(p, cur + 1) == 'J' { 2 } else { 1 }
+                }
+            },
+
+            'K' => {
+                primary.push("K")
+                secondary.push("K")
+                cur += if byte_at(p, cur + 1) == 'K' { 2 } else { 1 }
+            },
+
+            'L' => {
+                if byte_at(p, cur + 1) == 'L' {
+                    if (cur == length - 3 && (starts_at(p, cur - 1, "ILLO") || starts_at(p, cur - 1, "ILLA") || starts_at(p, cur - 1, "ALLE"))) ||
+                        ((starts_at(p, last - 1, "AS") || starts_at(p, last - 1, "OS") ||
+                          starts_at(p, last, "A") || starts_at(p, last, "O")) &&
+                         starts_at(p, cur - 1, "ALLE")) {
+                        primary.push("L")
+                        cur += 2
+                    } else {
+                        cur += 2
+                        primary.push("L")
+                        secondary.push("L")
+                    }
+                } else {
+                    cur += 1
+                    primary.push("L")
+                    secondary.push("L")
+                }
+            },
+
+            'M' => {
+                primary.push("M")
+                secondary.push("M")
+                if (starts_at(p, cur - 1, "UMB") && (cur + 1 == last || starts_at(p, cur + 2, "ER"))) ||
+                    byte_at(p, cur + 1) == 'M' {
+                    cur += 2
+                } else {
+                    cur += 1
+                }
+            },
+
+            'N' => {
+                primary.push("N")
+                secondary.push("N")
+                cur += if byte_at(p, cur + 1) == 'N' { 2 } else { 1 }
+            },
+
+            'P' => {
+                if byte_at(p, cur + 1) == 'H' {
+                    primary.push("F")
+                    secondary.push("F")
+                    cur += 2
+                } else {
+                    primary.push("P")
+                    secondary.push("P")
+                    cur += if starts_at(p, cur + 1, "P") || starts_at(p, cur + 1, "B") { 2 } else { 1 }
+                }
+            },
+
+            'Q' => {
+                primary.push("K")
+                secondary.push("K")
+                cur += if byte_at(p, cur + 1) == 'Q' { 2 } else { 1 }
+            },
+
+            'R' => {
+                if cur == last && !slavo && starts_at(p, cur - 2, "IE") &&
+                    !starts_at(p, cur - 4, "ME") && !starts_at(p, cur - 4, "MA") {
+                    secondary.push("R")
+                } else {
+                    primary.push("R")
+                    secondary.push("R")
+                }
+                cur += if byte_at(p, cur + 1) == 'R' { 2 } else { 1 }
+            },
+
+            'S' => {
+                if starts_at(p, cur - 1, "ISL") || starts_at(p, cur - 1, "YSL") {
+                    cur += 1
+                } else if cur == 0 && starts_at(p, 0, "SUGAR") {
+                    primary.push("X")
+                    secondary.push("S")
+                    cur += 1
+                } else if starts_at(p, cur, "SH") {
+                    if starts_at(p, cur + 1, "HEIM") || starts_at(p, cur + 1, "HOEK") ||
+                        starts_at(p, cur + 1, "HOLM") || starts_at(p, cur + 1, "HOLZ") {
+                        primary.push("S")
+                        secondary.push("S")
+                    } else {
+                        primary.push("X")
+                        secondary.push("X")
+                    }
+                    cur += 2
+                } else if starts_at(p, cur, "SIO") || starts_at(p, cur, "SIA") || starts_at(p, cur, "SIAN") {
+                    if !slavo {
+                        primary.push("S")
+                        secondary.push("X")
+                    } else {
+                        primary.push("S")
+                        secondary.push("S")
+                    }
+                    cur += 3
+                } else if (cur == 0 && (starts_at(p, cur + 1, "M") || starts_at(p, cur + 1, "N") ||
+                                        starts_at(p, cur + 1, "L") || starts_at(p, cur + 1, "W"))) ||
+                    byte_at(p, cur + 1) == 'Z' {
+                    primary.push("S")
+                    secondary.push("X")
+                    cur += if byte_at(p, cur + 1) == 'Z' { 2 } else { 1 }
+                } else if starts_at(p, cur, "SC") {
+                    if byte_at(p, cur + 2) == 'H' {
+                        if starts_at(p, cur + 3, "OO") || starts_at(p, cur + 3, "ER") ||
+                            starts_at(p, cur + 3, "EN") || starts_at(p, cur + 3, "UY") ||
+                            starts_at(p, cur + 3, "ED") || starts_at(p, cur + 3, "EM") {
+                            if starts_at(p, cur + 3, "ER") || starts_at(p, cur + 3, "EN") {
+                                primary.push("X")
+                                secondary.push("SK")
+                            } else {
+                                primary.push("SK")
+                                secondary.push("SK")
+                            }
+                        } else if cur == 0 && !is_vowel_byte(byte_at(p, 3)) && byte_at(p, 3) != 'W' {
+                            primary.push("X")
+                            secondary.push("S")
+                        } else {
+                            primary.push("X")
+                            secondary.push("X")
+                        }
+                    } else if starts_at(p, cur + 2, "I") || starts_at(p, cur + 2, "E") || starts_at(p, cur + 2, "Y") {
+                        primary.push("S")
+                        secondary.push("S")
+                    } else {
+                        primary.push("SK")
+                        secondary.push("SK")
+                    }
+                    cur += 3
+                } else {
+                    if cur == last && (starts_at(p, cur - 2, "AI") || starts_at(p, cur - 2, "OI")) {
+                        secondary.push("S")
+                    } else {
+                        primary.push("S")
+                        secondary.push("S")
+                    }
+                    cur += if starts_at(p, cur + 1, "S") || starts_at(p, cur + 1, "Z") { 2 } else { 1 }
+                }
+            },
+
+            'T' => {
+                if starts_at(p, cur, "TION") || starts_at(p, cur, "TIA") || starts_at(p, cur, "TCH") {
+                    primary.push("X")
+                    secondary.push("X")
+                    cur += 3
+                } else if starts_at(p, cur, "TH") || starts_at(p, cur, "TTH") {
+                    if starts_at(p, cur + 2, "OM") || starts_at(p, cur + 2, "AM") ||
+                        starts_at(p, 0, "VAN ") || starts_at(p, 0, "VON ") || starts_at(p, 0, "SCH") {
+                        primary.push("T")
+                        secondary.push("T")
+                    } else {
+                        primary.push("0")
+                        secondary.push("T")
+                    }
+                    cur += 2
+                } else {
+                    primary.push("T")
+                    secondary.push("T")
+                    cur += if starts_at(p, cur + 1, "T") || starts_at(p, cur + 1, "D") { 2 } else { 1 }
+                }
+            },
+
+            'V' => {
+                primary.push("F")
+                secondary.push("F")
+                cur += if byte_at(p, cur + 1) == 'V' { 2 } else { 1 }
+            },
+
+            'W' => {
+                if starts_at(p, cur, "WR") {
+                    primary.push("R")
+                    secondary.push("R")
+                    cur += 2
+                } else if cur == 0 && (is_vowel_byte(byte_at(p, cur + 1)) || starts_at(p, cur, "WH")) {
+                    if is_vowel_byte(byte_at(p, cur + 1)) {
+                        primary.push("A")
+                        secondary.push("F")
+                    } else {
+                        primary.push("A")
+                        secondary.push("A")
+                    }
+                    cur += 1
+                } else if (cur == last && is_vowel_byte(byte_at(p, cur - 1))) ||
+                    starts_at(p, cur - 1, "EWSKI") || starts_at(p, cur - 1, "EWSKY") ||
+                    starts_at(p, cur - 1, "OWSKI") || starts_at(p, cur - 1, "OWSKY") ||
+                    starts_at(p, 0, "SCH") {
+                    secondary.push("F")
+                    cur += 1
+                } else if starts_at(p, cur, "WICZ") || starts_at(p, cur, "WITZ") {
+                    primary.push("TS")
+                    secondary.push("FX")
+                    cur += 4
+                } else {
+                    cur += 1
+                }
+            },
+
+            'X' => {
+                if !(cur == last &&
+                    (starts_at(p, cur - 3, "IAU") || starts_at(p, cur - 3, "EAU") ||
+                     starts_at(p, cur - 2, "AU") || starts_at(p, cur - 2, "OU"))) {
+                    primary.push("KS")
+                    secondary.push("KS")
+                }
+                cur += if starts_at(p, cur + 1, "C") || starts_at(p, cur + 1, "X") { 2 } else { 1 }
+            },
+
+            'Z' => {
+                if byte_at(p, cur + 1) == 'H' {
+                    primary.push("J")
+                    secondary.push("J")
+                    cur += 2
+                } else if starts_at(p, cur + 1, "ZO") || starts_at(p, cur + 1, "ZI") ||
+                    starts_at(p, cur + 1, "ZA") || (slavo && cur > 0 && byte_at(p, cur - 1) != 'T') {
+                    primary.push("S")
+                    secondary.push("TS")
+                    cur += if byte_at(p, cur + 1) == 'Z' { 2 } else { 1 }
+                } else {
+                    primary.push("S")
+                    secondary.push("S")
+                    cur += if byte_at(p, cur + 1) == 'Z' { 2 } else { 1 }
+                }
+            },
+
+            _ => {
+                cur += 1
+            },
+        }
+    }
+
+    MetaphoneResult {
+        primary: trim_and_cap(primary, max_length),
+        secondary: trim_and_cap(secondary, max_length),
+    }
+}
+
+/// Standard Levenshtein edit distance between two strings (byte-wise for ASCII lowercase words).
+priv fn edit_distance(a: str, b: str) -> u64 {
+    if a == b { return 0 }
+    let ab: [u8] = a
+    let bb: [u8] = b
+    if ab.len() == 0 { return bb.len() }
+    if bb.len() == 0 { return ab.len() }
+
+    let blen = bb.len()
+    let prev: Vec<u64> = Vec.with_capacity(blen + 1)
+    let curr: Vec<u64> = Vec.with_capacity(blen + 1)
+    for j in 0u64..=blen {
+        prev.push(j)
+        curr.push(0)
+    }
+
+    for i in 1u64..=ab.len() {
+        curr[0] = i
+        let ca = ab[i - 1]
+        for j in 1u64..=blen {
+            let cost: u64 = if ca == bb[j - 1] { 0 } else { 1 }
+            let del_cost = prev[j] + 1
+            let ins_cost = curr[j - 1] + 1
+            let sub_cost = prev[j - 1] + cost
+            let best = if del_cost < ins_cost { del_cost } else { ins_cost }
+            curr[j] = if sub_cost < best { sub_cost } else { best }
+        }
+        std.mem.swap(mut prev, mut curr)
+    }
+
+    prev[blen]
+}

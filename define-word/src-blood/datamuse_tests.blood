@@ -1,0 +1,60 @@
+namespace define_word
+
+test "format_datamuse_def formats tab-delimited definitions cleanly" {
+    assert format_datamuse_def("n\ta large African mammal") == "(n.) a large African mammal"
+    assert format_datamuse_def("plain definition") == "plain definition"
+    assert format_datamuse_def("\tonly body") == "only body"
+}
+
+test "parse_datamuse_payload_text parses valid entries and rejects non-arrays" {
+    let parsed = parse_datamuse_payload_text(
+        r#"[{"word":"giraffe","score":100,"defs":["n\ta tall African mammal"]},{"bad":1}]"#,
+    )
+    assert parsed is .Some(words) && words.len() == 1 && words[0].word == "giraffe"
+    if parsed is .Some(words) {
+        assert words[0].defs.len() == 1
+        assert words[0].defs[0] == "(n.) a tall African mammal"
+    }
+    assert parse_datamuse_payload_text("{}").is_none()
+    assert parse_datamuse_payload_text("{").is_none()
+}
+
+test "datamuse cache respects TTLs, short-key bypass, and separate ok/error files" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("dw-dm-")?
+        let dir = tmp.path()
+        defer std.r#test.TempDir.close_quiet(move tmp)
+
+        let t0: i64 = 1_000_000_000
+        let day: i64 = 24 * 60 * 60 * 1000
+        let err_ttl: i64 = 30 * 1000
+
+        // Short key bypasses disk cache
+        let short_hit = read_cached_datamuse_at("j", dir, t0)
+        assert short_hit is .HitOk(w) && w.is_empty()
+
+        // Miss initially
+        assert read_cached_datamuse_at("jirraf", dir, t0) is .Miss
+
+        // Write ok entry
+        write_datamuse_entry(
+            dir,
+            "jirraf",
+            "ok",
+            t0,
+            [DatamuseWord { word: "giraffe", score: 1.0, defs: [] }],
+        )
+        let ok_hit = read_cached_datamuse_at(" JirRaf ", dir, t0 + day - 1)
+        assert ok_hit is .HitOk(w) && w.len() == 1 && w[0].word == "giraffe"
+        assert read_cached_datamuse_at("jirraf", dir, t0 + day) is .Miss
+
+        // Write error entry for same key — ok entry still wins while fresh
+        write_datamuse_entry(dir, "jirraf", "error", t0, [])
+        assert read_cached_datamuse_at("jirraf", dir, t0 + 1000) is .HitOk(_)
+
+        // Error entry for another key expires after 30s
+        write_datamuse_entry(dir, "newmonia", "error", t0, [])
+        assert read_cached_datamuse_at("newmonia", dir, t0 + err_ttl - 1) is .HitError
+        assert read_cached_datamuse_at("newmonia", dir, t0 + err_ttl) is .Miss
+    }
+}

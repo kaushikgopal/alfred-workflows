@@ -321,12 +321,7 @@
 				<key>runningsubtext</key>
 				<string>Searching for expressions…</string>
 				<key>script</key>
-				<string>export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-if command -v node &gt;/dev/null 2&gt;&amp;1; then
-    exec node ./bin/phrase.ts "$1"
-else
-    echo '{"items":[{"title":"Install Node.js 22.18 or later to search phrases","valid":false}]}'
-fi
+				<string>exec ./bin/define-word phrase "$1"
 </string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
@@ -588,13 +583,8 @@ fi</string>
 				<key>runningsubtext</key>
 				<string></string>
 				<key>script</key>
-				<string>export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-if [[ "${allowed}" -eq 1 ]]; then
-	if command -v node &gt;/dev/null 2&gt;&amp;1; then
-		exec node ./bin/define.ts "$1"
-	else
-		exec ./DefineWord "$1"
-	fi
+				<string>if [[ "${allowed}" -eq 1 ]]; then
+	exec ./bin/define-word define "$1"
 else
 	open -b "com.runningwithcrayons.Alfred" "alfred://runtrigger/$alfred_workflow_bundleid/polite"
 fi
@@ -1402,7 +1392,7 @@ Duden-Wissensnetz deutsche Sprache</string>
 		<string>allowed</string>
 	</array>
 	<key>version</key>
-	<string>1.4.4</string>
+	<string>2.0.0</string>
 	<key>webaddress</key>
 	<string>https://github.com/kaushikgopal/alfred-workflows</string>
 </dict>

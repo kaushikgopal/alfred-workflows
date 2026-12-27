@@ -1,0 +1,48 @@
+namespace define_word
+
+priv fn shares_metaphone_key(a: str, b: str) -> bool {
+    let da = double_metaphone(a)
+    let db = double_metaphone(b)
+    if !da.primary.is_empty() && (da.primary == db.primary || da.primary == db.secondary) {
+        return true
+    }
+    if !da.secondary.is_empty() && (da.secondary == db.primary || da.secondary == db.secondary) {
+        return true
+    }
+    false
+}
+
+test "double_metaphone matches classic phonetic misspellings and homophones" {
+    let pairs: Vec<(str, str)> = [
+        ("jirraf", "giraffe"),
+        ("flem", "phlegm"),
+        ("newmonia", "pneumonia"),
+        ("soodo", "pseudo"),
+        ("faze", "phase"),
+        ("enuf", "enough"),
+        ("sykology", "psychology"),
+        ("nite", "knight"),
+    ]
+    for i in 0u64..pairs.len() {
+        let misspelled = pairs[i].0
+        let target = pairs[i].1
+        assert shares_metaphone_key(misspelled, target)
+    }
+}
+
+test "double_metaphone handles empty and non-alpha inputs" {
+    let empty = double_metaphone("")
+    assert empty.primary == ""
+    assert empty.secondary == ""
+    let punct = double_metaphone("123-!")
+    assert punct.primary == ""
+    assert punct.secondary == ""
+}
+
+test "edit_distance computes Levenshtein distance accurately" {
+    assert edit_distance("giraffe", "giraffe") == 0
+    assert edit_distance("girafe", "giraffe") == 1
+    assert edit_distance("kitten", "sitting") == 3
+    assert edit_distance("", "abc") == 3
+    assert edit_distance("abc", "") == 3
+}

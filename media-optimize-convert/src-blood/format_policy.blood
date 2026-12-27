@@ -1,0 +1,175 @@
+namespace media_optimize_convert;
+
+pub fn format_ext(fmt: str) -> Option<str> {
+    match fmt {
+        "webp" => .Some("webp"),
+        "jpeg" => .Some("jpg"),
+        "png" => .Some("png"),
+        "avif" => .Some("avif"),
+        "heic" => .Some("heic"),
+        "tiff" => .Some("tiff"),
+        "gif" => .Some("gif"),
+        "pdf" => .Some("pdf"),
+        "webm" => .Some("webm"),
+        "mp4" => .Some("mp4"),
+        "mov" => .Some("mov"),
+        "mkv" => .Some("mkv"),
+        _ => .None,
+    }
+}
+
+pub fn default_quality(fmt: str) -> Option<u64> {
+    match fmt {
+        "webp" => .Some(86),
+        "jpeg" => .Some(85),
+        "avif" => .Some(82),
+        "heic" => .Some(82),
+        "pdf" => .Some(85),
+        "mp4" => .Some(80),
+        "webm" => .Some(80),
+        "mov" => .Some(80),
+        "mkv" => .Some(80),
+        _ => .None,
+    }
+}
+
+pub fn format_label(fmt: str) -> str {
+    match fmt {
+        "webp" => "WebP",
+        "jpeg" => "JPEG",
+        "png" => "PNG",
+        "avif" => "AVIF",
+        "heic" => "HEIC",
+        "tiff" => "TIFF",
+        "gif" => "GIF",
+        "pdf" => "PDF",
+        "webm" => "WebM",
+        "mp4" => "MP4",
+        "mov" => "MOV",
+        "mkv" => "MKV",
+        "optimize" => "Optimize (Same Format)",
+        _ => std.text.ascii_upper_str(fmt),
+    }
+}
+
+pub fn is_image_target(fmt: str) -> bool {
+    match fmt {
+        "webp" | "jpeg" | "png" | "avif" | "heic" | "tiff" | "gif" | "pdf" => true,
+        _ => false,
+    }
+}
+
+pub fn is_video_target(fmt: str) -> bool {
+    match fmt {
+        "webm" | "mp4" | "mov" | "gif" | "webp" => true,
+        _ => false,
+    }
+}
+
+pub fn is_pdf_target(fmt: str) -> bool {
+    match fmt {
+        "pdf" | "png" | "jpeg" | "webp" | "avif" | "heic" | "tiff" => true,
+        _ => false,
+    }
+}
+
+pub fn is_lossless_capable(fmt: str) -> bool {
+    match fmt {
+        "webp" | "avif" | "heic" | "webm" | "mp4" | "mov" | "mkv" => true,
+        _ => false,
+    }
+}
+
+pub fn is_always_lossless(fmt: str) -> bool {
+    match fmt {
+        "png" | "tiff" | "gif" => true,
+        _ => false,
+    }
+}
+
+pub fn is_quality_format(fmt: str) -> bool {
+    default_quality(fmt).is_some()
+}
+
+pub fn is_alpha_capable(fmt: str) -> bool {
+    match fmt {
+        "webp" | "png" | "avif" | "heic" | "tiff" | "gif" => true,
+        _ => false,
+    }
+}
+
+pub fn is_animation_capable(fmt: str) -> bool {
+    fmt == "webp" || fmt == "gif"
+}
+
+pub fn is_audio_capable(fmt: str) -> bool {
+    match fmt {
+        "mp4" | "webm" | "mov" | "mkv" => true,
+        _ => false,
+    }
+}
+
+pub fn is_format_allowed_for_selection(
+    fmt: str,
+    has_image: bool,
+    has_video: bool,
+    has_pdf: bool,
+) -> bool {
+    if fmt == "optimize" || (!has_image && !has_video && !has_pdf) {
+        return true
+    }
+    if has_pdf && has_video {
+        return fmt == "webp"
+    }
+    if has_image && !is_image_target(fmt) {
+        return false
+    }
+    if has_video && !is_video_target(fmt) {
+        return false
+    }
+    if has_pdf && !is_pdf_target(fmt) {
+        return false
+    }
+    true
+}
+
+pub fn output_extension_label(fmt: str) -> str {
+    match format_ext(fmt) {
+        .Some(ext) => ".$ext",
+        .None => "",
+    }
+}
+
+pub fn strip_leading_dots(s: str) -> str {
+    let bytes: [u8] = s
+    let n = bytes.len()
+    let i: u64 = 0
+    while i < n && bytes[i] == '.' {
+        i += 1
+    }
+    if i == 0 { s.clone() } else { s[i..n].clone() }
+}
+
+pub fn normalize_format(ext_or_fmt: str) -> str {
+    let key = strip_leading_dots(std.text.ascii_lower_str(ext_or_fmt))
+    match key {
+        "jpg" | "jpeg" | "jpe" => "jpeg",
+        "tif" | "tiff" => "tiff",
+        "heif" | "heic" => "heic",
+        "m4v" | "mp4" => "mp4",
+        "qt" | "mov" => "mov",
+        "mts" | "m2ts" | "ts" => "ts",
+        _ => key,
+    }
+}
+
+pub fn is_video_format(fmt: str) -> bool {
+    match normalize_format(fmt) {
+        "mp4" | "mov" | "webm" | "mkv" | "avi" | "flv" | "ts" | "ogv" | "3gp" => true,
+        _ => false,
+    }
+}
+
+pub fn is_pdf_format(fmt: str) -> bool {
+    normalize_format(fmt) == "pdf"
+}

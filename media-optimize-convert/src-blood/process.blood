@@ -1,0 +1,144 @@
+namespace media_optimize_convert;
+
+pub const MAX_CAPTURE_BYTES: u64 = 10 * 1024 * 1024;
+
+pub fn format_io_error(err: std.sys.IoError) -> str {
+    let kind_str = match err.kind {
+        .NotFound => "ENOENT: not found",
+        .Denied => "EACCES: permission denied",
+        .Exists => "EEXIST: already exists",
+        .NotDir => "ENOTDIR: not a directory",
+        .IsDir => "EISDIR: is a directory",
+        .Invalid => "EINVAL: invalid argument",
+        .NotEmpty => "ENOTEMPTY: directory not empty",
+        .TimedOut => "ETIMEDOUT: timed out",
+        .BrokenPipe => "EPIPE: broken pipe",
+        .UnexpectedEof => "unexpected EOF",
+        .WouldBlock => "EAGAIN: would block",
+        .NotPermitted => "EPERM: operation not permitted",
+        .Other { code } => "OS error $code",
+    }
+    if err.path.is_empty() {
+        kind_str
+    } else {
+        "$kind_str: ${err.path}"
+    }
+}
+
+pub fn exit_code_of(status: std.sys.Exit) -> i32 {
+    match status {
+        .Code { code } => code.to_i32(),
+        .Signal { number } => 128 + number.to_i32(),
+        .Unknown => 1,
+    }
+}
+
+pub fn bytes_to_str_lossy(raw: [u8]) -> str {
+    match (try std.text.from_utf8_slice(raw)) {
+        .Ok(s) => s,
+        .Err(_) => {
+            let out: str = ""
+            for b in raw {
+                if b < 128 {
+                    let ch = std.text.decode_char("?", 0)
+                    let _ = ch
+                    let buf = std.bytes.Bytes.new()
+                    buf.push_byte(b)
+                    let s = match (try buf.to_str()) {
+                        .Ok(ch_s) => ch_s,
+                        .Err(_) => "?",
+                    }
+                    out.push(s)
+                } else {
+                    out.push("?")
+                }
+            }
+            out
+        },
+    }
+}
+
+/// Runs `bin` with `args`. Returns `(exit_code, msg)` where `msg` prefers stderr, then stdout, trimmed.
+pub fn run_command(bin: str, args: Vec<str>) -> (i32, str) needs { std.sys.Process } {
+    let cmd = std.sys.Command {
+        program: bin.clone(),
+        args: args.clone(),
+        cwd: "",
+        stdout: .Capture,
+        stderr: .Capture,
+        timeout_ns: 0,
+    }
+    match (try std.sys.run_bytes(cmd, MAX_CAPTURE_BYTES)) {
+        .Err(err) => (1, format_io_error(err)),
+        .Ok(out) => {
+            match out.spawn {
+                .Some(serr) => (1, format_io_error(serr)),
+                .None => {
+                    let code = exit_code_of(out.status)
+                    let err_s = bytes_to_str_lossy(out.stderr.view_of()).trim()
+                    let out_s = bytes_to_str_lossy(out.stdout.view_of()).trim()
+                    let msg = if !err_s.is_empty() {
+                        err_s
+                    } else if !out_s.is_empty() {
+                        out_s
+                    } else if code != 0 {
+                        "exit code $code"
+                    } else {
+                        ""
+                    }
+                    (code, msg)
+                },
+            }
+        },
+    }
+}
+
+/// Runs `bin` with `args`. Returns `(exit_code, stdout)` (for tools that print structured data to stdout).
+pub fn run_command_stdout(bin: str, args: Vec<str>) -> (i32, str) needs { std.sys.Process } {
+    let cmd = std.sys.Command {
+        program: bin.clone(),
+        args: args.clone(),
+        cwd: "",
+        stdout: .Capture,
+        stderr: .Capture,
+        timeout_ns: 0,
+    }
+    match (try std.sys.run_bytes(cmd, MAX_CAPTURE_BYTES)) {
+        .Err(_) => (1, ""),
+        .Ok(out) => {
+            match out.spawn {
+                .Some(_) => (1, ""),
+                .None => (exit_code_of(out.status), bytes_to_str_lossy(out.stdout.view_of())),
+            }
+        },
+    }
+}
+
+pub fn make_cmd(bin: str, move args: Vec<str>) -> std.sys.Command {
+    std.sys.Command {
+        program: bin.clone(),
+        args: move args,
+        cwd: "",
+        stdout: .Capture,
+        stderr: .Capture,
+        timeout_ns: 0,
+    }
+}
+
+pub fn worker_count(item_count: u64) -> u64 {
+    if item_count == 0 {
+        return 1
+    }
+    if item_count > 8 { 8 } else { item_count }
+}
+
+pub fn run_commands_batch(cmds: Vec<std.sys.Command>) -> Vec<std.sys.BytesOutput> needs { std.sys.Process } {
+    if cmds.is_empty() {
+        return []
+    }
+    let width = worker_count(cmds.len())
+    match (try std.sys.run_capture_batch(cmds, width)) {
+        .Ok(res) => res,
+        .Err(_) => [],
+    }
+}

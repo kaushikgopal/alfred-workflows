@@ -1,0 +1,404 @@
+namespace define_word
+
+const INFLIGHT_MAX_AGE_MS: i64 = 1200
+
+priv struct WorkflowPaths {
+    pub self_bin: str
+    pub workflow_dir: str
+    pub define_word_bin: str
+}
+
+priv fn resolve_workflow_paths() -> WorkflowPaths needs { std.sys.Process } {
+    let self_bin = match try std.sys.Process.self_path() {
+        .Ok(p) => p,
+        .Err(_) => "./bin/define-word",
+    }
+    let bin_dir = match try std.path.parent(self_bin) {
+        .Ok(p) => p,
+        .Err(_) => ".",
+    }
+    let workflow_dir = match try std.path.parent(bin_dir) {
+        .Ok(p) => p,
+        .Err(_) => "..",
+    }
+    let define_word_bin = std.path.join(workflow_dir, "DefineWord")
+    WorkflowPaths { self_bin, workflow_dir, define_word_bin }
+}
+
+priv fn run_define_word(
+    paths: WorkflowPaths,
+    query: str,
+) -> Vec<std.json.Value> needs { std.sys.Process } {
+    let cmd = std.sys.Command {
+        program: paths.define_word_bin.clone(),
+        args: [query.clone()],
+        cwd: paths.workflow_dir.clone(),
+        stdout: .Capture,
+        stderr: .Null,
+        timeout_ns: 5_000_000_000u64,
+    }
+    let out = match try std.sys.Process.run_status(cmd) {
+        .Ok(o) => o,
+        .Err(_) => return [],
+    }
+    if out.timed_out { return [] }
+    match out.status {
+        .Code { code } => if code == 0 { parse_alfred_items(out.stdout) } else { [] },
+        _ => [],
+    }
+}
+
+priv fn get_cache_dir() -> str needs { std.sys.Env } {
+    match std.sys.Env.var("alfred_workflow_cache") {
+        .Some(v) => {
+            let t = v.trim()
+            if !t.is_empty() { return t }
+        },
+        .None => {},
+    }
+    let tmpdir = match std.sys.Env.var("TMPDIR") {
+        .Some(v) => if v.trim().is_empty() { "/tmp" } else { v.trim() },
+        .None => "/tmp",
+    }
+    std.path.join(tmpdir, "define-word-phonetic-cache")
+}
+
+priv fn should_run_phonetic(query: str) -> bool {
+    let trimmed = query.trim()
+    let len = trimmed.len()
+    if len < 2 || len > 40 { return false }
+    if trimmed.starts_with(":") { return false }
+    let bytes: [u8] = trimmed
+    for i in 0u64..len {
+        let b = bytes[i]
+        let ok = std.text.is_ascii_alpha(b) || b == '\'' || b == ' ' || b == '-'
+        if !ok { return false }
+    }
+    true
+}
+
+priv fn inflight_marker_path(cache_dir: str, query: str) -> str {
+    let safe_key = sanitize_lock_key(query)
+    std.path.join(cache_dir, "inflight-$safe_key.lock")
+}
+
+priv fn read_inflight_age_ms(marker_path: str) -> Option<i64> needs { std.sys.Fs, std.sys.Clock } {
+    match try std.sys.Fs.stat(marker_path) {
+        .Ok(st) => {
+            let mtime_ms = st.modified.ns / 1_000_000
+            .Some(wall_ms() - mtime_ms)
+        },
+        .Err(_) => .None,
+    }
+}
+
+priv fn spawn_background_datamuse_fetch(
+    self_bin: str,
+    query: str,
+    cache_dir: str,
+    marker_path: str,
+) needs { std.sys.Fs, std.sys.Clock, std.sys.Process } {
+    let _ = try std.sys.Fs.make_dir_all(cache_dir)
+    let ts_str = std.text.show(wall_ms())
+    let ts_bytes: [u8] = ts_str
+    let _ = try std.sys.Fs.write_atomic(marker_path, ts_bytes)
+
+    let cmd = std.sys.Command {
+        program: self_bin.clone(),
+        args: ["fetch-datamuse", query.clone(), cache_dir.clone(), marker_path.clone()],
+        cwd: "",
+        stdout: .Null,
+        stderr: .Null,
+        timeout_ns: 0u64,
+    }
+    let opts = std.sys.SpawnOptions {
+        stdin: .Null,
+        stdout: .Null,
+        stderr: .Null,
+        own_group: true,
+        reset_sigpipe: true,
+        detached: true,
+    }
+    match try std.sys.spawn_io(cmd, opts) {
+        .Ok(child) => {
+            match move std.sys.IoChild.detach(move child) {
+                .Ok(_) => {},
+                .Err(err) => {
+                    let std.sys.IoDetachError { child: err_child, error: _ } = move err
+                    let _ = std.sys.IoChild.abort(move err_child)
+                },
+            }
+        },
+        .Err(_) => {},
+    }
+}
+
+priv fn offline_candidates(
+    query: str,
+    cache_dir: str,
+) -> PhoneticBatch needs { std.sys.Fs } fails { OfflinePhoneticError } {
+    let matches = lookup_offline_phonetic_cached(query, cache_dir, 8)?
+    let candidates: Vec<PhoneticCandidate> = Vec.with_capacity(matches.len())
+    for i in 0u64..matches.len() {
+        candidates.push(PhoneticCandidate {
+            word: matches[i].word.clone(),
+            defs: [],
+            source: .Offline,
+        })
+    }
+    PhoneticBatch { source: .Offline, candidates }
+}
+
+priv fn hydrate_candidates(
+    paths: WorkflowPaths,
+    query: str,
+    candidates: Vec<PhoneticCandidate>,
+    hydrate_count: u64,
+) -> Vec<std.json.Value> needs { std.sys.Process } {
+    let items: Vec<std.json.Value> = []
+    let count = if hydrate_count < candidates.len() { hydrate_count } else { candidates.len() }
+
+    for i in 0u64..count {
+        let cand = candidates[i]
+        let dw_items = run_define_word(paths, cand.word)
+        let part = partition_define_word_items(dw_items)
+        let target = std.text.lower(cand.word.trim())
+        let matched_item: Option<std.json.Value> = .None
+        for j in 0u64..part.real_items.len() {
+            if std.text.lower(item_title(part.real_items[j]).trim()) == target {
+                matched_item = .Some(part.real_items[j].clone())
+                break
+            }
+        }
+        if matched_item is .Some(exact) {
+            items.push(annotate_hydrated_phonetic_item(exact, query, cand.source))
+        } else if cand.source is .Datamuse && !cand.defs.is_empty() {
+            items.push(build_phonetic_alfred_item(cand, query))
+        }
+    }
+
+    for i in count..candidates.len() {
+        let cand = candidates[i]
+        if (cand.source is .Datamuse && !cand.defs.is_empty()) || items.len() < 3 {
+            items.push(build_phonetic_alfred_item(cand, query))
+        }
+    }
+    items
+}
+
+priv fn cmd_define(query: str) -> str needs { std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Env } fails { OfflinePhoneticError } {
+    let paths = resolve_workflow_paths()
+    let cache_dir = get_cache_dir()
+    let phonetic_enabled = is_truthy_env(std.sys.Env.var("phonetic_search"), true)
+    let api_enabled = is_truthy_env(std.sys.Env.var("phonetic_api"), true)
+
+    if !phonetic_enabled || !should_run_phonetic(query) {
+        let items = run_define_word(paths, query)
+        return encode_alfred_response(items, .None)
+    }
+
+    let cached: DatamuseCacheLookup = if api_enabled {
+        read_cached_datamuse(query, cache_dir)
+    } else {
+        .Miss
+    }
+    let define_items = run_define_word(paths, query)
+    let part = partition_define_word_items(define_items.clone())
+
+    let raw_batch: PhoneticBatch = if !api_enabled {
+        offline_candidates(query, cache_dir)?
+    } else {
+        match cached {
+            .HitOk(words) => {
+                if !words.is_empty() {
+                    let cands: Vec<PhoneticCandidate> = Vec.with_capacity(words.len())
+                    for i in 0u64..words.len() {
+                        cands.push(PhoneticCandidate {
+                            word: words[i].word.clone(),
+                            defs: words[i].defs.clone(),
+                            source: .Datamuse,
+                        })
+                    }
+                    PhoneticBatch { source: .Datamuse, candidates: cands }
+                } else {
+                    offline_candidates(query, cache_dir)?
+                }
+            },
+            .HitError => offline_candidates(query, cache_dir)?,
+            .Miss => {
+                let marker = inflight_marker_path(cache_dir, query)
+                match read_inflight_age_ms(marker) {
+                    .None => {
+                        spawn_background_datamuse_fetch(paths.self_bin, query, cache_dir, marker)
+                        return encode_alfred_response(define_items, .Some(0.15))
+                    },
+                    .Some(age) => {
+                        if age < INFLIGHT_MAX_AGE_MS {
+                            return encode_alfred_response(define_items, .Some(0.2))
+                        }
+                        let _ = try std.sys.Fs.remove(marker)
+                        offline_candidates(query, cache_dir)?
+                    },
+                }
+            },
+        }
+    }
+
+    let max_phonetic: u64 = if !part.real_items.is_empty() { 5 } else { 7 }
+    let selected = select_new_phonetic_candidates(query, part.real_items, raw_batch, max_phonetic)
+
+    if selected.candidates.is_empty() {
+        return encode_alfred_response(define_items, .None)
+    }
+
+    let needs_hydration = part.real_items.is_empty() || selected.source is .Offline
+    let hydrate_count: u64 = if needs_hydration {
+        if selected.candidates.len() < 3 { selected.candidates.len() } else { 3 }
+    } else {
+        0
+    }
+
+    let phonetic_items: Vec<std.json.Value> = if hydrate_count > 0 {
+        hydrate_candidates(paths, query, selected.candidates, hydrate_count)
+    } else {
+        let built: Vec<std.json.Value> = Vec.with_capacity(selected.candidates.len())
+        for i in 0u64..selected.candidates.len() {
+            built.push(build_phonetic_alfred_item(selected.candidates[i], query))
+        }
+        built
+    }
+
+    let merged = merge_dictionary_and_phonetic(define_items, phonetic_items)
+    encode_alfred_response(merged, .None)
+}
+
+priv fn cmd_fetch_datamuse(
+    query: str,
+    cache_dir: str,
+    marker_path: str,
+) needs { std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Env } {
+    if query.trim().len() < 2 || cache_dir.is_empty() {
+        return
+    }
+    let _ = populate_datamuse_cache(query, cache_dir, 10, "0.8")
+    // Clear the in-flight marker only once the cache answers this query.
+    if !marker_path.is_empty() {
+        match read_cached_datamuse(query, cache_dir) {
+            .Miss => {},
+            _ => {
+                let _ = try std.sys.Fs.remove(marker_path)
+            },
+        }
+    }
+}
+
+priv fn save_phrase_preview(
+    dir_opt: Option<str>,
+    html: str,
+    mut active: Set<str>,
+) -> Option<str> needs { std.sys.Fs } {
+    let .Some(dir) = dir_opt else { return .None }
+    let filename = "${sha256_hex(html)}.html"
+    let file_path = std.path.join(dir, filename)
+    match try std.sys.Fs.make_dir_all(dir) {
+        .Ok(_) => {},
+        .Err(_) => return .None,
+    }
+    let exists = std.sys.Fs.exists(file_path) ?? false
+    if !exists {
+        let bytes: [u8] = html
+        match try std.sys.Fs.write_atomic(file_path, bytes) {
+            .Ok(_) => {},
+            .Err(_) => return .None,
+        }
+    }
+    let _ = active.insert(filename)
+    .Some(file_path)
+}
+
+priv fn cmd_phrase(query: str) -> str needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
+    let cache_opt: Option<str> = match std.sys.Env.var("alfred_workflow_cache") {
+        .Some(c) => if c.trim().is_empty() { .None } else { .Some(c.trim()) },
+        .None => .None,
+    }
+    let dir_opt: Option<str> = match cache_opt {
+        .Some(c) => .Some(std.path.join(c, "phrases")),
+        .None => .None,
+    }
+    let session = std.sys.Env.var("phrase_session") ?? ""
+    let endpoints = phrase_endpoints_from_env()
+    let result = search_phrases(query, session, endpoints)
+
+    let active: Set<str> = Set.new()
+    let item_jsons: Vec<str> = Vec.with_capacity(result.phrases.len())
+    for i in 0u64..result.phrases.len() {
+        let p = result.phrases[i]
+        let preview_path: Option<str> = if !p.definitions.is_empty() {
+            save_phrase_preview(dir_opt, preview_html(p), mut active)
+        } else {
+            .None
+        }
+        item_jsons.push(encode_phrase_item_json(p, preview_path))
+    }
+
+    if dir_opt is .Some(dir) && active.len() > 0 {
+        let _ = try trim_cache(dir, is_sha256_html_name, active)
+    }
+
+    let out = std.bytes.Bytes.with_capacity(512)
+    out.push_str(r#"{"skipknowledge":true,"variables":{"phrase_session":"#)
+    std.json.push_str(mut out, result.session)
+    out.push_byte('}')
+    if !result.session.is_empty() {
+        out.push_str(r#","rerun":0.1"#)
+    }
+    out.push_str(r#","items":["#)
+    if item_jsons.is_empty() {
+        out.push_str(r#"{"title":"#)
+        std.json.push_str(mut out, result.message)
+        out.push_str(r#","valid":false}"#)
+    } else {
+        for i in 0u64..item_jsons.len() {
+            if i > 0 { out.push_byte(',') }
+            out.push_str(item_jsons[i])
+        }
+    }
+    out.push_str("]}")
+    out.to_str() ?? r#"{"items":[]}"#
+}
+
+priv fn write_stdout(s: str) needs { std.sys.Stdio } {
+    let _ = try std.sys.Stdio.write_out(s)
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Clock, std.sys.Process, std.sys.Stdio } {
+    let args = std.os.args()
+    if args.len() == 0 {
+        write_stdout(alfred_error_json("Define Word failed", "Expected subcommand: define, phrase, or fetch-datamuse"))
+        return 0
+    }
+    let sub = args[0]
+    match sub {
+        "define" => {
+            let query = if args.len() > 1 { args[1] } else { "" }
+            let out = try { cmd_define(query)? } catch {
+                OfflinePhoneticError { message } => alfred_error_json("Define Word failed", message),
+            }
+            write_stdout(out)
+        },
+        "phrase" => {
+            let query = if args.len() > 1 { args[1] } else { "" }
+            write_stdout(cmd_phrase(query))
+        },
+        "fetch-datamuse" => {
+            let query = if args.len() > 1 { args[1] } else { "" }
+            let cache_dir = if args.len() > 2 { args[2] } else { "" }
+            let marker_path = if args.len() > 3 { args[3] } else { "" }
+            cmd_fetch_datamuse(query, cache_dir, marker_path)
+        },
+        other => {
+            write_stdout(alfred_error_json("Define Word failed", "Unknown subcommand: $other"))
+        },
+    }
+    0
+}

@@ -1,0 +1,371 @@
+namespace media_optimize_convert;
+
+struct FormatMeta {
+    id: str,
+    keywords: str,
+    summary: str,
+}
+
+fn image_formats() -> Vec<FormatMeta> {
+    [
+        FormatMeta { id: "webp", keywords: "webp web image modern", summary: "Modern web image" },
+        FormatMeta { id: "jpeg", keywords: "jpeg jpg photo", summary: "Universal photo format" },
+        FormatMeta { id: "png", keywords: "png lossless alpha transparent", summary: "Lossless with alpha" },
+        FormatMeta { id: "pdf", keywords: "pdf document merge combine join pages lossless", summary: "Combine into PDF" },
+        FormatMeta { id: "avif", keywords: "avif modern small", summary: "High-efficiency modern image" },
+        FormatMeta { id: "heic", keywords: "heic heif apple", summary: "Apple high-efficiency image" },
+        FormatMeta { id: "gif", keywords: "gif animated", summary: "GIF image / animation" },
+        FormatMeta { id: "tiff", keywords: "tiff tif print lossless", summary: "Lossless archival / print" },
+    ]
+}
+
+fn video_formats() -> Vec<FormatMeta> {
+    [
+        FormatMeta { id: "webm", keywords: "webm vp9 opus video web", summary: "VP9 + Opus web video" },
+        FormatMeta { id: "gif", keywords: "gif animated loop", summary: "High-quality 15fps palette GIF" },
+        FormatMeta { id: "mp4", keywords: "mp4 h264 video", summary: "H.264 + AAC universal video" },
+        FormatMeta { id: "webp", keywords: "webp animated video", summary: "Animated WebP (15fps)" },
+        FormatMeta { id: "mov", keywords: "mov quicktime apple video", summary: "QuickTime H.264 + AAC" },
+    ]
+}
+
+fn combine_pdf_meta() -> FormatMeta {
+    FormatMeta { id: "pdf", keywords: "pdf document merge combine join pages lossless", summary: "Combine into one PDF" }
+}
+
+fn smaller_pdf_meta() -> FormatMeta {
+    FormatMeta { id: "pdf", keywords: "pdf smaller compress shrink max mb", summary: "Smaller PDF (re-encode pages)" }
+}
+
+fn pdf_page_formats() -> Vec<FormatMeta> {
+    [
+        FormatMeta { id: "png", keywords: "png pages images lossless", summary: "PNG image per page" },
+        FormatMeta { id: "jpeg", keywords: "jpeg jpg pages images photo", summary: "JPEG image per page" },
+        FormatMeta { id: "webp", keywords: "webp pages images web", summary: "WebP image per page" },
+        FormatMeta { id: "avif", keywords: "avif pages images", summary: "AVIF image per page" },
+        FormatMeta { id: "heic", keywords: "heic heif pages images", summary: "HEIC image per page" },
+        FormatMeta { id: "tiff", keywords: "tiff tif pages images", summary: "TIFF image per page" },
+    ]
+}
+
+fn mixed_formats() -> Vec<FormatMeta> {
+    [
+        FormatMeta { id: "webp", keywords: "webp web", summary: "WebP (still & animated)" },
+        FormatMeta { id: "gif", keywords: "gif animated", summary: "GIF" },
+    ]
+}
+
+fn optimize_meta() -> FormatMeta {
+    FormatMeta { id: "optimize", keywords: "optimize compress shrink smaller same original", summary: "Keep original format & compress" }
+}
+
+pub fn select_candidate_formats(items: [MediaInfo]) -> Vec<FormatMeta> {
+    let valid_count: u64 = 0
+    let has_image = false
+    let has_video = false
+    let has_pdf = false
+    for item in items {
+        if item.error.is_none() {
+            valid_count += 1
+            match item.media_kind {
+                .Image => has_image = true,
+                .Video => has_video = true,
+                .Pdf => has_pdf = true,
+            }
+        }
+    }
+
+    let raw: Vec<FormatMeta> = []
+    if has_pdf && !has_image && !has_video {
+        raw.push(if valid_count > 1 { combine_pdf_meta() } else { smaller_pdf_meta() })
+        raw.append_move(pdf_page_formats())
+        raw.push(optimize_meta())
+    } else if has_pdf && has_image && !has_video {
+        raw.push(combine_pdf_meta())
+        for f in image_formats() {
+            if f.id != "pdf" {
+                raw.push(f.clone())
+            }
+        }
+        raw.push(optimize_meta())
+    } else if has_video && !has_image && !has_pdf {
+        raw.append_move(video_formats())
+        raw.push(optimize_meta())
+    } else if has_image && !has_video && !has_pdf {
+        raw.append_move(image_formats())
+        raw.push(optimize_meta())
+    } else if (has_video && has_pdf) || (has_image && has_video) {
+        raw.append_move(mixed_formats())
+        raw.push(optimize_meta())
+    } else {
+        raw.append_move(image_formats())
+        for f in video_formats() {
+            if !is_image_target(f.id) {
+                raw.push(f.clone())
+            }
+        }
+        raw.push(optimize_meta())
+        return raw
+    }
+
+    let filtered: Vec<FormatMeta> = []
+    for f in raw {
+        if is_format_allowed_for_selection(f.id, has_image, has_video, has_pdf) {
+            filtered.push(f.clone())
+        }
+    }
+    filtered
+}
+
+pub fn build_filter_json(raw_file_args: [str], tools: AvailableTools) -> str needs { std.sys.Fs, std.sys.Process } {
+    let files = parse_file_args(raw_file_args)
+    let w = std.json.Writer.new()
+    w.begin_object()
+    w.key("items")
+    w.begin_array()
+
+    if files.is_empty() {
+        w.begin_object()
+        w.field_str("uid", "no-files")
+        w.field_str("title", "No files selected")
+        w.field_str("subtitle", "Select one or more images or videos in Finder and run Convert")
+        w.field_str("match", "")
+        w.field_str("arg", "")
+        w.field_bool("valid", false)
+        w.end_object()
+        w.end_array()
+        w.end_object()
+        return w.finish()
+    }
+
+    let raw_joined = std.text.join(files.clone(), "\t")
+    let items = probe_media_batch(files.view_of(), tools.clone())
+    let valid_count: u64 = 0
+    let all_pdf = true
+    let has_video = false
+    let total_bytes: u64 = 0
+
+    for item in items {
+        if item.error.is_none() {
+            valid_count += 1
+            total_bytes += item.size_bytes
+            if item.media_kind != .Pdf {
+                all_pdf = false
+            }
+            if item.media_kind == .Video {
+                has_video = true
+            }
+        }
+    }
+    let pdf_only = valid_count > 0 && all_pdf
+    let candidates = select_candidate_formats(items.view_of())
+
+    for fmt in candidates {
+        let is_opt = fmt.id == "optimize"
+        let is_pdf = fmt.id == "pdf"
+        let is_lossless_combine = is_pdf && valid_count > 1
+        let cfg = OperationConfig {
+            mode: if is_opt { .Optimize } else { .Convert },
+            target_format: fmt.id.clone(),
+            quality: .None,
+            lossless: is_lossless_combine,
+            keep_exif: true,
+            skip_if_larger: is_opt,
+            max_size_mb: .None,
+        }
+        let plans = plan_batch(items.view_of(), cfg, tools.clone(), { cand => path_exists_fs(cand) })
+
+        let first_blocking: Option<str> = .None
+        let first_warning: Option<str> = .None
+        for p in plans {
+            if first_blocking.is_none() && p.blocking_error is .Some(be) {
+                first_blocking = .Some(be.clone())
+            }
+            if first_warning.is_none() && !p.warnings.is_empty() {
+                first_warning = .Some(p.warnings[0].clone())
+            }
+        }
+
+        let ext_label = if is_opt { "same format" } else { output_extension_label(fmt.id) }
+        let label = format_label(fmt.id)
+        let title = if is_opt {
+            if pdf_only { "Optimize PDF (Best Effort)" } else { "Optimize (Keep Original Format)" }
+        } else if is_pdf {
+            if is_lossless_combine {
+                "Combine into PDF (.pdf)"
+            } else if pdf_only {
+                "Convert to Smaller PDF (.pdf)"
+            } else {
+                "Convert to $label ($ext_label)"
+            }
+        } else if pdf_only {
+            "Convert Pages to $label ($ext_label)"
+        } else {
+            "Convert to $label ($ext_label)"
+        }
+
+        let subtitle: str = match first_blocking {
+            .Some(be) => "✗ $be",
+            .None => {
+                if is_pdf {
+                    let pdf_name: str = "output.pdf"
+                    for p in plans {
+                        if p.blocking_error.is_none() {
+                            pdf_name = p.output_filename.clone()
+                            break
+                        }
+                    }
+                    let total_pages = estimate_pdf_page_count(plans.view_of())
+                    let page_word = if total_pages == 1 { "page" } else { "pages" }
+                    let preview = if plans.len() == 1 {
+                        let p0 = plans[0]
+                        match p0.source.page_count {
+                            .Some(pc) if p0.source.media_kind == .Pdf => "${p0.source.filename} ($pc $page_word) → $pdf_name",
+                            _ => "${p0.source.filename} → $pdf_name",
+                        }
+                    } else {
+                        let noun = if pdf_only { "PDFs" } else { "files" }
+                        let tb = format_bytes(total_bytes)
+                        "${plans.len()} $noun ($tb) → $pdf_name ($total_pages $page_word)"
+                    }
+                    let pdf_note = if is_lossless_combine {
+                        "Lossless, full resolution · ⌥↩ Quality & max MB"
+                    } else {
+                        let dq = default_quality("pdf") ?? 85u64
+                        "q=$dq · ⌥↩ Set max MB size"
+                    }
+                    match first_warning {
+                        .Some(fw) => "$preview · ⚠ $fw",
+                        .None => "$preview · $pdf_note",
+                    }
+                } else {
+                    let preview = if plans.len() == 1 {
+                        let p0 = plans[0]
+                        match p0.source.page_count {
+                            .Some(pc) if p0.source.media_kind == .Pdf => {
+                                let pw = if pc == 1 { "page" } else { "pages" }
+                                "${p0.source.filename} ($pc $pw) → ${p0.output_filename}"
+                            },
+                            _ => "${p0.source.filename} → ${p0.output_filename}",
+                        }
+                    } else {
+                        let tb = format_bytes(total_bytes)
+                        "${plans.len()} files ($tb)"
+                    }
+                    let quality_note = if is_opt {
+                        if pdf_only { "Best-effort compression (preserves text & vectors)" } else { fmt.summary.clone() }
+                    } else if !has_video && is_always_lossless(fmt.id) {
+                        "${fmt.summary} · Lossless"
+                    } else {
+                        let dq = default_quality(fmt.id) ?? 85u64
+                        "${fmt.summary} · q=$dq"
+                    }
+                    match first_warning {
+                        .Some(fw) => "$preview · ⚠ $fw",
+                        .None => "$preview · $quality_note",
+                    }
+                }
+            },
+        }
+
+        let lossless_supported = !has_video && first_blocking.is_none() && (is_lossless_capable(fmt.id) || is_opt)
+        let target_ext = output_extension_label(fmt.id)
+
+        w.begin_object()
+        w.field_str("uid", "convert-${fmt.id}")
+        w.field_str("title", title)
+        w.field_str("subtitle", subtitle)
+        w.field_str("match", "$label $ext_label ${fmt.keywords}")
+        w.field_str("arg", fmt.id)
+        w.field_bool("valid", first_blocking.is_none())
+
+        w.key("variables")
+        w.begin_object()
+        w.field_str("target_format", fmt.id)
+        w.field_str("lossless", if is_lossless_combine { "1" } else { "0" })
+        w.field_str("selected_files", raw_joined)
+        w.end_object()
+
+        w.key("mods")
+        w.begin_object()
+
+        w.key("alt")
+        w.begin_object()
+        w.field_bool("valid", true)
+        w.field_str("arg", "format:${fmt.id}\t$raw_joined")
+        let alt_sub = if is_pdf {
+            if is_lossless_combine {
+                let dq = default_quality("pdf") ?? 85u64
+                "Advanced PDF: set quality (e.g. $dq) and optional max MB, ⌘P size preview"
+            } else {
+                "Open advanced UI for PDF (set max MB size, quality, ⌘P size preview)"
+            }
+        } else {
+            "Open advanced UI for $label (quality, metadata, ⌘P size preview)"
+        }
+        w.field_str("subtitle", alt_sub)
+        w.key("variables")
+        w.begin_object()
+        w.field_str("target_format", fmt.id)
+        w.field_str("selected_files", raw_joined)
+        w.end_object()
+        w.end_object()
+
+        if lossless_supported {
+            w.key("cmd")
+            w.begin_object()
+            w.field_bool("valid", true)
+            w.field_str("arg", fmt.id)
+            let cmd_sub = if plans.len() == 1 {
+                "Convert lossless → ${plans[0].output_filename}"
+            } else {
+                let ext_show = if target_ext.is_empty() { "same format" } else { target_ext }
+                "Convert ${plans.len()} files lossless ($ext_show)"
+            }
+            w.field_str("subtitle", cmd_sub)
+            w.key("variables")
+            w.begin_object()
+            w.field_str("target_format", fmt.id)
+            w.field_str("lossless", "1")
+            w.field_str("selected_files", raw_joined)
+            w.end_object()
+            w.end_object()
+        }
+
+        w.end_object()
+        w.end_object()
+    }
+
+    // Help item
+    w.begin_object()
+    w.field_str("uid", "convert-help")
+    w.field_str("title", "Shortcuts & Help (?)")
+    w.field_str("subtitle", "↩︎ Convert · ⌘↩ Lossless · ⌥↩ Advanced UI (quality, metadata, ⌘P size)")
+    w.field_str("match", "? help shortcuts keys modifiers")
+    w.field_str("arg", "")
+    w.field_bool("valid", false)
+    w.end_object()
+
+    w.end_array()
+    w.end_object()
+    w.finish()
+}
+
+pub fn run_convert_filter(argv: [str]) -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    let raw_args: Vec<str> = if argv.len() > 0 {
+        let v: Vec<str> = []
+        for a in argv {
+            v.push(a.clone())
+        }
+        v
+    } else {
+        match std.sys.Env.var("selected_files") {
+            .Some(sf) if !sf.is_empty() => [sf],
+            _ => [],
+        }
+    }
+    let tools = detect_tools()
+    let json = build_filter_json(raw_args.view_of(), tools)
+    write_stdout_exact(json)
+    0u8
+}

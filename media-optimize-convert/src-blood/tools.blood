@@ -1,0 +1,219 @@
+namespace media_optimize_convert;
+
+pub fn default_search_paths() -> Vec<str> {
+    ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"]
+}
+
+pub fn default_ffmpeg_fallback_paths() -> Vec<str> {
+    ["/opt/homebrew/opt/ffmpeg-full/bin", "/usr/local/opt/ffmpeg-full/bin"]
+}
+
+pub fn install_hint(name: str) -> Option<str> {
+    match name {
+        "cwebp" | "dwebp" | "gif2webp" | "webpmux" => .Some("brew install webp"),
+        "magick" => .Some("brew install imagemagick"),
+        "oxipng" => .Some("brew install oxipng"),
+        "pngquant" => .Some("brew install pngquant"),
+        "ffmpeg" | "ffprobe" => .Some("brew install ffmpeg (or brew install ffmpeg-full)"),
+        "gs" => .Some("brew install ghostscript"),
+        "qpdf" => .Some("brew install qpdf"),
+        "pdftoppm" | "pdfinfo" | "pdfimages" | "pdfunite" => .Some("brew install poppler"),
+        _ => .None,
+    }
+}
+
+pub fn missing_hint(name: str) -> str {
+    match install_hint(name) {
+        .Some(cmd) => "Missing '$name'. Install with: $cmd",
+        .None => "Missing required tool '$name'.",
+    }
+}
+
+pub fn is_executable_file(candidate: str) -> bool needs { std.sys.Fs } {
+    let os_p = std.path.OsPath.from_str(candidate)
+    match (try std.sys.Fs.stat_follow_os(os_p)) {
+        .Err(_) => false,
+        .Ok(st) => {
+            if st.kind != .File {
+                return false
+            }
+            // POSIX execute bits: 0o111 = 73
+            (st.mode & 73u16) != 0u16
+        },
+    }
+}
+
+pub fn find_executable(name: str, extra_paths: [str], env_path: str) -> Option<str> needs { std.sys.Fs } {
+    if !env_path.is_empty() {
+        let parts = env_path.split(":")
+        for dir in parts {
+            if !dir.is_empty() {
+                let cand = join_path(dir, name)
+                if is_executable_file(cand) {
+                    return .Some(cand)
+                }
+            }
+        }
+    }
+    for dir in extra_paths {
+        let cand = join_path(dir, name)
+        if is_executable_file(cand) {
+            return .Some(cand)
+        }
+    }
+    .None
+}
+
+pub fn detect_tools() -> AvailableTools needs { std.sys.Env, std.sys.Fs } {
+    let env_path = std.sys.Env.var("PATH") ?? ""
+    detect_tools_with(env_path, default_search_paths().view_of(), default_ffmpeg_fallback_paths().view_of())
+}
+
+pub fn detect_tools_with(
+    env_path: str,
+    search_paths: [str],
+    ffmpeg_fallbacks: [str],
+) -> AvailableTools needs { std.sys.Fs } {
+    let ffmpeg_paths: Vec<str> = []
+    for p in search_paths {
+        ffmpeg_paths.push(p.clone())
+    }
+    for p in ffmpeg_fallbacks {
+        ffmpeg_paths.push(p.clone())
+    }
+    let ff_view = ffmpeg_paths.view_of()
+
+    AvailableTools {
+        sips: find_executable("sips", search_paths, env_path),
+        cwebp: find_executable("cwebp", search_paths, env_path),
+        dwebp: find_executable("dwebp", search_paths, env_path),
+        gif2webp: find_executable("gif2webp", search_paths, env_path),
+        webpmux: find_executable("webpmux", search_paths, env_path),
+        magick: find_executable("magick", search_paths, env_path),
+        oxipng: find_executable("oxipng", search_paths, env_path),
+        pngquant: find_executable("pngquant", search_paths, env_path),
+        ffmpeg: find_executable("ffmpeg", ff_view, env_path),
+        ffprobe: find_executable("ffprobe", ff_view, env_path),
+        gs: find_executable("gs", search_paths, env_path),
+        qpdf: find_executable("qpdf", search_paths, env_path),
+        pdftoppm: find_executable("pdftoppm", search_paths, env_path),
+        pdfinfo: find_executable("pdfinfo", search_paths, env_path),
+        pdfimages: find_executable("pdfimages", search_paths, env_path),
+        pdfunite: find_executable("pdfunite", search_paths, env_path),
+    }
+}
+
+/// Returns `(blocking_error, warning)`.
+pub fn check_tool_requirement(
+    media_kind: MediaKind,
+    source_fmt: str,
+    target_fmt: str,
+    is_animated: bool,
+    tools: AvailableTools,
+    is_optimize: bool,
+) -> (Option<str>, Option<str>) {
+    match media_kind {
+        .Pdf => {
+            if is_optimize {
+                if tools.gs.is_none() && tools.qpdf.is_none() {
+                    let h = missing_hint("gs")
+                    return (.Some("PDF optimization requires Ghostscript. $h"), .None)
+                }
+                if tools.gs.is_none() && tools.qpdf.is_some() {
+                    return (
+                        .None,
+                        .Some("Using qpdf for lossless PDF compression. Install Ghostscript (brew install ghostscript) for stronger PDF optimization."),
+                    )
+                }
+                return (.None, .None)
+            }
+
+            if tools.pdftoppm.is_none() && tools.gs.is_none() && tools.magick.is_none() {
+                let h = missing_hint("pdftoppm")
+                return (.Some("Converting PDF pages requires poppler or Ghostscript. $h"), .None)
+            }
+
+            if target_fmt == "pdf" {
+                if tools.magick.is_none() && tools.sips.is_none() {
+                    return (.Some("Neither sips nor ImageMagick is available."), .None)
+                }
+                if tools.magick.is_none() && tools.sips.is_some() {
+                    return (
+                        .None,
+                        .Some("Using macOS sips for PDF. Install ImageMagick (brew install imagemagick) for tighter MB sizing."),
+                    )
+                }
+                return (.None, .None)
+            }
+
+            if target_fmt == "png" {
+                return (.None, .None)
+            }
+            check_tool_requirement(.Image, "png", target_fmt, false, tools, false)
+        },
+        .Video => {
+            if tools.ffmpeg.is_none() {
+                let h = missing_hint("ffmpeg")
+                return (.Some("Video conversion requires ffmpeg. $h"), .None)
+            }
+            (.None, .None)
+        },
+        .Image => {
+            if source_fmt == "svg" && tools.magick.is_none() {
+                let h = missing_hint("magick")
+                return (.Some("Converting SVG requires ImageMagick. $h"), .None)
+            }
+
+            if target_fmt == "webp" {
+                if is_animated && source_fmt == "gif" {
+                    if tools.gif2webp.is_none() && tools.magick.is_none() {
+                        let h = missing_hint("gif2webp")
+                        return (.Some("Animated GIF → WebP requires gif2webp. $h"), .None)
+                    }
+                } else if tools.cwebp.is_none() && tools.magick.is_none() {
+                    let h = missing_hint("cwebp")
+                    return (.Some("WebP encoding is not built into macOS. $h"), .None)
+                }
+            }
+
+            if source_fmt == "webp" && target_fmt != "webp" {
+                if is_animated && tools.magick.is_none() {
+                    let h = missing_hint("magick")
+                    return (.Some("Animated WebP conversion requires ImageMagick. $h"), .None)
+                }
+                if tools.sips.is_none() && tools.dwebp.is_none() && tools.magick.is_none() {
+                    let h = missing_hint("dwebp")
+                    return (.Some("WebP decoding requires sips or dwebp. $h"), .None)
+                }
+            }
+
+            if target_fmt == "png" && source_fmt == "png" {
+                if tools.oxipng.is_none() && tools.magick.is_none() {
+                    return (
+                        .None,
+                        .Some("macOS built-ins cannot optimize PNGs effectively. Install oxipng (brew install oxipng) for strong lossless PNG compression."),
+                    )
+                }
+                if tools.oxipng.is_none() && tools.magick.is_some() {
+                    return (
+                        .None,
+                        .Some("Using ImageMagick for PNG compression (modest savings). For stronger lossless PNG optimization: brew install oxipng"),
+                    )
+                }
+            }
+
+            if target_fmt == "pdf" && tools.magick.is_none() && tools.sips.is_some() {
+                return (
+                    .None,
+                    .Some("Using macOS sips for PDF. Install ImageMagick (brew install imagemagick) for auto-orientation, white alpha flattening, and tighter MB sizing."),
+                )
+            }
+
+            if target_fmt != "webp" && tools.sips.is_none() && tools.magick.is_none() {
+                return (.Some("Neither sips nor ImageMagick is available."), .None)
+            }
+
+            (.None, .None)
+        },
+    }
+}

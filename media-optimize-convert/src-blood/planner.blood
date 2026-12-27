@@ -1,0 +1,524 @@
+namespace media_optimize_convert;
+
+pub const PDF_MIN_IMAGE_BUDGET_BYTES: u64 = 8 * 1024;
+const PDF_BASE_OVERHEAD_BYTES: u64 = 1024;
+const PDF_PER_PAGE_OVERHEAD_BYTES: u64 = 1024;
+
+pub fn parse_max_size_mb(val: str) -> Option<f64> {
+    let trimmed = val.trim()
+    if trimmed.is_empty() {
+        return .None
+    }
+    let lower = std.text.ascii_lower_str(trimmed)
+    let cleaned = if lower.ends_with("mb") {
+        let n = trimmed.len()
+        trimmed[0..(n - 2)].trim()
+    } else {
+        trimmed
+    }
+    if cleaned.is_empty() {
+        return .None
+    }
+    match (try std.num.parse_f64(cleaned)) {
+        .Err(_) => .None,
+        .Ok(parsed) => {
+            if !std.f64.is_finite(parsed) || parsed <= 0.0 {
+                .None
+            } else {
+                .Some(parsed)
+            }
+        },
+    }
+}
+
+pub fn compute_pdf_image_budget_bytes(max_size_mb: f64, image_count: u64) -> u64 {
+    let count = if image_count < 1 { 1u64 } else { image_count }
+    let target_f = std.f64.round(max_size_mb * 1024.0 * 1024.0)
+    let target_bytes = if target_f < 0.0 { 0u64 } else { target_f.to_u64() }
+    let overhead = PDF_BASE_OVERHEAD_BYTES + count * PDF_PER_PAGE_OVERHEAD_BYTES
+    let min_total = count * PDF_MIN_IMAGE_BUDGET_BYTES
+    let available = if target_bytes > overhead {
+        let rem = target_bytes - overhead
+        if rem > min_total { rem } else { min_total }
+    } else {
+        min_total
+    }
+    available / count
+}
+
+pub fn fmt_fixed(val: f64, decimals: u8) -> str {
+    let negative = val < 0.0
+    let abs_v = if negative { -val } else { val }
+    let scale = if decimals == 0 {
+        1.0
+    } else if decimals == 1 {
+        10.0
+    } else {
+        100.0
+    }
+    let rounded = std.f64.round(abs_v * scale).to_u64()
+    let scale_u = scale.to_u64()
+    let whole = rounded / scale_u
+    let frac = rounded % scale_u
+    let prefix = if negative && rounded > 0 { "-" } else { "" }
+    if decimals == 0 {
+        return "$prefix$whole"
+    }
+    if decimals == 1 {
+        return "$prefix$whole.$frac"
+    }
+    if frac < 10 {
+        "$prefix$whole.0$frac"
+    } else {
+        "$prefix$whole.$frac"
+    }
+}
+
+pub fn format_bytes(num_bytes: u64) -> str {
+    if num_bytes < 1024 {
+        return "$num_bytes B"
+    }
+    if num_bytes < 1024 * 1024 {
+        let kb = num_bytes.to_f64() / 1024.0
+        let s = fmt_fixed(kb, 1)
+        return "$s KB"
+    }
+    let mb = num_bytes.to_f64() / (1024.0 * 1024.0)
+    let s = fmt_fixed(mb, 2)
+    "$s MB"
+}
+
+pub fn format_delta(old_bytes: u64, new_bytes: u64) -> str {
+    if old_bytes == 0 {
+        return ""
+    }
+    let diff = new_bytes.to_f64() - old_bytes.to_f64()
+    let pct = (diff / old_bytes.to_f64()) * 100.0
+    let rounded = std.f64.round(pct)
+    let rounded_s = fmt_fixed(rounded, 0)
+    if rounded > 0.0 {
+        "+$rounded_s%"
+    } else {
+        "$rounded_s%"
+    }
+}
+
+pub fn format_duration(seconds: f64) -> str {
+    if !std.f64.is_finite(seconds) || seconds < 0.0 {
+        return ""
+    }
+    if seconds < 60.0 {
+        let s = fmt_fixed(seconds, 1)
+        return "${s}s"
+    }
+    let mins = std.f64.floor(seconds / 60.0).to_u64()
+    let rem = seconds - (mins.to_f64() * 60.0)
+    let secs = std.f64.round(rem).to_u64()
+    if secs < 10 {
+        "$mins:0$secs"
+    } else {
+        "$mins:$secs"
+    }
+}
+
+pub fn format_max_mb(val: f64) -> str {
+    let s: str = ""
+    std.text.push_f64_trimmed(mut s, val, 4)
+    s
+}
+
+pub fn clamp_quality(value: Option<u64>, fmt: str) -> Option<u64> {
+    if !is_quality_format(fmt) {
+        return .None
+    }
+    match value {
+        .Some(q) => {
+            if q < 1 {
+                .Some(1)
+            } else if q > 100 {
+                .Some(100)
+            } else {
+                .Some(q)
+            }
+        },
+        .None => match default_quality(fmt) {
+            .Some(d) => .Some(d),
+            .None => .Some(85),
+        },
+    }
+}
+
+pub fn pad_u64(n: u64, width: u64) -> str {
+    let out: str = ""
+    std.text.push_u64_pad_start(mut out, n, width, std.text.Char('0'))
+    out
+}
+
+pub fn u64_digit_len(n: u64) -> u64 {
+    let s = "$n"
+    s.len()
+}
+
+pub fn normalize_target_extension(target_ext: str) -> str {
+    strip_leading_dots(std.text.ascii_lower_str(target_ext))
+}
+
+pub fn path_exists_fs(p: str) -> bool needs { std.sys.Fs } {
+    match (try std.sys.Fs.exists(p)) {
+        .Ok(b) => b,
+        .Err(_) => false,
+    }
+}
+
+pub fn plan_unique_path(
+    source_path: str,
+    target_ext: str,
+    suffix: str,
+    mut reserved: Set<str>,
+    exists_fn: |str| -> bool,
+) -> str {
+    let dir = dirname(source_path)
+    let name = stem(source_path)
+    let ext = normalize_target_extension(target_ext)
+    let base = "$name$suffix"
+    let candidate = join_path(dir, "$base.$ext")
+    if !reserved.contains(candidate) && !exists_fn(candidate) {
+        let _ = reserved.insert(candidate.clone())
+        return candidate
+    }
+    let counter: u64 = 2
+    loop {
+        let next = join_path(dir, "$base-$counter.$ext")
+        if !reserved.contains(next) && !exists_fn(next) {
+            let _ = reserved.insert(next.clone())
+            return next
+        }
+        counter += 1
+    }
+}
+
+pub fn format_pdf_pages_filename(
+    source_path: str,
+    page_count: Option<u64>,
+    target_ext: str,
+) -> str {
+    let s = stem(source_path)
+    let ext = normalize_target_extension(target_ext)
+    match page_count {
+        .Some(1) => "$s.$ext",
+        .Some(n) if n > 1 => {
+            let digits = u64_digit_len(n)
+            let pad_w = if digits > 2 { digits } else { 2 }
+            let first = pad_u64(1, pad_w)
+            let last = pad_u64(n, pad_w)
+            "$s-page-$first..$last.$ext"
+        },
+        _ => "$s-page-*.$ext",
+    }
+}
+
+pub fn plan_pdf_page_output_path(
+    source_path: str,
+    page_number: u64,
+    total_pages: u64,
+    target_ext: str,
+    mut reserved: Set<str>,
+    exists_fn: |str| -> bool,
+) -> str {
+    if total_pages <= 1 {
+        return plan_unique_path(source_path, target_ext, "", mut reserved, exists_fn)
+    }
+    let digits = u64_digit_len(total_pages)
+    let pad_w = if digits > 2 { digits } else { 2 }
+    let p_str = pad_u64(page_number, pad_w)
+    let suffix = "-page-$p_str"
+    plan_unique_path(source_path, target_ext, suffix, mut reserved, exists_fn)
+}
+
+pub fn estimate_pdf_page_count(plans: [PlannedItem]) -> u64 {
+    let total: u64 = 0
+    for plan in plans {
+        if plan.blocking_error.is_none() {
+            total += match plan.source.media_kind {
+                .Pdf => plan.source.page_count ?? 1u64,
+                _ => 1u64,
+            }
+        }
+    }
+    total
+}
+
+pub fn plan_batch(
+    items: [MediaInfo],
+    config: OperationConfig,
+    tools: AvailableTools,
+    exists_fn: |str| -> bool,
+) -> Vec<PlannedItem> {
+    let reserved: Set<str> = Set.new()
+    let plans: Vec<PlannedItem> = []
+    let is_pdf_batch = config.mode != .Optimize && config.target_format == "pdf"
+
+    let valid_pdf_count: u64 = 0
+    let first_valid_pdf_path: str = ""
+    let first_valid_pdf_is_pdf = false
+    let total_pdf_pages: u64 = 0
+    let has_pdf_in_batch = false
+
+    if is_pdf_batch {
+        for item in items {
+            if item.error.is_none() && item.media_kind != .Video {
+                if valid_pdf_count == 0 {
+                    first_valid_pdf_path = item.path.clone()
+                    first_valid_pdf_is_pdf = item.media_kind == .Pdf
+                }
+                valid_pdf_count += 1
+                if item.media_kind == .Pdf {
+                    has_pdf_in_batch = true
+                    total_pdf_pages += item.page_count ?? 1u64
+                } else {
+                    total_pdf_pages += 1u64
+                }
+            }
+        }
+    }
+
+    let shared_pdf_path: Option<str> = if is_pdf_batch && valid_pdf_count > 0 {
+        if valid_pdf_count == 1 {
+            let sfx = if first_valid_pdf_is_pdf { "-smaller" } else { "" }
+            .Some(plan_unique_path(first_valid_pdf_path, "pdf", sfx, mut reserved, exists_fn))
+        } else {
+            let dir = dirname(first_valid_pdf_path)
+            let combined_src = join_path(dir, "combined-$valid_pdf_count.pdf")
+            .Some(plan_unique_path(combined_src, "pdf", "", mut reserved, exists_fn))
+        }
+    } else {
+        .None
+    }
+
+    let pdf_per_image_budget: Option<u64> = if is_pdf_batch {
+        match config.max_size_mb {
+            .Some(mb) if total_pdf_pages > 0 => .Some(compute_pdf_image_budget_bytes(mb, total_pdf_pages)),
+            _ => .None,
+        }
+    } else {
+        .None
+    }
+
+    let pdf_lossless = is_pdf_batch && config.lossless && config.max_size_mb.is_none()
+    let needs_pdf_join = is_pdf_batch && valid_pdf_count > 1 && has_pdf_in_batch
+
+    for media in items {
+        match media.error {
+            .Some(err_msg) => {
+                plans.push(PlannedItem {
+                    source: media.clone(),
+                    effective_format: "",
+                    output_path: "",
+                    output_filename: "—",
+                    quality: .None,
+                    lossless: false,
+                    mode_label: "Error",
+                    warnings: [],
+                    blocking_error: .Some(err_msg.clone()),
+                })
+                continue
+            },
+            .None => (),
+        }
+
+        let is_opt = config.mode == .Optimize || config.target_format == "optimize"
+        let effective_fmt = if is_opt { media.format_name.clone() } else { config.target_format.clone() }
+
+        if !is_opt && media.media_kind == .Video && !is_video_target(effective_fmt) {
+            let label = format_label(effective_fmt)
+            plans.push(PlannedItem {
+                source: media.clone(),
+                effective_format: effective_fmt,
+                output_path: "",
+                output_filename: "—",
+                quality: .None,
+                lossless: false,
+                mode_label: "Incompatible",
+                warnings: [],
+                blocking_error: .Some("Cannot convert video to $label — choose WebM, MP4, MOV, GIF, WebP, or Optimize"),
+            })
+            continue
+        }
+
+        if !is_opt && media.media_kind == .Image && !is_image_target(effective_fmt) {
+            let label = format_label(effective_fmt)
+            plans.push(PlannedItem {
+                source: media.clone(),
+                effective_format: effective_fmt,
+                output_path: "",
+                output_filename: "—",
+                quality: .None,
+                lossless: false,
+                mode_label: "Incompatible",
+                warnings: [],
+                blocking_error: .Some("Cannot convert image to $label — choose an image format or Optimize"),
+            })
+            continue
+        }
+
+        if !is_opt && media.media_kind == .Pdf && !is_pdf_target(effective_fmt) {
+            let label = format_label(effective_fmt)
+            plans.push(PlannedItem {
+                source: media.clone(),
+                effective_format: effective_fmt,
+                output_path: "",
+                output_filename: "—",
+                quality: .None,
+                lossless: false,
+                mode_label: "Incompatible",
+                warnings: [],
+                blocking_error: .Some("Cannot convert PDF to $label — choose PDF, PNG, JPEG, WebP, AVIF, HEIC, TIFF, or Optimize"),
+            })
+            continue
+        }
+
+        let maybe_ext = format_ext(effective_fmt)
+        let fmt_ext = match maybe_ext {
+            .Some(e) => e,
+            .None => {
+                let bad_ext = if media.ext.is_empty() { "unknown" } else { media.ext.clone() }
+                plans.push(PlannedItem {
+                    source: media.clone(),
+                    effective_format: effective_fmt,
+                    output_path: "",
+                    output_filename: "—",
+                    quality: .None,
+                    lossless: false,
+                    mode_label: "Unsupported",
+                    warnings: [],
+                    blocking_error: .Some("Unsupported format: .$bad_ext"),
+                })
+                continue
+            },
+        }
+
+        let lossless = false
+        let quality: Option<u64> = .None
+        if media.media_kind == .Video {
+            lossless = false
+            quality = clamp_quality(config.quality, effective_fmt)
+        } else if is_pdf_batch && pdf_lossless {
+            lossless = true
+            quality = .None
+        } else if is_always_lossless(effective_fmt) {
+            lossless = true
+            quality = .None
+        } else if (is_lossless_capable(effective_fmt) || (is_opt && media.media_kind == .Pdf)) && config.lossless {
+            lossless = true
+            quality = .None
+        } else {
+            lossless = false
+            quality = clamp_quality(config.quality, effective_fmt)
+        }
+
+        let mode_label = if is_opt && media.media_kind == .Pdf {
+            if lossless { "PDF · Lossless" } else { "PDF · Best-effort" }
+        } else if effective_fmt == "pdf" {
+            if lossless {
+                "PDF · Lossless"
+            } else {
+                match pdf_per_image_budget {
+                    .Some(b) => {
+                        let unit = if media.media_kind == .Pdf { "page" } else { "img" }
+                        let bs = format_bytes(b)
+                        "PDF · ≤$bs/$unit"
+                    },
+                    .None => match quality {
+                        .Some(q) => "PDF · q=$q",
+                        .None => "PDF · q=",
+                    },
+                }
+            }
+        } else if lossless {
+            "Lossless"
+        } else {
+            match quality {
+                .Some(q) => "Lossy q=$q",
+                .None => "Lossy",
+            }
+        }
+
+        let target_ext = if is_opt && !media.ext.is_empty() { media.ext.clone() } else { fmt_ext }
+        let suffix = if is_opt || effective_fmt == media.format_name { "-optimized" } else { "" }
+        let is_pdf_to_images = media.media_kind == .Pdf && !is_opt && effective_fmt != "pdf"
+        let out_path = if is_pdf_batch {
+            match shared_pdf_path {
+                .Some(sp) => sp.clone(),
+                .None => plan_unique_path(media.path, target_ext, suffix, mut reserved, exists_fn),
+            }
+        } else {
+            plan_unique_path(media.path, target_ext, suffix, mut reserved, exists_fn)
+        }
+        let out_filename = if is_pdf_to_images {
+            match media.page_count {
+                .Some(1) => basename(out_path),
+                _ => format_pdf_pages_filename(media.path, media.page_count, target_ext),
+            }
+        } else {
+            basename(out_path)
+        }
+
+        let warnings: Vec<str> = []
+        let (blocking_err, tool_warn) = check_tool_requirement(
+            media.media_kind,
+            media.format_name,
+            effective_fmt,
+            media.is_animated,
+            tools,
+            is_opt,
+        )
+        let blocking_error: Option<str> = if media.media_kind == .Video && config.lossless {
+            .Some("Lossless video conversion is not supported; encoding can change pixels or audio.")
+        } else {
+            blocking_err
+        }
+
+        if is_pdf_batch && media.media_kind == .Pdf {
+            if lossless {
+                blocking_error = .None
+            } else if tool_warn is .Some(tw) {
+                warnings.push(tw)
+            }
+            if blocking_error.is_none() && needs_pdf_join && tools.qpdf.is_none() && tools.pdfunite.is_none() && tools.gs.is_none() {
+                let h = missing_hint("pdfunite")
+                blocking_error = .Some("Combining PDFs requires poppler. $h")
+            }
+        } else if tool_warn is .Some(tw) {
+            warnings.push(tw)
+        }
+
+        if media.media_kind == .Image {
+            if media.has_alpha && !is_alpha_capable(effective_fmt) {
+                let tlabel = format_label(effective_fmt)
+                warnings.push("Has transparency — $tlabel flattens alpha onto white")
+            }
+            if media.is_animated && !is_animation_capable(effective_fmt) {
+                let s_upper = std.text.ascii_upper_str(media.format_name)
+                let t_upper = std.text.ascii_upper_str(effective_fmt)
+                warnings.push("Animated $s_upper — $t_upper keeps only frame 1")
+            }
+        } else if media.media_kind == .Video && media.has_audio && !is_audio_capable(effective_fmt) {
+            let tlabel = format_label(effective_fmt)
+            warnings.push("$tlabel drops audio track")
+        }
+
+        plans.push(PlannedItem {
+            source: media.clone(),
+            effective_format: effective_fmt,
+            output_path: out_path,
+            output_filename: out_filename,
+            quality,
+            lossless,
+            mode_label,
+            warnings,
+            blocking_error,
+        })
+    }
+
+    plans
+}

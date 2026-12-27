@@ -145,7 +145,7 @@
 				<integer>102</integer>
 				<key>script</key>
 				<string>export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-exec node ./bin/optimize_action.ts "$@"</string>
+exec ./bin/media-optimize-convert optimize-action "$@"</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
@@ -249,7 +249,7 @@ exec node ./bin/optimize_action.ts "$@"</string>
 				<string>Inspecting selected files…</string>
 				<key>script</key>
 				<string>export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-exec node ./bin/convert_filter.ts</string>
+exec ./bin/media-optimize-convert convert-filter</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
@@ -279,7 +279,7 @@ exec node ./bin/convert_filter.ts</string>
 				<integer>102</integer>
 				<key>script</key>
 				<string>export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-exec node ./bin/convert_action.ts "$1"</string>
+exec ./bin/media-optimize-convert convert-action "$1"</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
@@ -389,7 +389,7 @@ Requires macOS built-ins (sips), Homebrew webp (cwebp/gif2webp) for WebP images,
 	<key>variablesdontexport</key>
 	<array/>
 	<key>version</key>
-	<string>1.1.1</string>
+	<string>2.0.0</string>
 	<key>webaddress</key>
 	<string>https://github.com/kaushikgopal/alfred-workflows/tree/master/media-optimize-convert</string>
 </dict>

@@ -1,0 +1,150 @@
+namespace define_word
+
+test "offline phonetic index ranks close matches first and excludes query itself" {
+    let index = build_phonetic_index([
+        "giraffe",
+        "giraffoid",
+        "phlegm",
+        "phlegmatic",
+        "pneumonia",
+        "pseudo",
+        "phase",
+        "faze",
+        "zebra",
+    ])
+    let jirraf = find_offline_phonetic_matches("jirraf", index, 5)
+    assert !jirraf.is_empty()
+    assert jirraf[0].word == "giraffe"
+
+    let flem = find_offline_phonetic_matches("flem", index, 5)
+    assert !flem.is_empty()
+    assert flem[0].word == "phlegm"
+
+    let faze = find_offline_phonetic_matches("faze", index, 5)
+    assert !faze.is_empty()
+    assert faze[0].word == "phase"
+    for i in 0u64..faze.len() {
+        assert faze[i].word != "faze"
+    }
+}
+
+test "offline phonetic index caches shards on disk and reloads without dict" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("dw-idx-")?
+        let dir = tmp.path()
+        defer std.r#test.TempDir.close_quiet(move tmp)
+
+        let dict_path = std.path.join(dir, "words.txt")
+        std.sys.write_text(dict_path, "giraffe\nphlegm\nProperNoun\n123\na\n")?
+
+        let first = lookup_offline_phonetic_cached("jirraf", dir, 5, dict_path)?
+        assert first.len() == 1
+        assert first[0].word == "giraffe"
+        assert first[0].score == 225.5
+
+        std.sys.Fs.remove(dict_path)?
+        let cached = lookup_offline_phonetic_cached("flem", dir, 5, dict_path)?
+        assert cached.len() == 1
+        assert cached[0].word == "phlegm"
+        assert cached[0].score == 233.0
+    }
+}
+
+test "offline phonetic index rebuilds malformed required shards from word list" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("dw-corrupt-")?
+        let dir = tmp.path()
+        defer std.r#test.TempDir.close_quiet(move tmp)
+
+        let dict_path = std.path.join(dir, "words.txt")
+        let shards_dir = std.path.join(dir, "phonetic-shards-v2")
+        std.sys.write_text(dict_path, "giraffe\n")?
+
+        let first = lookup_offline_phonetic_cached("jirraf", dir, 5, dict_path)?
+        assert first.len() == 1
+        assert first[0].word == "giraffe"
+
+        let shard_id = shard_id_for_key(double_metaphone("jirraf").primary)
+        let shard_path = std.path.join(shards_dir, "$shard_id.json")
+        std.sys.write_text(shard_path, "{")?
+
+        let rebuilt = lookup_offline_phonetic_cached("jirraf", dir, 5, dict_path)?
+        assert rebuilt.len() == 1
+        assert rebuilt[0].word == "giraffe"
+
+        std.sys.Fs.remove(dict_path)?
+        let after = lookup_offline_phonetic_cached("jirraf", dir, 5, dict_path)?
+        assert after.len() == 1
+        assert after[0].word == "giraffe"
+    }
+}
+
+test "offline phonetic index rebuilds unreadable shard in memory when write fails" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("dw-unreadable-")?
+        let dir = tmp.path()
+        defer std.r#test.TempDir.close_quiet(move tmp)
+
+        let dict_path = std.path.join(dir, "words.txt")
+        let shards_dir = std.path.join(dir, "phonetic-shards-v2")
+        std.sys.write_text(dict_path, "giraffe\n")?
+
+        let first = lookup_offline_phonetic_cached("jirraf", dir, 5, dict_path)?
+        assert first.len() == 1
+
+        let shard_id = shard_id_for_key(double_metaphone("jirraf").primary)
+        let shard_path = std.path.join(shards_dir, "$shard_id.json")
+        std.sys.Fs.remove(shard_path)?
+        std.sys.Fs.create_dir(shard_path)?
+
+        let rebuilt = lookup_offline_phonetic_cached("jirraf", dir, 5, dict_path)?
+        assert rebuilt.len() == 1
+        assert rebuilt[0].word == "giraffe"
+    }
+}
+
+test "offline phonetic index reports corrupt shard when word list is unavailable" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("dw-missing-dict-")?
+        let dir = tmp.path()
+        defer std.r#test.TempDir.close_quiet(move tmp)
+
+        let dict_path = std.path.join(dir, "words.txt")
+        let shards_dir = std.path.join(dir, "phonetic-shards-v2")
+        std.sys.write_text(dict_path, "giraffe\n")?
+        let _ = lookup_offline_phonetic_cached("jirraf", dir, 5, dict_path)?
+
+        let shard_id = shard_id_for_key(double_metaphone("jirraf").primary)
+        std.sys.write_text(std.path.join(shards_dir, "$shard_id.json"), "{")?
+        std.sys.Fs.remove(dict_path)?
+
+        let err_msg = try {
+            let _ = lookup_offline_phonetic_cached("jirraf", dir, 5, dict_path)?
+            ""
+        } catch {
+            OfflinePhoneticError { message } => message,
+        }
+        assert err_msg == "Cannot rebuild corrupt offline phonetic shard $shard_id; word list is unavailable"
+    }
+}
+
+test "offline phonetic index treats missing required shard as cache miss" {
+    provide { std.sys.Host } {
+        let tmp = std.r#test.TempDir.with_prefix("dw-missing-shard-")?
+        let dir = tmp.path()
+        defer std.r#test.TempDir.close_quiet(move tmp)
+
+        let dict_path = std.path.join(dir, "words.txt")
+        let shards_dir = std.path.join(dir, "phonetic-shards-v2")
+        std.sys.write_text(dict_path, "giraffe\n")?
+        let first = lookup_offline_phonetic_cached("jirraf", dir, 5, dict_path)?
+        assert first.len() == 1
+
+        std.sys.Fs.remove(dict_path)?
+        let shard_id = shard_id_for_key(double_metaphone("jirraf").primary)
+        std.sys.Fs.remove(std.path.join(shards_dir, "$shard_id.json"))?
+
+        let missed = lookup_offline_phonetic_cached("jirraf", dir, 5, dict_path)?
+        assert missed.is_empty()
+    }
+}

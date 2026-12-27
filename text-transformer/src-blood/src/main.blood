@@ -1,0 +1,47 @@
+namespace text_transformer;
+
+pub fn format_response(rewrite_input: bool, input: str, text: str, colour: str) -> str {
+    let out: std.bytes.Bytes = std.bytes.Bytes.with_capacity(text.len() + 96u64)
+    out.push_str("{\"update\":{\"ids\":{")
+    if rewrite_input {
+        out.push_str("\"textInput\":{\"text\":")
+        std.json.push_str(mut out, input)
+        out.push_str("},")
+    }
+    out.push_str("\"textOutput\":{\"text\":")
+    std.json.push_str(mut out, text)
+    out.push_str(",\"colour\":")
+    std.json.push_str(mut out, colour)
+    out.push_str("}}}}\n")
+    out.to_str() catch { std.Malformed { .. } => "{\"update\":{\"ids\":{\"textOutput\":{\"text\":\"Invalid UTF-8 output\",\"colour\":\"systemRedColor\"}}}}\n" }
+}
+
+pub fn run_transform_json(args: Vec<str>) -> str needs { NativeBridge } {
+    if args.len() == 0u64 {
+        return format_response(false, "", "No transformation selected", "systemRedColor")
+    }
+    let name: str = args[0]
+    let input: str = if args.len() >= 2u64 { args[1] } else { "" }
+    let rewrite_input: bool = args.len() >= 3u64 && args[2] == "1"
+
+    let result: str = try {
+        let raw: str = apply_transform(name, input)?
+        js_trim_end(raw)
+    } catch {
+        TransformError { message } => {
+            return format_response(rewrite_input, input, message, "systemRedColor")
+        }
+    }
+    format_response(rewrite_input, input, result, "textColor")
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, NativeBridge } {
+        let args: Vec<str> = std.os.args()
+        let response: str = run_transform_json(args)
+        std.sys.Stdio.write_out(response) catch {
+            std.sys.IoError { .. } => { return 1u8 }
+        }
+        0u8
+    }
+}
