@@ -4,6 +4,26 @@
 - Zipped `.alfredworkflow` archives grew by `+410 KB` to `+1.25 MB` with universal binaries (`+202 KB` to `+587 KB` for `arm64`-only)
 - Validation passed on all 8 workflows: `63/63` Blood unit tests, `297/297` Node integration tests, `0` TypeScript errors, `8/8` `plutil -lint` checks
 
+## Blog draft: I moved five Alfred workflows to Blood
+
+| Workflow | Previous → Blood version | Download size | Median runtime | Speedup |
+| --- | --- | ---: | ---: | ---: |
+| Emoji Search | `26.3` → `26.4` | 685 KB → 1.10 MB | 52.0 → 4.4 ms | 11.8× |
+| App Uninstaller | `1.2.1` → `2.0.0` | 85 KB → 897 KB | 84.8 → 4.9 ms | 17.5× |
+| Text Transformer | `26.2` → `26.3` | 31 KB → 517 KB | 32.9 → 5.3 ms | 6.2× |
+| Define Word | `1.4.4` → `2.0.0` | 437 KB → 1.36 MB | 119.4 → 47.5 ms | 2.5× |
+| Media Optimize & Convert | `1.1.1` → `2.0.0` | 95 KB → 1.35 MB | 74.9 → 2.7 ms | 27.4× |
+
+I rewrote five of my eight [Alfred workflows](https://github.com/kaushikgopal/alfred-workflows) in [Blood](https://github.com/anomalyco/blood). None of the eight needs Node to run anymore. The downloads grew because they now ship binaries for both Apple Silicon and Intel. And that 27.4× is for the media filter, not the conversion itself.
+
+Alfred runs Emoji Search on every keystroke. In a separate test, I ran the same search 100 times per implementation on my M4:
+
+| Implementation | Average runtime |
+| --- | ---: |
+| Swift | 25.7 ms |
+| Go | 9.7 ms |
+| Blood | 4.5 ms |
+
 ## Pilot benchmark: JXA vs Swift vs Go vs Blood
 
 Tested on `emoji-search` (`list` path: read 3 JSON files totaling 988 KB, merge custom tags and Unicode codepoint terms across 4,553 items, emit 1.05 MB JSON to stdout). All four implementations matched item-for-item across default, custom-tag, and corrupt-tag inputs. Measured on Apple Silicon macOS across 25 runs after 3 warmups with full stdout capture (`2026-12-27`).
