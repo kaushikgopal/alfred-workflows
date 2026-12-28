@@ -10,6 +10,7 @@ This repository contains [Alfred](https://www.alfredapp.com/) workflows by [Kaus
 | [Emoji Search](#emoji-search) | `emoji` / Hotkey | Offline tag + Unicode code-point search across 4,553 items, all-SVG build | [v26.1](https://github.com/kaushikgopal/alfred-workflows/releases/tag/emoji-search-v26.1) |
 | [Pseudo XML Surround Snippet](#pseudo-xml-surround-snippet) | `xml;;` / `xmlb;;` | Prompts for tag blocks with cursor inside and lossless rich-clipboard restore | [v1.0.0](https://github.com/kaushikgopal/alfred-workflows/releases/tag/pseudo-xml-surround-v1.0.0) |
 | [XDG Base Directories](#xdg-base-directories) | `xdg` / `xdg;;` | `$XDG_*` paste picker, `⌘↩` open/create in Finder, path cheat-sheet | [v1.1.0](https://github.com/kaushikgopal/alfred-workflows/releases/tag/xdg-base-directories-v1.1.0) |
+| [NATO Spelling](#nato-spelling) | `nato` | One row per character, full spelling in Large Type | [Build locally](nato/README.md) |
 
 ---
 
@@ -120,6 +121,14 @@ Look up and paste literal `$XDG_*` environment variable names via the `xdg` keyw
 **Actions:** `↩` Paste variable name · `⌘↩` Open directory in Finder (create if missing).
 
 [Download the workflow](https://github.com/kaushikgopal/alfred-workflows/releases/tag/xdg-base-directories-v1.1.0) · [Source and full usage guide](xdg-base-directories/README.md)
+
+---
+
+### [NATO Spelling](nato/)
+
+Type `nato Kk7` to see `K — Kilo`, `K — Kilo`, and `7 — Seven` in order. Press `↩` on any row to show `Kilo Kilo Seven` in Large Type.
+
+[Build and install the workflow](nato/README.md)
 
 ---
 

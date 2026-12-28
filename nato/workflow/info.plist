@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>bundleid</key>
+	<string>com.kaushikgopal.alfred.nato</string>
+	<key>category</key>
+	<string>Tools</string>
+	<key>connections</key>
+	<dict>
+		<key>154E6B68-D5CE-4ECD-A401-2704D7DE95B7</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>A30D93CB-B924-4D4E-9BDB-1C8EAB1FDA33</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>vitoclose</key>
+				<true/>
+			</dict>
+		</array>
+	</dict>
+	<key>createdby</key>
+	<string>Kaushik Gopal</string>
+	<key>description</key>
+	<string>Spell letters and digits using the NATO phonetic alphabet.</string>
+	<key>name</key>
+	<string>NATO Spelling</string>
+	<key>objects</key>
+	<array>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>alfredfiltersresults</key>
+				<false/>
+				<key>argumenttype</key>
+				<integer>0</integer>
+				<key>keyword</key>
+				<string>nato</string>
+				<key>queuemode</key>
+				<integer>1</integer>
+				<key>script</key>
+				<string>./bin/nato "$1" || printf '%s\n' '{"items":[{"title":"Could not run NATO Spelling","subtitle":"Check the Alfred debugger for details.","valid":false}]}'</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>title</key>
+				<string>Spell in the NATO alphabet</string>
+				<key>type</key>
+				<integer>0</integer>
+				<key>withspace</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.scriptfilter</string>
+			<key>uid</key>
+			<string>154E6B68-D5CE-4ECD-A401-2704D7DE95B7</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>largetypetext</key>
+				<string>{query}</string>
+				<key>wrapat</key>
+				<integer>50</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.output.largetype</string>
+			<key>uid</key>
+			<string>A30D93CB-B924-4D4E-9BDB-1C8EAB1FDA33</string>
+		</dict>
+	</array>
+	<key>readme</key>
+	<string>Type `nato` followed by text, such as `nato Kk7`. Press Return on any row to see the full spelling in Large Type.</string>
+	<key>uidata</key>
+	<dict>
+		<key>154E6B68-D5CE-4ECD-A401-2704D7DE95B7</key>
+		<dict>
+			<key>xpos</key>
+			<real>50.0</real>
+			<key>ypos</key>
+			<real>50.0</real>
+		</dict>
+		<key>A30D93CB-B924-4D4E-9BDB-1C8EAB1FDA33</key>
+		<dict>
+			<key>xpos</key>
+			<real>300.0</real>
+			<key>ypos</key>
+			<real>50.0</real>
+		</dict>
+	</dict>
+	<key>version</key>
+	<string>1.1.0</string>
+	<key>webaddress</key>
+	<string>https://github.com/kaushikgopal/alfred-workflows/tree/master/nato</string>
+</dict>
+</plist>

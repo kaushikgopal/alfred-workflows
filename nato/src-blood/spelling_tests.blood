@@ -1,0 +1,19 @@
+namespace nato
+
+test "empty input produces no rows" {
+    assert spell("").items.is_empty()
+}
+
+test "letters and digits use the NATO workflow vocabulary" {
+    let result = spell("abcdefghijklmnopqrstuvwxyz0123456789")
+    assert result.items.len() == 36
+    assert result.items[0].arg == "Alfa Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey X-ray Yankee Zulu Zero One Two Three Four Five Six Seven Eight Nine"
+}
+
+test "unmapped Unicode code points and repeated spaces get separate rows" {
+    let result = spell("🚀  é")
+    assert result.items.len() == 4
+    assert result.items[0].title == "🚀"
+    assert result.items[3].title == "é"
+    assert result.items[3].arg == "🚀 Space Space é"
+}

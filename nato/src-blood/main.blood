@@ -1,0 +1,88 @@
+namespace nato
+
+@derive(std.Json)
+struct Item {
+    title: str,
+    arg: str,
+}
+
+@derive(std.Json)
+struct Results {
+    skipknowledge: bool,
+    items: Vec<Item>,
+}
+
+fn code_word(symbol: str) -> str {
+    match symbol {
+        "A" => "Alfa",
+        "B" => "Bravo",
+        "C" => "Charlie",
+        "D" => "Delta",
+        "E" => "Echo",
+        "F" => "Foxtrot",
+        "G" => "Golf",
+        "H" => "Hotel",
+        "I" => "India",
+        "J" => "Juliett",
+        "K" => "Kilo",
+        "L" => "Lima",
+        "M" => "Mike",
+        "N" => "November",
+        "O" => "Oscar",
+        "P" => "Papa",
+        "Q" => "Quebec",
+        "R" => "Romeo",
+        "S" => "Sierra",
+        "T" => "Tango",
+        "U" => "Uniform",
+        "V" => "Victor",
+        "W" => "Whiskey",
+        "X" => "X-ray",
+        "Y" => "Yankee",
+        "Z" => "Zulu",
+        "0" => "Zero",
+        "1" => "One",
+        "2" => "Two",
+        "3" => "Three",
+        "4" => "Four",
+        "5" => "Five",
+        "6" => "Six",
+        "7" => "Seven",
+        "8" => "Eight",
+        "9" => "Nine",
+        " " => "Space",
+        _ => symbol.clone(),
+    }
+}
+
+fn spell(query: str) -> Results {
+    let upper = std.text.ascii_upper_str(query)
+    let chars = std.text.chars(upper)
+    let words: Vec<str> = []
+    let titles: Vec<str> = []
+    loop {
+        let .Some(c) = chars.next() else { break }
+        let symbol: str = ""
+        std.text.push_char(mut symbol, c)
+        let word = code_word(symbol)
+        let title = if symbol == " " { "␣ — Space" }
+            else if symbol == word { symbol }
+            else { "$symbol — $word" }
+        titles.push(title)
+        words.push(word)
+    }
+
+    let spelling = std.text.join(words, " ")
+    let items: Vec<Item> = []
+    for title in titles {
+        items.push(Item { title: title.clone(), arg: spelling.clone() })
+    }
+    Results { skipknowledge: true, items }
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } {
+    let args = std.os.args()
+    let query = if args.is_empty() { "" } else { args[0] }
+    let _ = try std.sys.Stdio.write_out(std.json.encode(spell(query)))
+    0
+}

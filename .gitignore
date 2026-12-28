@@ -12,4 +12,5 @@ app-uninstaller/workflow/bin/app-uninstaller
 define-word/workflow/bin/define-word
 emoji-search/workflow/bin/emoji-search
 media-optimize-convert/workflow/bin/media-optimize-convert
+nato/workflow/bin/nato
 text-transformer/workflow/bin/text-transformer
