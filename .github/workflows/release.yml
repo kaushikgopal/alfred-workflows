@@ -34,10 +34,10 @@ jobs:
           sh /tmp/blood-install.sh --version 0.0.25
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
 
-      - name: Build and test Blood workflows (universal)
+      - name: Build and test Blood workflows (arm64)
         run: |
           set -euo pipefail
-          ./scripts/build-blood.sh --check --test --universal
+          ./scripts/build-blood.sh --check --test
 
       - name: Setup Node
         uses: actions/setup-node@v4

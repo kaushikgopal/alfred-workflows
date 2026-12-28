@@ -83,8 +83,8 @@ for slug in "$@"; do
     rm -rf "$tmp_dir"
     trap - EXIT
   else
-    echo "==> [$slug] blood build"
-    (cd "$src" && "$BLOOD" build "$entry" -o "$out")
+    echo "==> [$slug] blood build (arm64)"
+    (cd "$src" && "$BLOOD" build "$entry" --target aarch64-apple-darwin -o "$out")
     chmod +x "$out"
   fi
 done

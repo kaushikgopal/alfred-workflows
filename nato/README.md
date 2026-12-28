@@ -14,9 +14,11 @@ If you cloned this repository, build the package first using the commands below.
 
 ## Build from source
 
-With Blood 0.0.25 installed, run these commands from the repository root to build for Apple silicon and Intel Macs:
+With Blood 0.0.25 installed, run these commands from the repository root to build for Apple silicon (arm64):
 
 ```fish
-./scripts/build-blood.sh --check --test --universal nato
+./scripts/build-blood.sh --check --test nato
 ./scripts/pack.sh nato
 ```
+
+For both Apple silicon and Intel Macs, run `./scripts/pack.sh --universal nato`. If you build separately, pass `--universal` to both commands.
